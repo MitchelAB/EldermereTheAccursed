@@ -2,6 +2,7 @@
 
 #include "Components/CapsuleComponent.h"
 #include "NavigationSystem.h"
+#include "WarlockStoryCampaignSetup.h"
 #include "WarlockStoryCharacter.h"
 #include "WarlockStoryPlayerController.h"
 #include "WarlockStoryResourcesComponent.h"
@@ -15,7 +16,8 @@ bool UWarlockStorySpellcastingComponent::TrySummon(AWarlockStoryCharacter& Caste
 {
     auto* Resources = Caster.GetResources();
     ActiveSummons.RemoveAll([](const auto& Summon) { return !Summon.IsValid(); });
-    if (!Caster.HasAuthority() || !AWarlockStoryPlayerController::IsArcanePracticeWorld(&Caster)
+    if (!Caster.HasAuthority()
+        || (!AWarlockStoryPlayerController::IsArcanePracticeWorld(&Caster) && !AWarlockStoryCampaignGameMode::IsCampaignStaging(&Caster))
         || !ActiveSummons.IsEmpty() || !Spell.SummonClass || !FMath::IsFinite(Spell.SummonLifetime)
         || Spell.SummonLifetime <= 0.0f || !FMath::IsFinite(Spell.ManaCost) || Spell.ManaCost < 0.0f
         || Resources->GetHealth() <= 0.0f || Resources->GetMana() < Spell.ManaCost)

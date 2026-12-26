@@ -3,6 +3,8 @@
 #include "Engine/DataAsset.h"
 #include "WarlockStoryAncientEntity.generated.h"
 
+class UWarlockStorySpellDefinition;
+
 UENUM(BlueprintType)
 enum class EWarlockStoryMagicSchool : uint8
 {
@@ -63,6 +65,9 @@ public:
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Entity|Introduction")
     TArray<FName> StartingAbilityRoles;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Entity|Introduction")
+    TArray<TSoftObjectPtr<UWarlockStorySpellDefinition>> StagingSpells;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Entity|Introduction")
     FName TutorialChallengeId;

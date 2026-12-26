@@ -2,6 +2,7 @@
 
 #include "Net/UnrealNetwork.h"
 #include "WarlockStoryAncientEntity.h"
+#include "WarlockStoryCampaignSetup.h"
 #include "WarlockStoryPlayerController.h"
 #include "WarlockStorySpellDefinition.h"
 
@@ -107,11 +108,19 @@ bool AWarlockStoryPlayerState::CanUseSpell(const UWarlockStorySpellDefinition* S
         return false;
     }
     const bool bPractice = AWarlockStoryPlayerController::IsArcanePracticeWorld(this);
-    if (Spell->bPracticeOnly && !bPractice)
+    const UWarlockStoryAncientEntity* Entity = GetActiveEntity();
+    if (AWarlockStoryCampaignGameMode::IsCampaignStaging(this))
+    {
+        if (!Entity || !Spell->UltimateId.IsNone() || !Entity->StagingSpells.ContainsByPredicate(
+            [Spell](const auto& Entry) { return Entry.Get() == Spell; }))
+        {
+            return false;
+        }
+    }
+    else if (Spell->bPracticeOnly && !bPractice)
     {
         return false;
     }
-    const UWarlockStoryAncientEntity* Entity = GetActiveEntity();
     if (!Entity || (bPractice && Spell->School == EWarlockStoryMagicSchool::Fixture))
     {
         return Spell->School == EWarlockStoryMagicSchool::Fixture && Spell->RequiredEntityId.IsNone()

@@ -2,16 +2,25 @@
 
 #include "Blueprint/UserWidget.h"
 #include "Engine/World.h"
+#include "WarlockStoryCharacter.h"
 #include "WarlockStoryCampaignMenu.h"
 #include "WarlockStoryCampaignSave.h"
 #include "WarlockStoryCampaignStore.h"
 #include "WarlockStoryPlayerState.h"
+#include "WarlockStorySpellcastingComponent.h"
 
 #define LOCTEXT_NAMESPACE "CampaignSetup"
 
 AWarlockStoryCampaignGameMode::AWarlockStoryCampaignGameMode()
 {
     PlayerControllerClass = AWarlockStoryCampaignController::StaticClass();
+}
+
+bool AWarlockStoryCampaignGameMode::IsCampaignStaging(const UObject* Context)
+{
+    const auto* World = Context ? Context->GetWorld() : nullptr;
+    return World && World->GetNetMode() == NM_Standalone
+        && World->GetAuthGameMode<AWarlockStoryCampaignGameMode>() != nullptr;
 }
 
 void AWarlockStoryCampaignGameMode::PreLogin(const FString& Options, const FString& Address,
@@ -35,8 +44,7 @@ void AWarlockStoryCampaignController::BeginPlayingState()
 
 bool AWarlockStoryCampaignController::CanManageCampaign() const
 {
-    return HasAuthority() && IsLocalController() && GetNetMode() == NM_Standalone
-        && GetWorld()->GetAuthGameMode<AWarlockStoryCampaignGameMode>() != nullptr;
+    return HasAuthority() && IsLocalController() && AWarlockStoryCampaignGameMode::IsCampaignStaging(this);
 }
 
 void AWarlockStoryCampaignController::CampaignMenu()
@@ -158,6 +166,10 @@ void AWarlockStoryCampaignController::EnterStaging()
 {
     if (HasCampaign() && IsValid(Menu))
     {
+        if (auto* StagingPawn = Cast<AWarlockStoryCharacter>(GetPawn()))
+        {
+            StagingPawn->GetSpellcasting()->GrantStagingSpells();
+        }
         Menu->RemoveFromParent();
         Menu = nullptr;
         SetInputMode(FInputModeGameOnly());

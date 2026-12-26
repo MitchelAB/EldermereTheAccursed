@@ -15,7 +15,10 @@
 #include "WarlockStoryCampaignSave.h"
 #include "WarlockStoryCampaignSetup.h"
 #include "WarlockStoryCampaignStore.h"
+#include "WarlockStoryCharacter.h"
 #include "WarlockStoryPlayerState.h"
+#include "WarlockStorySpellcastingComponent.h"
+#include "WarlockStorySpellDefinition.h"
 
 namespace
 {
@@ -136,6 +139,11 @@ bool FWarlockStoryCampaignLoad::RunTest(const FString& Parameters)
     TestTrue(TEXT("Load restores the permanent entity"), State->GetAncientEntity() && State->GetAncientEntity()->EntityId == BoundEntity);
     TestTrue(TEXT("Load restores story gate state"), State->HasStoryGate(TestGate));
     TestFalse(TEXT("The loaded entity stays permanent"), State->BindAncientEntity(TEXT("CrimsonSovereign")));
+    Controller->EnterStaging();
+    const auto* StagingPawn = Cast<AWarlockStoryCharacter>(Controller->GetPawn());
+    const auto* StartingSpell = StagingPawn ? StagingPawn->GetSpellcasting()->GetPrimarySpell() : nullptr;
+    TestTrue(TEXT("Entering staging after a restart grants the saved entity's starting attack"),
+        StartingSpell && StartingSpell->GetFName() == TEXT("DA_SoulRend"));
 
     const FString Folder = FPaths::ProjectSavedDir() / TEXT("Automation/CampaignProfiles") / RunId.ToString();
     const FString Primary = Folder / TEXT("Campaign1.sav");

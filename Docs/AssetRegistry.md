@@ -31,3 +31,7 @@ Record each authored or external game asset here before committing it.
 ## Streaming validation fixture
 
 `Scripts/CreateRegionStreamingProbe.py` reuses the original Arcane Prototype floor and ogive meshes in an isolated map. No external assets were introduced.
+
+## Campaign staging conduit pedestal
+
+Original modular gothic pedestal in [Assets/StagingPedestal](../Assets/StagingPedestal). Blender 5.3.1 generated and reopened the editable source and imported the exported FBX in a round-trip check. The render mesh has 2,144 triangles, UV0, four material slots, a floor-centered pivot and three convex collision hulls. Measured dimensions are 0.937 × 0.937 × 1.334 m. Unreal imported and placed it on L_CampaignSetup using [PlaceStagingPedestal.py](../Scripts/PlaceStagingPedestal.py). The stage actor is decorative with collision disabled. [Blender preview](../Saved/Artifacts/StagingConduitPedestal.png)

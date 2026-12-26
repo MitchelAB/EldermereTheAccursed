@@ -435,3 +435,13 @@ The corrected 1080p standalone run passed. Destination preload was 167.4 ms, ori
 
 - The rendered Movement Gym regression also passed, with four client checks and two independent host checks. Report: Saved/Automation/ListenSmoke-20261226-210313-9463. This regression verifies existing development co-op; campaign setup itself remains standalone before the story gate.
 The full Win64 Development Editor unity build also passed with -DisableAdaptiveUnity.
+
+## Phase 3 — campaign staging loadout and starter grants
+
+- Reproduced the reported mismatch from the implementation: Campaign Setup offered default neutral fixture spells, then permanent binding correctly denied those fixtures. Staging now starts with a separate empty loadout and uses the bound entity's data-authored starter kit. The exact membership check is additional to the approved affinity rules. Saved campaigns use the same grant on entering staging and need no schema change. Non-staging fixture behavior is unchanged.
+- Added a staging target, refill station, simulated Gravity stone, and summon navigation bounds. Reused the existing Void and Blood attacks, Gravity and Raise Undead. The Withered vitality prototype uses Necromancy. Spell naming and numerical tuning remain provisional.
+- The Blender visual pass produced a four-material conduit pedestal with an editable source and FBX. The Unreal import passed with zero errors and zero warnings. The pedestal is decorative in the map and the original Blender source remains in Assets/StagingPedestal.
+- Win64 Development Editor compiled with -DisableAdaptiveUnity. The staging commandlets authored the starter kits and placed the pedestal. The rendered standalone Void, Withered and Crimson cases passed in Saved/Automation/StagingVoid, Saved/Automation/StagingWithered, and Saved/Automation/StagingCrimson. They checked real target damage and the entity utility, and rejected unrelated spells and ultimates. Village routing and final spell discovery remain pending.
+
+- The rendered campaign save/load round trip also passed in Saved/Automation/StagingCampaignCreate and Saved/Automation/StagingCampaignLoad. The load test confirmed that entering staging after restart grants the saved entity's starting attack. All six Movement Gym listen-server regressions passed with one host and one client in Saved/Automation/ListenSmoke-20261226-211348-4645. Tests used isolated campaign profiles.
+- Ran Build.bat WarlockStoryEditor Win64 Development -NoHotReload -DisableAdaptiveUnity, the Unreal Python commandlet with Scripts/CreateCampaignSetup.py and Scripts/PlaceStagingPedestal.py, the five standalone automation cases, and Scripts/TestListenServer.ps1 -Port 17869.

@@ -80,3 +80,7 @@ The probe generates two small flat clusters 2.5 km apart using the existing Blen
 - Run the Win64 Development Editor build, then open L_CampaignSetup in standalone. The native setup menu belongs to its dedicated game mode. The existing practice maps use the original game mode.
 - For automated verification, run WarlockStory.Campaign.Create and WarlockStory.Campaign.Load in separate game processes using the same fresh GUID passed through -WarlockCampaignTestRun. The tests require that isolation before writing files.
 - The create test exercises the native menu controls, checks selection and name validation, verifies permanent binding and occupied-slot protection, and saves a story flag. The restart test loads the name, entity and flag, recovers a damaged primary from its backup, and verifies that a future schema is left in place.
+
+## Campaign staging starter-kit verification
+
+Run WarlockStory.Staging.Void, WarlockStory.Staging.Withered and WarlockStory.Staging.Crimson on L_CampaignSetup in separate standalone processes. Give each process a fresh GUID via -WarlockCampaignTestRun so it cannot write a normal save. Each test enters staging through campaign setup, verifies the starter catalogue and the exclusion of Fixture Lance, foreign spells and ultimates, re-equips a starter, and confirms actual damage and the utility cast. The cases cover Gravity grab and release, undead summon ownership and Necromancy vitality, and Blood healing. The Campaign.Load test additionally confirms the starter kit is restored from the saved entity after restart.

@@ -13,6 +13,7 @@
 #include "Net/UnrealNetwork.h"
 #include "WarlockStoryCharacter.h"
 #include "WarlockStoryArcanePhysicsProp.h"
+#include "WarlockStoryCampaignSetup.h"
 #include "WarlockStoryPlayerState.h"
 #include "WarlockStoryPlayerController.h"
 #include "WarlockStoryResourcesComponent.h"
@@ -54,6 +55,12 @@ UWarlockStorySpellcastingComponent::UWarlockStorySpellcastingComponent()
 void UWarlockStorySpellcastingComponent::BeginPlay()
 {
     Super::BeginPlay();
+    if (AWarlockStoryCampaignGameMode::IsCampaignStaging(this))
+    {
+        SlotSpells.Init(nullptr, static_cast<int32>(EWarlockStorySpellSlot::Count));
+        GrantStagingSpells();
+        return;
+    }
     TArray<TObjectPtr<UWarlockStorySpellDefinition>> Defaults = {
         PrimarySpellDefinition.LoadSynchronous(),
         RightHandSpellDefinition.LoadSynchronous(),
@@ -101,22 +108,61 @@ void UWarlockStorySpellcastingComponent::BeginPlay()
     }
     for (const UWarlockStorySpellDefinition* Spell : AvailableSpells)
     {
-        if (UNiagaraSystem* System = WarlockStoryNiagaraFx::LoadSpellImpact(*this, Spell->EffectSchool))
-        {
-            PreloadedImpacts.AddUnique(System);
-        }
-        if (!Spell->ImpactSystem.IsNone())
-        {
-            if (UNiagaraSystem* System = WarlockStoryNiagaraFx::Load(*this, *Spell->ImpactSystem.ToString()))
-            {
-                PreloadedImpacts.AddUnique(System);
-            }
-        }
+        PreloadSpellPresentation(*Spell);
     }
     if (GetOwner()->HasAuthority())
     {
         SlotSpells = MoveTemp(Defaults);
     }
+}
+
+void UWarlockStorySpellcastingComponent::PreloadSpellPresentation(const UWarlockStorySpellDefinition& Spell)
+{
+    if (UNiagaraSystem* System = WarlockStoryNiagaraFx::LoadSpellImpact(*this, Spell.EffectSchool))
+    {
+        PreloadedImpacts.AddUnique(System);
+    }
+    if (!Spell.ImpactSystem.IsNone())
+    {
+        if (UNiagaraSystem* System = WarlockStoryNiagaraFx::Load(*this, *Spell.ImpactSystem.ToString()))
+        {
+            PreloadedImpacts.AddUnique(System);
+        }
+    }
+}
+
+void UWarlockStorySpellcastingComponent::GrantStagingSpells()
+{
+    if (!GetOwner()->HasAuthority() || !AWarlockStoryCampaignGameMode::IsCampaignStaging(this)
+        || !AvailableSpells.IsEmpty())
+    {
+        return;
+    }
+    const auto* Character = Cast<AWarlockStoryCharacter>(GetOwner());
+    const auto* State = Character ? Character->GetPlayerState<AWarlockStoryPlayerState>() : nullptr;
+    const auto* Entity = State ? State->GetAncientEntity() : nullptr;
+    if (!Entity)
+    {
+        return;
+    }
+    constexpr EWarlockStorySpellSlot StarterSlots[] = { EWarlockStorySpellSlot::LeftHand,
+        EWarlockStorySpellSlot::AbilityTwo, EWarlockStorySpellSlot::RightHand, EWarlockStorySpellSlot::AbilityOne };
+    for (const auto& Reference : Entity->StagingSpells)
+    {
+        auto* Spell = Reference.LoadSynchronous();
+        if (!CanUseSpell(Spell) || AvailableSpells.Contains(Spell))
+        {
+            continue;
+        }
+        const int32 Slot = AvailableSpells.Num();
+        AvailableSpells.Add(Spell);
+        PreloadSpellPresentation(*Spell);
+        if (Slot < UE_ARRAY_COUNT(StarterSlots))
+        {
+            SlotSpells[static_cast<int32>(StarterSlots[Slot])] = Spell;
+        }
+    }
+    GetOwner()->ForceNetUpdate();
 }
 
 void UWarlockStorySpellcastingComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const

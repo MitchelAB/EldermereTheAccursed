@@ -1,4 +1,5 @@
 #include "WarlockStoryArcanePhysicsProp.h"
+#include "WarlockStoryCampaignSetup.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "Net/UnrealNetwork.h"
@@ -81,7 +82,8 @@ void AWarlockStoryArcanePhysicsProp::BeginPlay()
 void AWarlockStoryArcanePhysicsProp::ApplyPracticePush(const FVector& VelocityChange)
 {
     UStaticMeshComponent* Mesh = GetStaticMeshComponent();
-    if (HasAuthority() && !Holder.IsValid() && AWarlockStoryPlayerController::IsArcanePracticeWorld(this)
+    if (HasAuthority() && !Holder.IsValid()
+        && (AWarlockStoryPlayerController::IsArcanePracticeWorld(this) || AWarlockStoryCampaignGameMode::IsCampaignStaging(this))
         && Mesh->IsSimulatingPhysics())
     {
         Mesh->AddImpulse(VelocityChange, NAME_None, true);
@@ -93,7 +95,7 @@ bool AWarlockStoryArcanePhysicsProp::BeginPracticeHold(AActor& Caster)
 {
     UStaticMeshComponent* Mesh = GetStaticMeshComponent();
     if (!HasAuthority() || Holder.IsValid() || !Mesh->IsSimulatingPhysics()
-        || !AWarlockStoryPlayerController::IsArcanePracticeWorld(this))
+        || (!AWarlockStoryPlayerController::IsArcanePracticeWorld(this) && !AWarlockStoryCampaignGameMode::IsCampaignStaging(this)))
     {
         return false;
     }

@@ -48,6 +48,7 @@ class WARLOCKSTORY_API AWarlockStoryCampaignGameMode : public AWarlockStoryGameM
 
 public:
     AWarlockStoryCampaignGameMode();
+    static bool IsCampaignStaging(const UObject* Context);
 
     virtual void PreLogin(const FString& Options, const FString& Address,
         const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage) override;

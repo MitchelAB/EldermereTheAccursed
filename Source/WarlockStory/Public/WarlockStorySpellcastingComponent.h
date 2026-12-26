@@ -68,6 +68,7 @@ public:
 
     const TArray<TObjectPtr<UWarlockStorySpellDefinition>>& GetAvailableSpells() const { return AvailableSpells; }
     bool CanUseSpell(const UWarlockStorySpellDefinition* Spell) const;
+    void GrantStagingSpells();
     void ResetPracticeCooldowns();
     void RequestEquipSpell(EWarlockStorySpellSlot Slot, int32 SpellIndex);
     float GetEmpowermentRemaining() const;
@@ -125,6 +126,7 @@ private:
     FTimerHandle EmpowermentTimer;
 
     void BeginEmpowerment(const UWarlockStorySpellDefinition& Spell);
+    void PreloadSpellPresentation(const UWarlockStorySpellDefinition& Spell);
 
     UPROPERTY(ReplicatedUsing = OnRep_HeldProp)
     TObjectPtr<AWarlockStoryArcanePhysicsProp> HeldProp;
