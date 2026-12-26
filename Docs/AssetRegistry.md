@@ -35,3 +35,11 @@ Record each authored or external game asset here before committing it.
 ## Campaign staging conduit pedestal
 
 Original modular gothic pedestal in [Assets/StagingPedestal](../Assets/StagingPedestal). Blender 5.3.1 generated and reopened the editable source and imported the exported FBX in a round-trip check. The render mesh has 2,144 triangles, UV0, four material slots, a floor-centered pivot and three convex collision hulls. Measured dimensions are 0.937 × 0.937 × 1.334 m. Unreal imported and placed it on L_CampaignSetup using [PlaceStagingPedestal.py](../Scripts/PlaceStagingPedestal.py). The stage actor is decorative with collision disabled. [Blender preview](../Saved/Artifacts/StagingConduitPedestal.png)
+
+## Corruption practice reliquary
+
+Original gothic reliquary in [Assets/CorruptionReliquary](../Assets/CorruptionReliquary), with an editable Blender scene, generation script, Unreal-compatible FBX and three named collision hulls. Blender 5.3.1 reopened and round-tripped the export without warnings. The floor-pivoted prop measures 1.320 × 0.673 × 1.183 m, with 2,156 render triangles, UV0, and four material slots. The development exposure fixture uses the imported mesh. Its interaction comes from the native visibility target and its decorative mesh does not add physical collision. [Blender preview](../Saved/Artifacts/StagingCorruptionReliquary.png)
+
+## Staging hand conduit
+
+Original Blender prototype in [Assets/StagingConduit](../Assets/StagingConduit), with an editable scene, generation script and Unreal-compatible FBX. Blender 5.3.1 reopened the source and round-tripped the export without warnings. It measures 34.6 cm long, has 1,686 render triangles, a grip-centered pivot, UV0, four material slots and a named convex hull. [CreateStagingConduits.py](../Scripts/CreateStagingConduits.py) imports it as the pickup display for both practice conduits. The display is cosmetic and interaction uses a separate volume. Equipped first-person character animation is future work. [Blender preview](../Saved/Artifacts/StagingHandConduit.png)

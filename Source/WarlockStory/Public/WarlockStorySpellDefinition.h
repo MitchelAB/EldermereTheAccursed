@@ -55,6 +55,9 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell|Access")
     bool bPracticeOnly = false;
 
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell|Access")
+    bool bEquipmentOnly = false;
+
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell", meta = (ClampMin = "0"))
     float ManaCost = 0.0f;
 

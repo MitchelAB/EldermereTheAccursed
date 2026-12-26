@@ -84,3 +84,14 @@ The probe generates two small flat clusters 2.5 km apart using the existing Blen
 ## Campaign staging starter-kit verification
 
 Run WarlockStory.Staging.Void, WarlockStory.Staging.Withered and WarlockStory.Staging.Crimson on L_CampaignSetup in separate standalone processes. Give each process a fresh GUID via -WarlockCampaignTestRun so it cannot write a normal save. Each test enters staging through campaign setup, verifies the starter catalogue and the exclusion of Fixture Lance, foreign spells and ultimates, re-equips a starter, and confirms actual damage and the utility cast. The cases cover Gravity grab and release, undead summon ownership and Necromancy vitality, and Blood healing. The Campaign.Load test additionally confirms the starter kit is restored from the saved entity after restart.
+
+## Corruption foundation checks
+
+- Run WarlockStory.Campaign.Create and WarlockStory.Campaign.Load in two fresh standalone Campaign Setup sessions sharing an isolated test GUID. The load case verifies the saved value, backup recovery, version-1 migration and future-version rejection.
+- Run the three WarlockStory.Staging tests with separate isolated campaign GUIDs to check each bound kit, the staging exposure actor, bounded exposure and resistance, and the effect on actual spell damage.
+- Run Scripts/TestListenServer.ps1 with -CorruptionFixture for a rendered local listen host and client. The client tries a direct write, then uses the permitted practice command to raise and lower its own value. The host verifies the remote update without changing its own corruption.
+
+## Conduit inventory and equipment
+
+- Run WarlockStory.Conduit.Create and WarlockStory.Conduit.Load in separate standalone Campaign Setup processes with one fresh -WarlockCampaignTestRun GUID. The cases check collecting fixtures, duplicates, the affinity lock, owned versus unowned items, actual rune casting, the cooldown replacement guard, item identity after restart, and version-2 migration.
+- Run Scripts/TestListenServer.ps1 with -ConduitFixture for one listen host and one client. The host grants two separately owned items. The client checks host inventory privacy, equip/unequip authority, and addition and removal of the rune in the replicated spell catalogue and slot.

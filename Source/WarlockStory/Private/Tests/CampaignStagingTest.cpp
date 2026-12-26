@@ -9,6 +9,7 @@
 #include "WarlockStoryArcanePhysicsProp.h"
 #include "WarlockStoryCampaignSetup.h"
 #include "WarlockStoryCharacter.h"
+#include "WarlockStoryCorruptionTrial.h"
 #include "WarlockStoryPlayerState.h"
 #include "WarlockStoryResourcesComponent.h"
 #include "WarlockStorySpellcastingComponent.h"
@@ -103,8 +104,20 @@ namespace
         };
         AimAt(Target->GetActorLocation());
         const float BeforeAttack = Target->GetHealth();
+        auto* State = Player->GetPlayerState<AWarlockStoryPlayerState>();
+        Test.TestEqual(TEXT("A new staging character starts without corruption"), State->GetCorruption(), 0);
+        for (TActorIterator<AWarlockStoryCorruptionTrial> It(World); It; ++It)
+        {
+            if (It->GetActorLocation().X > -250.0)
+            {
+                IWarlockStoryInteractable::Execute_Interact(*It, Player);
+            }
+        }
+        Test.TestEqual(TEXT("The staging reliquary applies its exposure event"), State->GetCorruption(), 20);
         Spells->CastSlot(StarterAttack);
         Test.TestTrue(TEXT("The starter attack damages the staging target"), Target->GetHealth() < BeforeAttack);
+        Test.TestTrue(TEXT("Corruption increases eligible spell damage"),
+            FMath::IsNearlyEqual(BeforeAttack - Target->GetHealth(), Left->Damage * 1.05f, 0.05f));
         Test.TestTrue(TEXT("The cast applies its own cooldown"), Spells->GetSlotCooldownRemaining(StarterAttack) > 0.0f);
 
         if (EntityId == TEXT("UnboundVoid"))
@@ -138,6 +151,17 @@ namespace
         Controller->CampaignMenu();
         Controller->EnterStaging();
         Test.TestTrue(TEXT("Reopening setup does not reset spell cooldowns"), Spells->GetSlotCooldownRemaining(StarterAttack) > 0.0f);
+        Test.TestFalse(TEXT("Unknown corruption events have no effect"), State->ApplyCorruptionEvent(TEXT("UnknownCorruptionEvent")));
+        for (int32 Repeat = 0; Repeat < 6; ++Repeat)
+        {
+            Controller->CorruptionPractice(TEXT("Expose"));
+        }
+        Test.TestEqual(TEXT("Corruption cannot exceed its bound"), State->GetCorruption(), AWarlockStoryPlayerState::MaxCorruption);
+        for (int32 Repeat = 0; Repeat < 6; ++Repeat)
+        {
+            Controller->CorruptionPractice(TEXT("Resist"));
+        }
+        Test.TestEqual(TEXT("Resistance cannot reduce corruption below zero"), State->GetCorruption(), 0);
         return true;
     }
 }

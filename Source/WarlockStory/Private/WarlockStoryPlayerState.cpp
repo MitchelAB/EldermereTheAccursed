@@ -3,8 +3,13 @@
 #include "Net/UnrealNetwork.h"
 #include "WarlockStoryAncientEntity.h"
 #include "WarlockStoryCampaignSetup.h"
+#include "WarlockStoryCharacter.h"
 #include "WarlockStoryPlayerController.h"
 #include "WarlockStorySpellDefinition.h"
+#include "WarlockStorySpellcastingComponent.h"
+
+const FName AWarlockStoryPlayerState::PracticeExposureEvent(TEXT("PracticeExposure"));
+const FName AWarlockStoryPlayerState::PracticeResistanceEvent(TEXT("PracticeResistance"));
 
 AWarlockStoryPlayerState::AWarlockStoryPlayerState()
 {
@@ -12,6 +17,10 @@ AWarlockStoryPlayerState::AWarlockStoryPlayerState()
         TSoftObjectPtr<UWarlockStoryAncientEntity>(FSoftObjectPath(TEXT("/Game/WarlockStory/Entities/DA_UnboundVoid.DA_UnboundVoid"))),
         TSoftObjectPtr<UWarlockStoryAncientEntity>(FSoftObjectPath(TEXT("/Game/WarlockStory/Entities/DA_WitheredKing.DA_WitheredKing"))),
         TSoftObjectPtr<UWarlockStoryAncientEntity>(FSoftObjectPath(TEXT("/Game/WarlockStory/Entities/DA_CrimsonSovereign.DA_CrimsonSovereign")))
+    };
+    ConduitDefinitions = {
+        TSoftObjectPtr<UWarlockStoryConduitDefinition>(FSoftObjectPath(TEXT("/Game/WarlockStory/Dev/Conduits/DA_PracticeVoidConduit.DA_PracticeVoidConduit"))),
+        TSoftObjectPtr<UWarlockStoryConduitDefinition>(FSoftObjectPath(TEXT("/Game/WarlockStory/Dev/Conduits/DA_PracticeBloodConduit.DA_PracticeBloodConduit")))
     };
 }
 
@@ -69,6 +78,15 @@ bool AWarlockStoryPlayerState::SetPracticeEntity(FName EntityId)
     {
         return false;
     }
+    if (PracticeEntity != Selected)
+    {
+        Corruption = 0;
+        EquippedConduitId.Invalidate();
+        if (auto* Character = GetPawn<AWarlockStoryCharacter>())
+        {
+            Character->GetSpellcasting()->SetEquipmentSpell(nullptr);
+        }
+    }
     PracticeEntity = Selected;
     ForceNetUpdate();
     return true;
@@ -101,6 +119,56 @@ void AWarlockStoryPlayerState::SetStoryGate(FName Gate, bool bUnlocked)
     ForceNetUpdate();
 }
 
+bool AWarlockStoryPlayerState::ApplyCorruptionEvent(FName EventId)
+{
+    const auto* Entity = GetActiveEntity();
+    if (!HasAuthority() || !Entity || EventId.IsNone())
+    {
+        return false;
+    }
+
+    if ((EventId == PracticeExposureEvent || EventId == PracticeResistanceEvent)
+        && !AWarlockStoryPlayerController::IsCorruptionPracticeWorld(this))
+    {
+        return false;
+    }
+
+    const int32* Delta = Entity->CorruptionEventDeltas.Find(EventId);
+    if (!Delta)
+    {
+        return false;
+    }
+    const int32 NewValue = static_cast<int32>(FMath::Clamp<int64>(
+        static_cast<int64>(Corruption) + *Delta, 0, MaxCorruption));
+    if (NewValue == Corruption)
+    {
+        return false;
+    }
+    Corruption = NewValue;
+    ForceNetUpdate();
+    return true;
+}
+
+void AWarlockStoryPlayerState::RestoreCampaignCorruption(int32 SavedCorruption)
+{
+    if (HasAuthority() && AncientEntity && AWarlockStoryCampaignGameMode::IsCampaignStaging(this))
+    {
+        Corruption = FMath::Clamp(SavedCorruption, 0, MaxCorruption);
+        ForceNetUpdate();
+    }
+}
+
+float AWarlockStoryPlayerState::GetCorruptionSpellDamageMultiplier() const
+{
+    const auto* Entity = GetActiveEntity();
+    if (!Entity || !FMath::IsFinite(Entity->FullCorruptionSpellDamageMultiplier))
+    {
+        return 1.0f;
+    }
+    return FMath::Lerp(1.0f, FMath::Clamp(Entity->FullCorruptionSpellDamageMultiplier, 1.0f, 2.0f),
+        static_cast<float>(Corruption) / MaxCorruption);
+}
+
 bool AWarlockStoryPlayerState::CanUseSpell(const UWarlockStorySpellDefinition* Spell) const
 {
     if (!Spell)
@@ -109,10 +177,14 @@ bool AWarlockStoryPlayerState::CanUseSpell(const UWarlockStorySpellDefinition* S
     }
     const bool bPractice = AWarlockStoryPlayerController::IsArcanePracticeWorld(this);
     const UWarlockStoryAncientEntity* Entity = GetActiveEntity();
+    if (Spell->bEquipmentOnly && GetEquippedConduitSpell() != Spell)
+    {
+        return false;
+    }
     if (AWarlockStoryCampaignGameMode::IsCampaignStaging(this))
     {
-        if (!Entity || !Spell->UltimateId.IsNone() || !Entity->StagingSpells.ContainsByPredicate(
-            [Spell](const auto& Entry) { return Entry.Get() == Spell; }))
+        if (!Entity || !Spell->UltimateId.IsNone() || (!Spell->bEquipmentOnly && !Entity->StagingSpells.ContainsByPredicate(
+            [Spell](const auto& Entry) { return Entry.Get() == Spell; })))
         {
             return false;
         }
@@ -137,6 +209,12 @@ void AWarlockStoryPlayerState::CopyProperties(APlayerState* PlayerState)
     if (auto* Destination = Cast<AWarlockStoryPlayerState>(PlayerState); HasAuthority() && Destination && !Destination->AncientEntity)
     {
         Destination->AncientEntity = AncientEntity;
+        if (AncientEntity)
+        {
+            Destination->Corruption = Corruption;
+            Destination->Conduits = Conduits;
+            Destination->EquippedConduitId = EquippedConduitId;
+        }
     }
 }
 
@@ -146,4 +224,7 @@ void AWarlockStoryPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProper
     DOREPLIFETIME(AWarlockStoryPlayerState, AncientEntity);
     DOREPLIFETIME_CONDITION(AWarlockStoryPlayerState, PracticeEntity, COND_OwnerOnly);
     DOREPLIFETIME_CONDITION(AWarlockStoryPlayerState, StoryGates, COND_OwnerOnly);
+    DOREPLIFETIME_CONDITION(AWarlockStoryPlayerState, Corruption, COND_OwnerOnly);
+    DOREPLIFETIME_CONDITION(AWarlockStoryPlayerState, Conduits, COND_OwnerOnly);
+    DOREPLIFETIME_CONDITION(AWarlockStoryPlayerState, EquippedConduitId, COND_OwnerOnly);
 }

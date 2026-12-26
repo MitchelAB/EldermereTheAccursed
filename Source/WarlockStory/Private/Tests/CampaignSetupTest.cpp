@@ -97,6 +97,8 @@ bool FWarlockStoryCampaignCreate::RunTest(const FString& Parameters)
     TestFalse(TEXT("A second binding is rejected"), State->BindAncientEntity(TEXT("UnboundVoid")));
     TestFalse(TEXT("An active campaign cannot load another slot"), Controller->LoadCampaign(1, Message));
     State->SetStoryGate(TestGate, true);
+    Controller->CorruptionPractice(TEXT("Expose"));
+    TestEqual(TEXT("Staging exposure applies the configured corruption"), State->GetCorruption(), 20);
     TestTrue(TEXT("Story progress saves to the active slot"), Controller->SaveCampaign());
     TestTrue(TEXT("A second write creates a backup with the same story progress"), Controller->SaveCampaign());
 
@@ -138,6 +140,7 @@ bool FWarlockStoryCampaignLoad::RunTest(const FString& Parameters)
     TestEqual(TEXT("Load restores the character name"), State->GetPlayerName(), CampaignFixtureName);
     TestTrue(TEXT("Load restores the permanent entity"), State->GetAncientEntity() && State->GetAncientEntity()->EntityId == BoundEntity);
     TestTrue(TEXT("Load restores story gate state"), State->HasStoryGate(TestGate));
+    TestEqual(TEXT("Load restores campaign corruption"), State->GetCorruption(), 20);
     TestFalse(TEXT("The loaded entity stays permanent"), State->BindAncientEntity(TEXT("CrimsonSovereign")));
     Controller->EnterStaging();
     const auto* StagingPawn = Cast<AWarlockStoryCharacter>(Controller->GetPawn());
@@ -150,7 +153,8 @@ bool FWarlockStoryCampaignLoad::RunTest(const FString& Parameters)
     TestTrue(TEXT("Damage only the isolated test snapshot"), FFileHelper::SaveStringToFile(TEXT("Damaged test record"), *Primary));
     UWarlockStoryCampaignSave* Recovered = nullptr;
     TestTrue(TEXT("The backup recovers an unreadable primary"), WarlockStoryCampaignStore::Read(0, Recovered)
-        == EWarlockStoryCampaignSlot::Ready && Recovered && Recovered->StoryGates.Contains(TestGate));
+        == EWarlockStoryCampaignSlot::Ready && Recovered && Recovered->StoryGates.Contains(TestGate)
+        && Recovered->Corruption == 20);
     TestTrue(TEXT("Saving restores a healthy primary from a recovered campaign"), Controller->SaveCampaign());
 
     const FString FuturePath = Folder / TEXT("Campaign2.sav");
@@ -161,6 +165,24 @@ bool FWarlockStoryCampaignLoad::RunTest(const FString& Parameters)
     TestTrue(TEXT("A future save is recognized and left in place"), WarlockStoryCampaignStore::Read(1, FutureRecord)
         == EWarlockStoryCampaignSlot::Unsupported && !FutureRecord);
     TestTrue(TEXT("Creation does not replace a future save"), Recovered && !WarlockStoryCampaignStore::Write(1, *Recovered, true));
+
+    const FString LegacyPath = Folder / TEXT("Campaign3.sav");
+    const FString Legacy = FString::Printf(TEXT("{\"version\":1,\"campaignId\":\"%s\",\"characterName\":\"Legacy Witch\","
+        "\"entityId\":\"UnboundVoid\",\"storyGates\":[\"Legacy.Step\"]}"), *FGuid::NewGuid().ToString());
+    TestTrue(TEXT("Write an isolated version-1 fixture"), FFileHelper::SaveStringToFile(Legacy, *LegacyPath));
+    UWarlockStoryCampaignSave* Migrated = nullptr;
+    if (TestTrue(TEXT("Version-1 saves remain readable"), WarlockStoryCampaignStore::Read(2, Migrated)
+        == EWarlockStoryCampaignSlot::Ready && Migrated))
+    {
+        TestEqual(TEXT("Version-1 corruption defaults to zero"), Migrated->Corruption, 0);
+        TestTrue(TEXT("Older identity and story gates are preserved"),
+            Migrated->EntityId == TEXT("UnboundVoid") && Migrated->StoryGates.Contains(TEXT("Legacy.Step")));
+        Migrated->Corruption = 40;
+        TestTrue(TEXT("The legacy slot upgrades on save"), WarlockStoryCampaignStore::Write(2, *Migrated, false));
+        UWarlockStoryCampaignSave* Upgraded = nullptr;
+        TestTrue(TEXT("The upgraded file persists its corruption"), WarlockStoryCampaignStore::Read(2, Upgraded)
+            == EWarlockStoryCampaignSlot::Ready && Upgraded && Upgraded->Corruption == 40);
+    }
     return true;
 }
 

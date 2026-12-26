@@ -69,6 +69,8 @@ public:
     const TArray<TObjectPtr<UWarlockStorySpellDefinition>>& GetAvailableSpells() const { return AvailableSpells; }
     bool CanUseSpell(const UWarlockStorySpellDefinition* Spell) const;
     void GrantStagingSpells();
+    bool CanReplaceEquipmentSpell() const;
+    void SetEquipmentSpell(UWarlockStorySpellDefinition* Spell);
     void ResetPracticeCooldowns();
     void RequestEquipSpell(EWarlockStorySpellSlot Slot, int32 SpellIndex);
     float GetEmpowermentRemaining() const;
@@ -86,7 +88,7 @@ private:
     void ServerCastSlot(EWarlockStorySpellSlot Slot, FVector_NetQuantizeNormal Aim);
 
     UFUNCTION(Server, Reliable)
-    void ServerEquipSpell(EWarlockStorySpellSlot Slot, int32 SpellIndex);
+    void ServerEquipSpell(EWarlockStorySpellSlot Slot, UWarlockStorySpellDefinition* Spell);
 
     UFUNCTION(Server, Unreliable)
     void ServerUpdateHoldAim(FVector_NetQuantizeNormal Aim);
@@ -99,7 +101,7 @@ private:
         float AreaRadius, EWarlockStoryMagicSchool EffectSchool, FName ImpactSystem = NAME_None);
 
     void TryCastOnAuthority(EWarlockStorySpellSlot Slot, FVector Aim);
-    void EquipOnAuthority(EWarlockStorySpellSlot Slot, int32 SpellIndex);
+    void EquipOnAuthority(EWarlockStorySpellSlot Slot, UWarlockStorySpellDefinition* Spell);
     double GetServerTime() const;
     void ClearPracticeHold(const FVector& LaunchVelocity);
     bool TrySummon(AWarlockStoryCharacter& Caster, const UWarlockStorySpellDefinition& Spell, const FVector& Aim,
@@ -161,6 +163,12 @@ private:
 
     UPROPERTY(Replicated, Transient)
     TArray<TObjectPtr<UWarlockStorySpellDefinition>> SlotSpells;
+
+    UFUNCTION()
+    void OnRep_EquipmentSpell(UWarlockStorySpellDefinition* Previous);
+
+    UPROPERTY(ReplicatedUsing = OnRep_EquipmentSpell, Transient)
+    TObjectPtr<UWarlockStorySpellDefinition> EquipmentSpell;
 
     UPROPERTY(Replicated)
     TArray<double> SlotCooldownEndsAt;

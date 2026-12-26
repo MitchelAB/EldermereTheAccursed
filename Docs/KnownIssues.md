@@ -18,3 +18,5 @@
 - The four practice FBXs imported with a smoothing-group warning. The models remain editable in Blender and the Unreal import completed.
 
 - The isolated World Partition probe covers intra-map cell activation and unload. Representative regional terrain, co-op travel, persistence, and the three gateway animations are pending. Cross-region party policy remains open.
+
+- Conduit inventory is a staging foundation. The menu uses a simple owned-item selector, with one conduit slot and a provisional 16-item capacity. Physical hand presentation, inventory grid/icons, trade and loot provenance, and final rune and equipment progression are open. Moving a spell in the loadout is still session-local even when its source conduit is saved.

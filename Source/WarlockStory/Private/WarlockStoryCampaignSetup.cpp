@@ -74,6 +74,8 @@ bool AWarlockStoryCampaignController::ApplyCampaign(int32 Slot, UWarlockStoryCam
         return false;
     }
     State->SetPlayerName(Record.CharacterName);
+    State->RestoreCampaignCorruption(Record.Corruption);
+    State->RestoreCampaignEquipment(Record.Conduits, Record.EquippedConduitId);
     for (const FName Gate : Record.StoryGates)
     {
         State->SetStoryGate(Gate, true);
@@ -159,6 +161,9 @@ bool AWarlockStoryCampaignController::SaveCampaign()
         return false;
     }
     ActiveCampaign->StoryGates = State->GetStoryGates();
+    ActiveCampaign->Corruption = State->GetCorruption();
+    ActiveCampaign->Conduits = State->GetConduits();
+    ActiveCampaign->EquippedConduitId = State->GetEquippedConduitId();
     return WarlockStoryCampaignStore::Write(ActiveSlot, *ActiveCampaign, false);
 }
 
@@ -169,6 +174,10 @@ void AWarlockStoryCampaignController::EnterStaging()
         if (auto* StagingPawn = Cast<AWarlockStoryCharacter>(GetPawn()))
         {
             StagingPawn->GetSpellcasting()->GrantStagingSpells();
+            if (const auto* State = GetPlayerState<AWarlockStoryPlayerState>())
+            {
+                StagingPawn->GetSpellcasting()->SetEquipmentSpell(State->GetEquippedConduitSpell());
+            }
         }
         Menu->RemoveFromParent();
         Menu = nullptr;

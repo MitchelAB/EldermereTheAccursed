@@ -445,3 +445,23 @@ The full Win64 Development Editor unity build also passed with -DisableAdaptiveU
 
 - The rendered campaign save/load round trip also passed in Saved/Automation/StagingCampaignCreate and Saved/Automation/StagingCampaignLoad. The load test confirmed that entering staging after restart grants the saved entity's starting attack. All six Movement Gym listen-server regressions passed with one host and one client in Saved/Automation/ListenSmoke-20261226-211348-4645. Tests used isolated campaign profiles.
 - Ran Build.bat WarlockStoryEditor Win64 Development -NoHotReload -DisableAdaptiveUnity, the Unreal Python commandlet with Scripts/CreateCampaignSetup.py and Scripts/PlaceStagingPedestal.py, the five standalone automation cases, and Scripts/TestListenServer.ps1 -Port 17869.
+
+## Phase 3 — corruption events and save migration
+
+- Published the preceding verified starter-spell fix and conduit pedestal to GitHub main at bd4c5e9.
+- Added bounded authority-side corruption, named events configured per existing entity profile, an owner-only HUD meter, and provisional damage scaling for eligible spells. Campaign staging has exposure and resistance controls. The arena has temporary, owner-scoped practice commands. No village route or final story consequence was assigned.
+- Added campaign save version 2 with corruption and backward-compatible reads of version 1. An old record starts at zero, keeps its identity and story flags, and upgrades on the next save.
+- The Blender subagent created the editable corruption reliquary and FBX, with successful reopen and round-trip checks. The Win64 unity build passed, then the Unreal Python commandlet configured the three profiles and placed the reliquary and resistance altar on Campaign Setup. The commandlet reported no errors or warnings.
+
+- Campaign creation and restart/load passed in Saved/Automation/CorruptionCampaignCreate and Saved/Automation/CorruptionCampaignLoad, including a version-1 migration and version-2 save. The rendered corruption RPC and owner-replication checks passed on both listen peers in Saved/Automation/ListenSmoke-20261226-212256-9732.
+- Void and Crimson starter checks passed in Saved/Automation/CorruptionStagingVoid and Saved/Automation/CorruptionStagingCrimson. The first Withered run passed its corruption assertions but failed the summon regression. Verbose logging found no navigation at the spawn point after the staging map save. The authoring script now removes the generated Recast cache and preserves the authored bounds so the game rebuilds it. The refresh commandlet reported a crowd-manager warning while removing the cache.
+- Withered passed on the repaired map in Saved/Automation/CorruptionStagingWitheredFinal. The server spawned its servant on rebuilt navigation and the test passed damage and bounded corruption checks.
+
+## Phase 3 — owned conduits and equipment grants
+
+- Implemented a bounded, authority-owned conduit inventory with unique instance IDs and one provisional equipment slot. The staging menu exposes owned conduits and engraved practice runes. Stage pickups supply once per character, and the existing school and binding checks limit which conduit can be equipped. An equipped rune enters the spell loadout and is removed on unequip. Swapping cannot bypass its active cooldown.
+- The Blender visual work produced the grip-centered hand conduit and verified the editable source and FBX round trip. Unreal imported and placed the two conduit displays. Asset authoring finished with zero errors and emitted the expected crowd-manager warning while clearing cached staging navigation before resaving the map.
+- Campaign version 3 stores owned conduit IDs and the equipped instance. Old campaigns start without conduits. Tests reject duplicate instance IDs and verify version-2 corruption data survives migration. The production village routing table is still pending.
+- Ran Build.bat WarlockStoryEditor Win64 Development -NoHotReload -DisableAdaptiveUnity and the Unreal Python commandlet with Scripts/CreateStagingConduits.py. The Win64 build passed. The two rendered campaign cases passed in Saved/Automation/ConduitCampaignCreate and Saved/Automation/ConduitCampaignLoad, using isolated slots.
+
+- Rendered listen host and client passed the conduit ownership, privacy, rune equip and revocation test in Saved/Automation/ListenSmoke-20261226-213543-0243. The existing headless Movement Gym regression passed all six checks in Saved/Automation/ListenSmoke-20261226-213530-9480, including the unchanged fixture spell loadouts.

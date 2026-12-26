@@ -42,7 +42,12 @@ void UWarlockStorySpellcastingComponent::ApplySpellEffect(AWarlockStoryCharacter
     {
         return;
     }
+    const auto* State = Caster.GetPlayerState<AWarlockStoryPlayerState>();
     float BaseDamage = Spell.Damage;
+    if (State && Spell.School != EWarlockStoryMagicSchool::Fixture)
+    {
+        BaseDamage *= State->GetCorruptionSpellDamageMultiplier();
+    }
     if (Empowerment && GetEmpowermentRemaining() > 0.0f && CanUseSpell(Empowerment)
         && Empowerment->School == Spell.School)
     {
@@ -52,7 +57,6 @@ void UWarlockStorySpellcastingComponent::ApplySpellEffect(AWarlockStoryCharacter
         ? UGameplayStatics::ApplyPointDamage(Target, BaseDamage,
             (PointHit->ImpactPoint - Origin).GetSafeNormal(), *PointHit, Caster.GetController(), &Caster, Spell.DamageType)
         : UGameplayStatics::ApplyDamage(Target, BaseDamage, Caster.GetController(), &Caster, Spell.DamageType);
-    const auto* State = Caster.GetPlayerState<AWarlockStoryPlayerState>();
     const auto* Entity = State ? State->GetActiveEntity() : nullptr;
     float HealthFraction = Spell.HealthFromDamage;
     if (Entity && Entity->PassiveId == TEXT("ForbiddenVitality") && Spell.School == EWarlockStoryMagicSchool::Blood)

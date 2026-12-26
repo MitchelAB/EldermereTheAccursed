@@ -8,6 +8,7 @@
 #include "Misc/Paths.h"
 #include "Serialization/JsonSerializer.h"
 #include "WarlockStoryCampaignSave.h"
+#include "WarlockStoryPlayerState.h"
 
 namespace
 {
@@ -28,6 +29,34 @@ namespace
         return Directory / FString::Printf(TEXT("Campaign%d.sav"), Slot + 1);
     }
 
+    bool ReadEquipment(const FJsonObject& Fields, UWarlockStoryCampaignSave& Record)
+    {
+        const TArray<TSharedPtr<FJsonValue>>* Items = nullptr;
+        FString Equipped;
+        if (!Fields.TryGetArrayField(TEXT("conduits"), Items)
+            || Items->Num() > AWarlockStoryPlayerState::ConduitCapacity
+            || !Fields.TryGetStringField(TEXT("equippedConduit"), Equipped)
+            || (!Equipped.IsEmpty() && !FGuid::Parse(Equipped, Record.EquippedConduitId)))
+        {
+            return false;
+        }
+        for (const auto& Value : *Items)
+        {
+            const TSharedPtr<FJsonObject>* Entry = nullptr;
+            FString Id;
+            FString Definition;
+            FGuid Guid;
+            if (!Value || !Value->TryGetObject(Entry) || !Entry || !Entry->IsValid()
+                || !(*Entry)->TryGetStringField(TEXT("id"), Id) || !FGuid::Parse(Id, Guid) || !Guid.IsValid()
+                || !(*Entry)->TryGetStringField(TEXT("definition"), Definition) || Definition.IsEmpty() || Definition.Len() > 128)
+            {
+                return false;
+            }
+            Record.Conduits.Add({Guid, FName(*Definition)});
+        }
+        return true;
+    }
+
     EWarlockStoryCampaignSlot ReadFile(const FString& Path, UWarlockStoryCampaignSave*& Record)
     {
         const int64 Size = FPlatformFileManager::Get().GetPlatformFile().FileSize(*Path);
@@ -44,7 +73,7 @@ namespace
         {
             return EWarlockStoryCampaignSlot::Unreadable;
         }
-        if (Version != UWarlockStoryCampaignSave::CurrentVersion)
+        if (Version != 1.0 && Version != 2.0 && Version != UWarlockStoryCampaignSave::CurrentVersion)
         {
             return EWarlockStoryCampaignSlot::Unsupported;
         }
@@ -54,10 +83,17 @@ namespace
         FString EntityId;
         const TArray<TSharedPtr<FJsonValue>>* Gates = nullptr;
         FGuid Guid;
+        double Corruption = 0.0;
         if (!Fields->TryGetStringField(TEXT("campaignId"), CampaignId) || !FGuid::Parse(CampaignId, Guid)
             || !Fields->TryGetStringField(TEXT("characterName"), Name) || !UWarlockStoryCampaignSave::IsValidName(Name)
             || !Fields->TryGetStringField(TEXT("entityId"), EntityId) || EntityId.IsEmpty() || EntityId.Len() > 128
             || !Fields->TryGetArrayField(TEXT("storyGates"), Gates))
+        {
+            return EWarlockStoryCampaignSlot::Unreadable;
+        }
+        if (Version >= 2.0 && (!Fields->TryGetNumberField(TEXT("corruption"), Corruption)
+            || !FMath::IsFinite(Corruption) || Corruption < 0.0 || Corruption > AWarlockStoryPlayerState::MaxCorruption
+            || Corruption != FMath::FloorToDouble(Corruption)))
         {
             return EWarlockStoryCampaignSlot::Unreadable;
         }
@@ -67,6 +103,11 @@ namespace
         Candidate->CampaignId = Guid;
         Candidate->CharacterName = MoveTemp(Name);
         Candidate->EntityId = FName(*EntityId);
+        Candidate->Corruption = static_cast<int32>(Corruption);
+        if (Version >= 3.0 && !ReadEquipment(*Fields, *Candidate))
+        {
+            return EWarlockStoryCampaignSlot::Unreadable;
+        }
         for (const auto& Gate : *Gates)
         {
             FString NameValue;
@@ -103,7 +144,22 @@ bool UWarlockStoryCampaignSave::IsValidName(const FString& Name)
 
 bool UWarlockStoryCampaignSave::IsValidRecord() const
 {
-    return Version == CurrentVersion && CampaignId.IsValid() && !EntityId.IsNone() && IsValidName(CharacterName);
+    if (Version != CurrentVersion || !CampaignId.IsValid() || EntityId.IsNone() || !IsValidName(CharacterName)
+        || Corruption < 0 || Corruption > AWarlockStoryPlayerState::MaxCorruption
+        || Conduits.Num() > AWarlockStoryPlayerState::ConduitCapacity)
+    {
+        return false;
+    }
+    TSet<FGuid> Owned;
+    for (const auto& Item : Conduits)
+    {
+        if (!Item.InstanceId.IsValid() || Item.DefinitionId.IsNone() || Owned.Contains(Item.InstanceId))
+        {
+            return false;
+        }
+        Owned.Add(Item.InstanceId);
+    }
+    return !EquippedConduitId.IsValid() || Owned.Contains(EquippedConduitId);
 }
 
 EWarlockStoryCampaignSlot WarlockStoryCampaignStore::Read(int32 Slot, UWarlockStoryCampaignSave*& Record)
@@ -158,6 +214,18 @@ bool WarlockStoryCampaignStore::Write(int32 Slot, UWarlockStoryCampaignSave& Rec
     Fields->SetStringField(TEXT("campaignId"), Record.CampaignId.ToString());
     Fields->SetStringField(TEXT("characterName"), Record.CharacterName);
     Fields->SetStringField(TEXT("entityId"), Record.EntityId.ToString());
+    Fields->SetNumberField(TEXT("corruption"), Record.Corruption);
+    Fields->SetStringField(TEXT("equippedConduit"), Record.EquippedConduitId.IsValid()
+        ? Record.EquippedConduitId.ToString() : FString());
+    TArray<TSharedPtr<FJsonValue>> Items;
+    for (const auto& Item : Record.Conduits)
+    {
+        auto Entry = MakeShared<FJsonObject>();
+        Entry->SetStringField(TEXT("id"), Item.InstanceId.ToString());
+        Entry->SetStringField(TEXT("definition"), Item.DefinitionId.ToString());
+        Items.Add(MakeShared<FJsonValueObject>(Entry));
+    }
+    Fields->SetArrayField(TEXT("conduits"), MoveTemp(Items));
     TArray<TSharedPtr<FJsonValue>> Gates;
     for (const FName Gate : Record.StoryGates)
     {

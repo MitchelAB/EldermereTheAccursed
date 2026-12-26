@@ -30,7 +30,7 @@ Open the Unreal console and enter `Arcane help`. Shared commands run on the loca
 | `Arcane reset` | Clear practice enemies, reset targets and physics props, restore host resources and cooldowns, and return the host to normal damage handling. |
 | `Arcane status` | Show frame delta, health, and mana. Unreal's `stat fps` and `stat unit` give live engine statistics. |
 
-The practice choice is separate from the permanent binding. Co-op clients can choose their own practice entity. The host controls shared commands such as spawning and resetting. The console is disabled outside the arena and in shipping and test builds. Corruption adjustment and permanent spell learning remain later increments.
+The practice choice is separate from the permanent binding. Co-op clients can choose their own practice entity. The host controls shared commands such as spawning and resetting. The console is disabled outside the arena and in shipping and test builds. Use `CorruptionPractice Expose` and `CorruptionPractice Resist` to adjust your own temporary corruption in 20-point steps. A new practice entity resets this value. The owner HUD displays it and eligible spell damage scales with it. Permanent spell learning remains a later increment.
 
 ## Entity spellbook
 

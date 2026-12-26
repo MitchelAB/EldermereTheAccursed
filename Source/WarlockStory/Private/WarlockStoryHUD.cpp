@@ -210,6 +210,13 @@ void AWarlockStoryHUD::DrawHUD()
         FLinearColor(0.78f, 0.17f, 0.15f), Canvas->ClipY - 90.0f);
     DrawResource(LOCTEXT("Mana", "Mana"), Resources->GetMana(), Resources->GetMaxMana(),
         FLinearColor(0.19f, 0.52f, 0.91f), Canvas->ClipY - 54.0f);
+    const auto* State = Character->GetPlayerState<AWarlockStoryPlayerState>();
+    if (const auto* Entity = State ? State->GetActiveEntity() : nullptr;
+        Entity && !Entity->CorruptionEventDeltas.IsEmpty())
+    {
+        DrawResource(LOCTEXT("Corruption", "Corruption"), State->GetCorruption(), AWarlockStoryPlayerState::MaxCorruption,
+            FLinearColor(0.59f, 0.30f, 0.72f), Canvas->ClipY - 27.0f);
+    }
 
     const UWarlockStorySpellcastingComponent* Spellcasting = Character->GetSpellcasting();
     if (const double Remaining = Spellcasting->GetEmpowermentRemaining(); Remaining > 0.0)

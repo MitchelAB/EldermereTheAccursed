@@ -134,7 +134,7 @@ void UWarlockStorySpellcastingComponent::PreloadSpellPresentation(const UWarlock
 void UWarlockStorySpellcastingComponent::GrantStagingSpells()
 {
     if (!GetOwner()->HasAuthority() || !AWarlockStoryCampaignGameMode::IsCampaignStaging(this)
-        || !AvailableSpells.IsEmpty())
+        || AvailableSpells.ContainsByPredicate([](const auto& Spell) { return Spell && !Spell->bEquipmentOnly; }))
     {
         return;
     }
@@ -154,7 +154,7 @@ void UWarlockStorySpellcastingComponent::GrantStagingSpells()
         {
             continue;
         }
-        const int32 Slot = AvailableSpells.Num();
+        const int32 Slot = AvailableSpells.Num() - (EquipmentSpell ? 1 : 0);
         AvailableSpells.Add(Spell);
         PreloadSpellPresentation(*Spell);
         if (Slot < UE_ARRAY_COUNT(StarterSlots))
@@ -165,10 +165,51 @@ void UWarlockStorySpellcastingComponent::GrantStagingSpells()
     GetOwner()->ForceNetUpdate();
 }
 
+bool UWarlockStorySpellcastingComponent::CanReplaceEquipmentSpell() const
+{
+    return !EquipmentSpell || !SlotSpells.Contains(EquipmentSpell)
+        || SlotCooldownEndsAt[SlotSpells.IndexOfByKey(EquipmentSpell)] <= GetServerTime();
+}
+
+void UWarlockStorySpellcastingComponent::SetEquipmentSpell(UWarlockStorySpellDefinition* Spell)
+{
+    if (!GetOwner()->HasAuthority() || EquipmentSpell == Spell)
+    {
+        return;
+    }
+    auto* Previous = EquipmentSpell.Get();
+    const int32 PreviousSlot = Previous ? SlotSpells.IndexOfByKey(Previous) : INDEX_NONE;
+    if (PreviousSlot != INDEX_NONE)
+    {
+        if (HeldProp && HeldSlot == static_cast<EWarlockStorySpellSlot>(PreviousSlot))
+        {
+            ClearPracticeHold(FVector::ZeroVector);
+        }
+        SlotSpells[PreviousSlot] = nullptr;
+    }
+    EquipmentSpell = Spell;
+    OnRep_EquipmentSpell(Previous);
+    GetOwner()->ForceNetUpdate();
+}
+
+void UWarlockStorySpellcastingComponent::OnRep_EquipmentSpell(UWarlockStorySpellDefinition* Previous)
+{
+    if (Previous)
+    {
+        AvailableSpells.RemoveSingle(Previous);
+    }
+    if (EquipmentSpell)
+    {
+        AvailableSpells.AddUnique(EquipmentSpell);
+        PreloadSpellPresentation(*EquipmentSpell);
+    }
+}
+
 void UWarlockStorySpellcastingComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME_CONDITION(UWarlockStorySpellcastingComponent, SlotSpells, COND_OwnerOnly);
+    DOREPLIFETIME_CONDITION(UWarlockStorySpellcastingComponent, EquipmentSpell, COND_OwnerOnly);
     DOREPLIFETIME_CONDITION(UWarlockStorySpellcastingComponent, SlotCooldownEndsAt, COND_OwnerOnly);
     DOREPLIFETIME_CONDITION(UWarlockStorySpellcastingComponent, HeldProp, COND_OwnerOnly);
     DOREPLIFETIME(UWarlockStorySpellcastingComponent, Empowerment);
@@ -279,38 +320,38 @@ void UWarlockStorySpellcastingComponent::ServerCastSlot_Implementation(
 void UWarlockStorySpellcastingComponent::RequestEquipSpell(EWarlockStorySpellSlot Slot, int32 SpellIndex)
 {
     const auto* Character = Cast<AWarlockStoryCharacter>(GetOwner());
-    if (!Character || !Character->IsLocallyControlled())
+    if (!Character || !Character->IsLocallyControlled() || !AvailableSpells.IsValidIndex(SpellIndex))
     {
         return;
     }
 
     if (Character->HasAuthority())
     {
-        EquipOnAuthority(Slot, SpellIndex);
+        EquipOnAuthority(Slot, AvailableSpells[SpellIndex]);
     }
     else
     {
-        ServerEquipSpell(Slot, SpellIndex);
+        ServerEquipSpell(Slot, AvailableSpells[SpellIndex]);
     }
 }
 
-void UWarlockStorySpellcastingComponent::ServerEquipSpell_Implementation(EWarlockStorySpellSlot Slot, int32 SpellIndex)
+void UWarlockStorySpellcastingComponent::ServerEquipSpell_Implementation(EWarlockStorySpellSlot Slot,
+    UWarlockStorySpellDefinition* Spell)
 {
-    EquipOnAuthority(Slot, SpellIndex);
+    EquipOnAuthority(Slot, Spell);
 }
 
-void UWarlockStorySpellcastingComponent::EquipOnAuthority(EWarlockStorySpellSlot Slot, int32 SpellIndex)
+void UWarlockStorySpellcastingComponent::EquipOnAuthority(EWarlockStorySpellSlot Slot, UWarlockStorySpellDefinition* DesiredSpell)
 {
     const auto* Character = Cast<AWarlockStoryCharacter>(GetOwner());
     const int32 SlotIndex = static_cast<int32>(Slot);
     if (!Character || !Character->HasAuthority() || !Character->IsPlayerControlled()
-        || !SlotSpells.IsValidIndex(SlotIndex) || !AvailableSpells.IsValidIndex(SpellIndex))
+        || !SlotSpells.IsValidIndex(SlotIndex) || !DesiredSpell || !AvailableSpells.Contains(DesiredSpell))
     {
         return;
     }
 
     const double Now = GetServerTime();
-    const UWarlockStorySpellDefinition* DesiredSpell = AvailableSpells[SpellIndex];
     const int32 OtherSlot = SlotSpells.IndexOfByKey(DesiredSpell);
     if (!CanUseSpell(DesiredSpell) || (HeldProp && (SlotIndex == static_cast<int32>(HeldSlot) || OtherSlot == static_cast<int32>(HeldSlot)))
         || OtherSlot == SlotIndex || Now < SlotCooldownEndsAt[SlotIndex]
@@ -325,7 +366,7 @@ void UWarlockStorySpellcastingComponent::EquipOnAuthority(EWarlockStorySpellSlot
     }
     else
     {
-        SlotSpells[SlotIndex] = AvailableSpells[SpellIndex];
+        SlotSpells[SlotIndex] = DesiredSpell;
     }
 }
 

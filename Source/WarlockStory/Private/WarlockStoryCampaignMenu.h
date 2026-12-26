@@ -4,6 +4,7 @@
 #include "WarlockStoryCampaignMenu.generated.h"
 
 class UButton;
+class UVerticalBox;
 class UComboBoxString;
 class UEditableTextBox;
 class UTextBlock;
@@ -19,6 +20,7 @@ protected:
 private:
     void Refresh();
     void RefreshSlots(int32 SelectedSlot);
+    void RefreshEquipment();
     int32 GetSlot() const;
 
     UFUNCTION()
@@ -35,6 +37,12 @@ private:
 
     UFUNCTION()
     void EnterClicked();
+
+    UFUNCTION()
+    void EquipClicked();
+
+    UFUNCTION()
+    void UnequipClicked();
 
     UPROPERTY(Transient)
     TObjectPtr<UComboBoxString> Slots;
@@ -63,5 +71,21 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<UButton> EnterButton;
 
+    UPROPERTY(Transient)
+    TObjectPtr<UVerticalBox> EquipmentPanel;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UComboBoxString> OwnedConduits;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UTextBlock> EquippedConduit;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UButton> EquipButton;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UButton> UnequipButton;
+
     TArray<FName> EntityIds;
+    TArray<FGuid> ConduitIds;
 };

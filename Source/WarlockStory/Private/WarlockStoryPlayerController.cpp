@@ -4,6 +4,7 @@
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "WarlockStoryArcanePhysicsProp.h"
+#include "WarlockStoryCampaignSetup.h"
 #include "WarlockStoryCharacter.h"
 #include "WarlockStoryPlayerState.h"
 #include "WarlockStoryResourcesComponent.h"
@@ -72,6 +73,60 @@ bool AWarlockStoryPlayerController::IsArcanePracticeWorld(const UObject* WorldCo
     return WorldContext && WorldContext->GetWorld()
         && UGameplayStatics::GetCurrentLevelName(WorldContext, true) == TEXT("L_ArcaneTestingGrounds");
 #endif
+}
+
+bool AWarlockStoryPlayerController::IsCorruptionPracticeWorld(const UObject* WorldContext)
+{
+#if UE_BUILD_SHIPPING || UE_BUILD_TEST
+    return false;
+#else
+    return IsArcanePracticeWorld(WorldContext) || AWarlockStoryCampaignGameMode::IsCampaignStaging(WorldContext);
+#endif
+}
+
+void AWarlockStoryPlayerController::CorruptionPractice(FString Action)
+{
+    if (!IsLocalController() || !IsCorruptionPracticeWorld(this))
+    {
+        return;
+    }
+    if (Action.Equals(TEXT("Expose"), ESearchCase::IgnoreCase))
+    {
+        ServerPracticeCorruption(false);
+    }
+    else if (Action.Equals(TEXT("Resist"), ESearchCase::IgnoreCase))
+    {
+        ServerPracticeCorruption(true);
+    }
+    else
+    {
+        ClientMessage(TEXT("CorruptionPractice Expose or CorruptionPractice Resist."));
+    }
+}
+
+void AWarlockStoryPlayerController::ServerPracticeCorruption_Implementation(bool bResist)
+{
+    if (auto* State = GetPlayerState<AWarlockStoryPlayerState>(); State && IsCorruptionPracticeWorld(this))
+    {
+        State->ApplyCorruptionEvent(bResist ? AWarlockStoryPlayerState::PracticeResistanceEvent
+            : AWarlockStoryPlayerState::PracticeExposureEvent);
+    }
+}
+
+void AWarlockStoryPlayerController::RequestConduitEquip(FGuid InstanceId)
+{
+    if (IsLocalController())
+    {
+        ServerEquipConduit(InstanceId);
+    }
+}
+
+void AWarlockStoryPlayerController::ServerEquipConduit_Implementation(FGuid InstanceId)
+{
+    if (auto* State = GetPlayerState<AWarlockStoryPlayerState>(); State && GetPawn())
+    {
+        State->EquipConduit(InstanceId);
+    }
 }
 
 void AWarlockStoryPlayerController::Arcane(FString Action, FString Argument)

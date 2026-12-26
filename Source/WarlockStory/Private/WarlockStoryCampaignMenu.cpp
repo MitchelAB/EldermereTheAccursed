@@ -16,6 +16,7 @@
 #include "WarlockStoryCampaignSave.h"
 #include "WarlockStoryCampaignSetup.h"
 #include "WarlockStoryCampaignStore.h"
+#include "WarlockStoryConduit.h"
 #include "WarlockStoryPlayerState.h"
 
 #define LOCTEXT_NAMESPACE "CampaignMenu"
@@ -90,25 +91,39 @@ TSharedRef<SWidget> UWarlockStoryCampaignMenu::RebuildWidget()
     AddText(LOCTEXT("Permanent", "This binding is permanent for the campaign."), 12, Gold);
     Status = AddText(FText::GetEmpty(), 13, Ink);
 
+    EquipmentPanel = WidgetTree->ConstructWidget<UVerticalBox>();
+    Layout->AddChildToVerticalBox(EquipmentPanel)->SetPadding(FMargin(0, 10, 0, 0));
+    EquippedConduit = WidgetTree->ConstructWidget<UTextBlock>();
+    EquippedConduit->SetWrapTextAt(560.0f);
+    EquipmentPanel->AddChildToVerticalBox(EquippedConduit);
+    OwnedConduits = WidgetTree->ConstructWidget<UComboBoxString>(UComboBoxString::StaticClass(), TEXT("OwnedConduits"));
+    EquipmentPanel->AddChildToVerticalBox(OwnedConduits)->SetPadding(FMargin(0, 4, 0, 4));
+
     auto* Actions = WidgetTree->ConstructWidget<UHorizontalBox>();
     Layout->AddChildToVerticalBox(Actions)->SetPadding(FMargin(0, 10, 0, 0));
-    const auto AddButton = [this, Actions](FName WidgetName, FText Caption)
+    auto* EquipmentActions = WidgetTree->ConstructWidget<UHorizontalBox>();
+    EquipmentPanel->AddChildToVerticalBox(EquipmentActions);
+    const auto AddButton = [this](UHorizontalBox& Row, FName WidgetName, FText Caption)
     {
         auto* Button = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), WidgetName);
         auto* Label = WidgetTree->ConstructWidget<UTextBlock>();
         Label->SetText(Caption);
         Button->SetContent(Label);
-        Actions->AddChildToHorizontalBox(Button)->SetPadding(FMargin(0, 0, 10, 0));
+        Row.AddChildToHorizontalBox(Button)->SetPadding(FMargin(0, 0, 10, 0));
         return Button;
     };
-    CreateButton = AddButton(TEXT("CreateCampaignButton"), LOCTEXT("Create", "Create and bind"));
-    LoadButton = AddButton(TEXT("LoadCampaignButton"), LOCTEXT("Load", "Load campaign"));
-    SaveButton = AddButton(TEXT("SaveCampaignButton"), LOCTEXT("Save", "Save campaign"));
-    EnterButton = AddButton(TEXT("EnterStagingButton"), LOCTEXT("Enter", "Enter staging"));
+    CreateButton = AddButton(*Actions, TEXT("CreateCampaignButton"), LOCTEXT("Create", "Create and bind"));
+    LoadButton = AddButton(*Actions, TEXT("LoadCampaignButton"), LOCTEXT("Load", "Load campaign"));
+    SaveButton = AddButton(*Actions, TEXT("SaveCampaignButton"), LOCTEXT("Save", "Save campaign"));
+    EnterButton = AddButton(*Actions, TEXT("EnterStagingButton"), LOCTEXT("Enter", "Enter staging"));
+    EquipButton = AddButton(*EquipmentActions, TEXT("EquipConduitButton"), LOCTEXT("EquipConduit", "Equip conduit"));
+    UnequipButton = AddButton(*EquipmentActions, TEXT("UnequipConduitButton"), LOCTEXT("UnequipConduit", "Unequip conduit"));
     CreateButton->OnClicked.AddDynamic(this, &ThisClass::CreateClicked);
     LoadButton->OnClicked.AddDynamic(this, &ThisClass::LoadClicked);
     SaveButton->OnClicked.AddDynamic(this, &ThisClass::SaveClicked);
     EnterButton->OnClicked.AddDynamic(this, &ThisClass::EnterClicked);
+    EquipButton->OnClicked.AddDynamic(this, &ThisClass::EquipClicked);
+    UnequipButton->OnClicked.AddDynamic(this, &ThisClass::UnequipClicked);
     Slots->OnSelectionChanged.AddDynamic(this, &ThisClass::SelectionChanged);
     Entities->OnSelectionChanged.AddDynamic(this, &ThisClass::SelectionChanged);
     Refresh();
@@ -167,6 +182,73 @@ void UWarlockStoryCampaignMenu::Refresh()
     LoadButton->SetIsEnabled(!bActive && SlotStatus == EWarlockStoryCampaignSlot::Ready);
     SaveButton->SetVisibility(bActive ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
     EnterButton->SetVisibility(bActive ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+    EquipmentPanel->SetVisibility(bActive ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+    if (bActive)
+    {
+        RefreshEquipment();
+    }
+}
+
+void UWarlockStoryCampaignMenu::RefreshEquipment()
+{
+    const auto* State = GetOwningPlayerState<AWarlockStoryPlayerState>();
+    if (!State)
+    {
+        return;
+    }
+    const int32 PriorChoice = OwnedConduits->GetSelectedIndex();
+    ConduitIds.Reset();
+    OwnedConduits->ClearOptions();
+    FText Active = LOCTEXT("NoConduit", "No conduit equipped");
+    for (const auto& Item : State->GetConduits())
+    {
+        const auto* Definition = State->FindConduitDefinition(Item.DefinitionId);
+        if (!Definition)
+        {
+            continue;
+        }
+        ConduitIds.Add(Item.InstanceId);
+        OwnedConduits->AddOption(FText::Format(LOCTEXT("InventoryEntry", "{0}. {1}"),
+            ConduitIds.Num(), Definition->DisplayName).ToString());
+        if (State->GetEquippedConduitId() == Item.InstanceId)
+        {
+            Active = FText::Format(LOCTEXT("EquippedDetail", "Equipped · {0}\n{1}"),
+                Definition->DisplayName, Definition->RuneDescription);
+        }
+    }
+    if (ConduitIds.IsEmpty())
+    {
+        OwnedConduits->AddOption(LOCTEXT("EmptyEquipment", "No conduits collected").ToString());
+    }
+    OwnedConduits->SetSelectedIndex(FMath::Clamp(PriorChoice, 0, FMath::Max(0, ConduitIds.Num() - 1)));
+    OwnedConduits->SetIsEnabled(!ConduitIds.IsEmpty());
+    EquippedConduit->SetText(Active);
+    EquipButton->SetIsEnabled(!ConduitIds.IsEmpty());
+    UnequipButton->SetIsEnabled(State->GetEquippedConduitId().IsValid());
+}
+
+void UWarlockStoryCampaignMenu::EquipClicked()
+{
+    auto* State = GetOwningPlayerState<AWarlockStoryPlayerState>();
+    const int32 Selected = OwnedConduits->GetSelectedIndex();
+    if (State && ConduitIds.IsValidIndex(Selected))
+    {
+        Status->SetText(State->EquipConduit(ConduitIds[Selected])
+            ? LOCTEXT("Equipped", "Conduit equipped. Its rune is available in the spell loadout.")
+            : LOCTEXT("EquipFailed", "Conduit unavailable for your binding, already equipped, or cooling down."));
+        RefreshEquipment();
+    }
+}
+
+void UWarlockStoryCampaignMenu::UnequipClicked()
+{
+    if (auto* State = GetOwningPlayerState<AWarlockStoryPlayerState>())
+    {
+        Status->SetText(State->EquipConduit(FGuid())
+            ? LOCTEXT("Unequipped", "Conduit unequipped.")
+            : LOCTEXT("UnequipFailed", "Wait for the conduit spell to finish cooling down."));
+        RefreshEquipment();
+    }
 }
 
 void UWarlockStoryCampaignMenu::SelectionChanged(FString Item, ESelectInfo::Type Method)

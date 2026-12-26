@@ -75,6 +75,12 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Entity|Corruption")
     FName CorruptionProfileId;
 
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Entity|Corruption")
+    TMap<FName, int32> CorruptionEventDeltas;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Entity|Corruption", meta = (ClampMin = "1.0", ClampMax = "2.0"))
+    float FullCorruptionSpellDamageMultiplier = 1.0f;
+
     UFUNCTION(BlueprintPure, Category = "Entity|Magic")
     bool AllowsSchool(EWarlockStoryMagicSchool School, bool bPrimaryOnly = false) const;
 };
