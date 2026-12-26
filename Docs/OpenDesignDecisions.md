@@ -1,0 +1,11 @@
+# Open decisions — do not canonise placeholders
+- Entity origins, dialogue, voice casting, final assets, exact spell roster, passive and ultimate tuning, unlock timing, and tutorial layouts. The three entities, school pools, passive concepts, ultimate identities, and tutorial mechanics are approved. See [entity package open decisions](../ancient_entities/OpenDecisions.md).
+- Background count, professions, histories, settlements and opening encounters; all eventual approved entries required in first playable milestone.
+- Eldermere and its four-region topology are approved. Dimensions, exact coordinates, borders and crossings, unnamed settlements, rulers, factions, Black Dawn truth, antagonist, quests, endings, and gateway choreography remain open. See the [geography package decisions](../world_geography/OpenDecisions.md).
+- Spell catalogue, fusion recipes, school colours/runes, animation timings, mana versus magical energy relationship, resource costs, cooldowns, progression curves and level cap.
+- Corruption thresholds, action consequences, revival direction/magnitude, entity relationships and exact visuals. No separate corruption progression tree.
+- Equipment slots/capacity, material uses without crafting, deterioration/restoration, artefact fixed/random properties, merchant equipment availability, trade eligibility of gold/materials.
+- Dungeon layouts, randomisation, enemy roster, resistances, boss placement/phases/rewards, attacker fate, circumstances of fall, meeting location and dialogue.
+- Multiplayer compatibility across divergent choices, individual scaling formula, voting abstentions/timeouts, pause vote threshold, reconnect/crash recovery, save ownership/rollback, cross-region simultaneous exploration, trading provenance, difficulty-specific death rules.
+- HUD layout, key bindings, accessibility details, manual save restrictions, graphics presets, performance budgets and minimum specs. 1080p initial reference is proposed; 60 FPS target not measured.
+- Technical architecture recommendations are not mandatory creative requirements. Use reversible test fixtures, explicitly marked non-canon. Escalate irreversible decisions; continue independent work rather than blocking entire shell.
