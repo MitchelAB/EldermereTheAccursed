@@ -423,3 +423,15 @@ $project = "$PWDWarlockStory.uproject"
 ```
 
 The corrected 1080p standalone run passed. Destination preload was 167.4 ms, origin cell unload was 7.7 ms after relocation, and the 492-frame quiet sample averaged 6.11 ms with 7.55 ms p95. Process working set at completion was 2,768.8 MiB. See `Saved/Automation/RegionStreaming1080`. VRAM, full terrain, co-op, and inter-map travel were outside this isolated probe.
+
+## Phase 3 — Git baseline and campaign setup
+
+- Established local baseline commit 66fe697, excluding generated files, Python caches, recovery copies and tokens. Connected origin to the user-provided GitHub repository and merged its README-only history into the local branch with merge d98f823. Kept the fuller local project README. Disabled the unused Android file server settings for this Windows project and left its token empty.
+- Generated L_CampaignSetup and added the native three-slot menu, stable saved campaign ID, display name and permanent entity binding. The versioned store uses an exclusive writer handle, a staged replacement, and a backup. A story-gate round trip is part of this foundation. Village routing remains pending the approved background package.
+- The first tracked-tree build exposed pre-existing unity collisions among short anonymous-namespace names in two test files. Renaming the identifiers fixed that clean-build issue. The first corrupted record check exposed an engine save deserialization assertion. Explicit bounded JSON validation now rejects invalid records before restoring state.
+
+- The corrected Win64 Development Editor build and campaign map commandlet passed. Both rendered standalone tests passed in separate Unreal processes. Creation used the native menu's entity and create controls. Load restored the selected entity, character name and story flag. Corruption of the isolated primary fell back to its backup, and the future-version fixture stayed intact. Reports are in Saved/Automation/CampaignSetupVerifiedCreate and Saved/Automation/CampaignSetupVerifiedLoad.
+- Build with Build.bat WarlockStoryEditor Win64 Development -NoHotReload. Generate the setup map with the Unreal Python commandlet and Scripts/CreateCampaignSetup.py. Run WarlockStory.Campaign.Create and WarlockStory.Campaign.Load with one fresh WarlockCampaignTestRun GUID as documented in CampaignSetup.md.
+
+- The rendered Movement Gym regression also passed, with four client checks and two independent host checks. Report: Saved/Automation/ListenSmoke-20261226-210313-9463. This regression verifies existing development co-op; campaign setup itself remains standalone before the story gate.
+The full Win64 Development Editor unity build also passed with -DisableAdaptiveUnity.

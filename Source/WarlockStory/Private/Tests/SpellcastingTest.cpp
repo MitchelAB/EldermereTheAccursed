@@ -19,10 +19,10 @@
 
 namespace
 {
-    constexpr EWarlockStorySpellHand Left = EWarlockStorySpellHand::Left;
-    constexpr EWarlockStorySpellHand Right = EWarlockStorySpellHand::Right;
-    constexpr EWarlockStorySpellSlot AbilityOne = EWarlockStorySpellSlot::AbilityOne;
-    constexpr EWarlockStorySpellSlot AbilityTwo = EWarlockStorySpellSlot::AbilityTwo;
+    constexpr EWarlockStorySpellHand SpellTestLeftHand = EWarlockStorySpellHand::Left;
+    constexpr EWarlockStorySpellHand SpellTestRightHand = EWarlockStorySpellHand::Right;
+    constexpr EWarlockStorySpellSlot SpellTestAbilityOne = EWarlockStorySpellSlot::AbilityOne;
+    constexpr EWarlockStorySpellSlot SpellTestAbilityTwo = EWarlockStorySpellSlot::AbilityTwo;
 
     class FLocalSpellSequence final : public IAutomationLatentCommand
     {
@@ -106,7 +106,7 @@ namespace
 
         void SendCast(EWarlockStorySpellHand Hand, EInputEvent Event) const
         {
-            SendKey(Hand == Left ? EKeys::LeftMouseButton : EKeys::RightMouseButton, Event);
+            SendKey(Hand == SpellTestLeftHand ? EKeys::LeftMouseButton : EKeys::RightMouseButton, Event);
         }
 
         void FaceDummy() const
@@ -162,12 +162,12 @@ namespace
 
         void PressLeft()
         {
-            SendCast(Left, IE_Pressed);
+            SendCast(SpellTestLeftHand, IE_Pressed);
         }
 
         void PressRight()
         {
-            SendCast(Right, IE_Pressed);
+            SendCast(SpellTestRightHand, IE_Pressed);
         }
 
         void PressBoth()
@@ -178,46 +178,46 @@ namespace
 
         void CheckLeftHit()
         {
-            CheckState(TEXT("Left-hand hit"), LeftCost, LeftDamage);
-            Test.TestTrue(TEXT("Casting left starts only the left cooldown"), Cooldown(Left) > 0.0f && Cooldown(Right) == 0.0f);
-            SendCast(Left, IE_Released);
+            CheckState(TEXT("SpellTestLeftHand-hand hit"), LeftCost, LeftDamage);
+            Test.TestTrue(TEXT("Casting left starts only the left cooldown"), Cooldown(SpellTestLeftHand) > 0.0f && Cooldown(SpellTestRightHand) == 0.0f);
+            SendCast(SpellTestLeftHand, IE_Released);
         }
 
         void CheckRightHit()
         {
-            CheckState(TEXT("Right-hand hit during the left cooldown"), LeftCost + RightCost, LeftDamage + RightDamage);
-            Test.TestTrue(TEXT("Both cooldowns are independently active"), Cooldown(Left) > 0.0f && Cooldown(Right) > 0.0f);
-            SendCast(Right, IE_Released);
+            CheckState(TEXT("SpellTestRightHand-hand hit during the left cooldown"), LeftCost + RightCost, LeftDamage + RightDamage);
+            Test.TestTrue(TEXT("Both cooldowns are independently active"), Cooldown(SpellTestLeftHand) > 0.0f && Cooldown(SpellTestRightHand) > 0.0f);
+            SendCast(SpellTestRightHand, IE_Released);
         }
 
         void CheckHandRejectionAndPressOne()
         {
             CheckState(TEXT("Both recasts during cooldown were rejected"), LeftCost + RightCost, LeftDamage + RightDamage);
-            SendCast(Left, IE_Released);
-            SendCast(Right, IE_Released);
+            SendCast(SpellTestLeftHand, IE_Released);
+            SendCast(SpellTestRightHand, IE_Released);
             Test.TestTrue(TEXT("Ability 1 can start while the left hand is cooling"),
-                Cooldown(Left) > 0.0f && AbilityCooldown(AbilityOne) == 0.0f);
+                Cooldown(SpellTestLeftHand) > 0.0f && AbilityCooldown(SpellTestAbilityOne) == 0.0f);
             SendKey(EKeys::One, IE_Pressed);
         }
 
         void CheckAbilityOne()
         {
             CheckState(TEXT("Ability 1 hit"), LeftCost + RightCost + OneCost, LeftDamage + RightDamage + OneDamage);
-            Test.TestTrue(TEXT("Ability 1 starts its own cooldown"), AbilityCooldown(AbilityOne) > 0.0f && AbilityCooldown(AbilityTwo) == 0.0f);
+            Test.TestTrue(TEXT("Ability 1 starts its own cooldown"), AbilityCooldown(SpellTestAbilityOne) > 0.0f && AbilityCooldown(SpellTestAbilityTwo) == 0.0f);
             SendKey(EKeys::One, IE_Released);
         }
 
         void PressTwo()
         {
-            Test.TestTrue(TEXT("Ability 2 is ready while ability 1 is cooling"), AbilityCooldown(AbilityOne) > 0.0f
-                && AbilityCooldown(AbilityTwo) == 0.0f);
+            Test.TestTrue(TEXT("Ability 2 is ready while ability 1 is cooling"), AbilityCooldown(SpellTestAbilityOne) > 0.0f
+                && AbilityCooldown(SpellTestAbilityTwo) == 0.0f);
             SendKey(EKeys::Two, IE_Pressed);
         }
 
         void CheckAbilityTwo()
         {
             CheckState(TEXT("Ability 2 hit while ability 1 cools"), AllSlotsCost(), AllSlotsDamage());
-            Test.TestTrue(TEXT("Both keybound cooldowns are active"), AbilityCooldown(AbilityOne) > 0.0f && AbilityCooldown(AbilityTwo) > 0.0f);
+            Test.TestTrue(TEXT("Both keybound cooldowns are active"), AbilityCooldown(SpellTestAbilityOne) > 0.0f && AbilityCooldown(SpellTestAbilityTwo) > 0.0f);
             SendKey(EKeys::Two, IE_Released);
         }
 
@@ -236,16 +236,16 @@ namespace
 
         void CheckRightRecastAndAimAway()
         {
-            CheckState(TEXT("Right-hand hit during the ability 2 cooldown"), AllSlotsCost() + RightCost, AllSlotsDamage() + RightDamage);
-            Test.TestTrue(TEXT("Ability 2 stays on cooldown without blocking the hand"), AbilityCooldown(AbilityTwo) > 0.0f);
-            SendCast(Right, IE_Released);
+            CheckState(TEXT("SpellTestRightHand-hand hit during the ability 2 cooldown"), AllSlotsCost() + RightCost, AllSlotsDamage() + RightDamage);
+            Test.TestTrue(TEXT("Ability 2 stays on cooldown without blocking the hand"), AbilityCooldown(SpellTestAbilityTwo) > 0.0f);
+            SendCast(SpellTestRightHand, IE_Released);
             Player->SetControlRotation(FRotator(70.0, Player->GetControlRotation().Yaw, 0.0));
         }
 
         void PressAbilityMiss()
         {
-            Test.TestTrue(TEXT("Ability 1 recovers before ability 2"), AbilityCooldown(AbilityOne) == 0.0f
-                && AbilityCooldown(AbilityTwo) > 0.0f);
+            Test.TestTrue(TEXT("Ability 1 recovers before ability 2"), AbilityCooldown(SpellTestAbilityOne) == 0.0f
+                && AbilityCooldown(SpellTestAbilityTwo) > 0.0f);
             SendKey(EKeys::One, IE_Pressed);
         }
 
@@ -267,10 +267,10 @@ namespace
         {
             CheckState(TEXT("Low-mana attempts on all slots were rejected"),
                 AllSlotsCost() + RightCost + OneCost, AllSlotsDamage() + RightDamage);
-            Test.TestTrue(TEXT("Low-mana rejections do not restart cooldowns"), Cooldown(Left) == 0.0f
-                && Cooldown(Right) == 0.0f && AbilityCooldown(AbilityOne) == 0.0f && AbilityCooldown(AbilityTwo) == 0.0f);
-            SendCast(Left, IE_Released);
-            SendCast(Right, IE_Released);
+            Test.TestTrue(TEXT("Low-mana rejections do not restart cooldowns"), Cooldown(SpellTestLeftHand) == 0.0f
+                && Cooldown(SpellTestRightHand) == 0.0f && AbilityCooldown(SpellTestAbilityOne) == 0.0f && AbilityCooldown(SpellTestAbilityTwo) == 0.0f);
+            SendCast(SpellTestLeftHand, IE_Released);
+            SendCast(SpellTestRightHand, IE_Released);
             SendKey(EKeys::One, IE_Released);
             SendKey(EKeys::Two, IE_Released);
             Player->SetControlRotation(OriginalView);
@@ -323,10 +323,10 @@ namespace
             {
                 AWarlockStoryCharacter* Caster = *It;
                 const auto* Spells = Caster->GetSpellcasting();
-                const auto* LeftSpell = Spells->GetHandSpell(Left);
-                const auto* RightSpell = Spells->GetHandSpell(Right);
-                const auto* OneSpell = Spells->GetSlotSpell(AbilityOne);
-                const auto* TwoSpell = Spells->GetSlotSpell(AbilityTwo);
+                const auto* LeftSpell = Spells->GetHandSpell(SpellTestLeftHand);
+                const auto* RightSpell = Spells->GetHandSpell(SpellTestRightHand);
+                const auto* OneSpell = Spells->GetSlotSpell(SpellTestAbilityOne);
+                const auto* TwoSpell = Spells->GetSlotSpell(SpellTestAbilityTwo);
                 if (Caster == Host.Get() || !LeftSpell || !RightSpell || !OneSpell || !TwoSpell)
                 {
                     continue;
@@ -339,8 +339,8 @@ namespace
                     && DamageTaken == LeftSpell->Damage + RightSpell->Damage)
                 {
                     Test.TestTrue(TEXT("The host accepted both remote casts with separate active cooldowns"),
-                        Caster->HasAuthority() && Spells->GetHandCooldownRemaining(Left) > 0.0f
-                        && Spells->GetHandCooldownRemaining(Right) > 0.0f);
+                        Caster->HasAuthority() && Spells->GetHandCooldownRemaining(SpellTestLeftHand) > 0.0f
+                        && Spells->GetHandCooldownRemaining(SpellTestRightHand) > 0.0f);
                     bObservedBoth = true;
                 }
                 const float AllSlotsCost = LeftSpell->ManaCost + RightSpell->ManaCost + OneSpell->ManaCost + TwoSpell->ManaCost;
@@ -348,7 +348,7 @@ namespace
                 if (!bObservedAbilities && ManaSpent == AllSlotsCost && DamageTaken == AllSlotsDamage)
                 {
                     Test.TestTrue(TEXT("The host accepted both numbered abilities with separate active cooldowns"),
-                        Spells->GetSlotCooldownRemaining(AbilityOne) > 0.0f && Spells->GetSlotCooldownRemaining(AbilityTwo) > 0.0f);
+                        Spells->GetSlotCooldownRemaining(SpellTestAbilityOne) > 0.0f && Spells->GetSlotCooldownRemaining(SpellTestAbilityTwo) > 0.0f);
                     bObservedAbilities = true;
                 }
                 if (bObservedBoth && bObservedAbilities && ManaSpent == AllSlotsCost + RightSpell->ManaCost + OneSpell->ManaCost
@@ -391,10 +391,10 @@ namespace
                 ++Dummy;
             }
             const auto* Spells = Pawn ? Pawn->GetSpellcasting() : nullptr;
-            const auto* LeftSpell = Spells ? Spells->GetHandSpell(Left) : nullptr;
-            const auto* RightSpell = Spells ? Spells->GetHandSpell(Right) : nullptr;
-            const auto* OneSpell = Spells ? Spells->GetSlotSpell(AbilityOne) : nullptr;
-            const auto* TwoSpell = Spells ? Spells->GetSlotSpell(AbilityTwo) : nullptr;
+            const auto* LeftSpell = Spells ? Spells->GetHandSpell(SpellTestLeftHand) : nullptr;
+            const auto* RightSpell = Spells ? Spells->GetHandSpell(SpellTestRightHand) : nullptr;
+            const auto* OneSpell = Spells ? Spells->GetSlotSpell(SpellTestAbilityOne) : nullptr;
+            const auto* TwoSpell = Spells ? Spells->GetSlotSpell(SpellTestAbilityTwo) : nullptr;
             if (LeftSpell && RightSpell && OneSpell && TwoSpell && Dummy)
             {
                 if (Mode == NM_ListenServer)

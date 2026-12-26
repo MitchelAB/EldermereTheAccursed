@@ -7,7 +7,7 @@ public class WarlockStory : ModuleRules
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
         PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "InputCore" });
-        PrivateDependencyModuleNames.AddRange(new[] { "AIModule", "ApplicationCore", "EnhancedInput", "GameplayTags", "NavigationSystem", "Niagara", "RenderCore" });
+        PrivateDependencyModuleNames.AddRange(new[] { "AIModule", "ApplicationCore", "EnhancedInput", "GameplayTags", "Json", "NavigationSystem", "Niagara", "RenderCore", "SlateCore", "UMG" });
         if (Target.bBuildEditor)
         {
             PrivateDependencyModuleNames.Add("NiagaraEditor");

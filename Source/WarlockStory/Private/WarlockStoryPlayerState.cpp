@@ -43,6 +43,19 @@ UWarlockStoryAncientEntity* AWarlockStoryPlayerState::FindEntity(FName EntityId)
     return nullptr;
 }
 
+TArray<const UWarlockStoryAncientEntity*> AWarlockStoryPlayerState::GetAvailableEntities() const
+{
+    TArray<const UWarlockStoryAncientEntity*> Entities;
+    for (const auto& Reference : EntityDefinitions)
+    {
+        if (const auto* Entity = Reference.LoadSynchronous())
+        {
+            Entities.Add(Entity);
+        }
+    }
+    return Entities;
+}
+
 bool AWarlockStoryPlayerState::SetPracticeEntity(FName EntityId)
 {
     const bool bGatewayPractice = AWarlockStoryPlayerController::IsGatewayPracticeWorld(this);

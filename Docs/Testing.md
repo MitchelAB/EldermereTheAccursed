@@ -74,3 +74,9 @@ Run `WarlockStory.SummonFixture.Standalone` on the arena or `Scripts/TestListenS
 `WarlockStory.RegionStreaming.Standalone` runs on `/Game/WarlockStory/Dev/Streaming/L_RegionStreamingProbe_WP`. It checks that a remote set of cells starts unloaded, preloads it using a temporary streaming source, validates ground collision before relocation, and verifies that the original cells unload and that the player source retains the destination.
 
 The probe generates two small flat clusters 2.5 km apart using the existing Blender floor and ogive assets. It measures the time until destination availability and source unload, plus three seconds of quiet-frame timings and the process working set at completion. It does not exercise inter-map transition, HLOD generation, representative art, VRAM residency, or co-op behavior. See [Eldermere acceptance](WorldGeography.md) for those scenarios.
+
+## Campaign setup and save validation
+
+- Run the Win64 Development Editor build, then open L_CampaignSetup in standalone. The native setup menu belongs to its dedicated game mode. The existing practice maps use the original game mode.
+- For automated verification, run WarlockStory.Campaign.Create and WarlockStory.Campaign.Load in separate game processes using the same fresh GUID passed through -WarlockCampaignTestRun. The tests require that isolation before writing files.
+- The create test exercises the native menu controls, checks selection and name validation, verifies permanent binding and occupied-slot protection, and saves a story flag. The restart test loads the name, entity and flag, recovers a damaged primary from its backup, and verifies that a future schema is left in place.

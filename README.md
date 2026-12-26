@@ -20,6 +20,10 @@ Open the project with the same engine after a successful build.
 
 Use the explicit editor path if Windows has no registered association for `.uproject` files. For compiler recommendations, see [Epic's Visual Studio setup guide](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-visual-studio-development-environment-for-cplusplus-projects-in-unreal-engine).
 
+## Create or load a campaign
+
+Run the [Campaign Setup launcher](Scripts/LaunchCampaignSetup.ps1) for the separate setup map. Choose a slot, enter a name, and bind one of the approved ancient entities. The campaign can be loaded again after restarting. [Campaign setup and save behavior](Docs/CampaignSetup.md)
+
 ## Play the movement test map
 
 The editor opens `L_MovementGym`. From the Play menu, select **Standalone Game**. Click the game window to capture the mouse. Use **WASD** to move, the **mouse** to look, **Space** to jump, hold **Left Shift** to sprint, and hold **Left Ctrl** to crouch. Press **Q** to dodge in the held movement direction or straight ahead from rest. The central lane is open for sprinting, with a crouch tunnel on the left and jump obstacles and steps on the right.

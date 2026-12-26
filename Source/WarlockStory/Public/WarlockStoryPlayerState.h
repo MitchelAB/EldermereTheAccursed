@@ -26,6 +26,9 @@ public:
     UFUNCTION(BlueprintPure, Category = "Character|Entity")
     bool CanUseSpell(const UWarlockStorySpellDefinition* Spell) const;
     bool SetPracticeEntity(FName EntityId);
+    UWarlockStoryAncientEntity* FindEntity(FName EntityId) const;
+    TArray<const UWarlockStoryAncientEntity*> GetAvailableEntities() const;
+    const TArray<FName>& GetStoryGates() const { return StoryGates; }
 
     UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Story")
     void SetStoryGate(FName Gate, bool bUnlocked);
@@ -37,8 +40,6 @@ public:
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 private:
-    UWarlockStoryAncientEntity* FindEntity(FName EntityId) const;
-
     UPROPERTY(EditDefaultsOnly, Category = "Character|Entity")
     TArray<TSoftObjectPtr<UWarlockStoryAncientEntity>> EntityDefinitions;
 

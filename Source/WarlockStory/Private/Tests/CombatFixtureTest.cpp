@@ -22,8 +22,8 @@
 
 namespace
 {
-    constexpr EWarlockStorySpellSlot Left = EWarlockStorySpellSlot::LeftHand;
-    constexpr EWarlockStorySpellSlot Two = EWarlockStorySpellSlot::AbilityTwo;
+    constexpr EWarlockStorySpellSlot CombatTestLeftSlot = EWarlockStorySpellSlot::LeftHand;
+    constexpr EWarlockStorySpellSlot CombatTestAbilityTwo = EWarlockStorySpellSlot::AbilityTwo;
 
     void CheckCoverPath(FAutomationTestBase& Test, AWarlockStoryTestEnemy& Enemy)
     {
@@ -56,8 +56,8 @@ namespace
 
     bool IsPulseEquippedLeft(const AWarlockStoryCharacter& Character)
     {
-        const auto* Spell = Character.GetSpellcasting()->GetSlotSpell(Left);
-        const auto* Other = Character.GetSpellcasting()->GetSlotSpell(Two);
+        const auto* Spell = Character.GetSpellcasting()->GetSlotSpell(CombatTestLeftSlot);
+        const auto* Other = Character.GetSpellcasting()->GetSlotSpell(CombatTestAbilityTwo);
         return Spell && Spell->GetFName() == TEXT("DA_FixturePulse")
             && Other && Other->GetFName() == TEXT("DA_FixtureBolt");
     }
@@ -155,7 +155,7 @@ namespace
             Test.TestEqual(TEXT("Fixture Pulse deals nine damage after resistance"), Enemy->GetHealth(), 111.0f);
             Test.TestEqual(TEXT("Fixture Pulse charges its normal mana cost"), Pawn->GetResources()->GetMana(), 90.0f);
             // Exercise the authority-side cooldown rule directly as well as the panel path.
-            Pawn->GetSpellcasting()->RequestEquipSpell(Left, 3);
+            Pawn->GetSpellcasting()->RequestEquipSpell(CombatTestLeftSlot, 3);
         }
 
         void CheckNormalDamage()
@@ -313,7 +313,7 @@ namespace
                 }
 
                 bObservedResistedCast |= Enemy->GetHealth() == 90.0f
-                    && Remote.GetSpellcasting()->GetSlotCooldownRemaining(Left) > 0.0f
+                    && Remote.GetSpellcasting()->GetSlotCooldownRemaining(CombatTestLeftSlot) > 0.0f
                     && Remote.GetResources()->GetMana() < Remote.GetResources()->GetMaxMana();
                 bObservedAttack |= Enemy->GetState() == EWarlockStoryTestEnemyState::Attacking
                     && Remote.GetResources()->GetHealth() < Remote.GetResources()->GetMaxHealth();
