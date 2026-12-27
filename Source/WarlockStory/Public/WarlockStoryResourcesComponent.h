@@ -3,6 +3,8 @@
 #include "Components/ActorComponent.h"
 #include "WarlockStoryResourcesComponent.generated.h"
 
+DECLARE_MULTICAST_DELEGATE(FWarlockStoryHealthDepleted);
+
 UCLASS(ClassGroup = (Gameplay), meta = (BlueprintSpawnableComponent))
 class WARLOCKSTORY_API UWarlockStoryResourcesComponent : public UActorComponent
 {
@@ -39,6 +41,8 @@ public:
     void NotifyCombatActivity();
 
     void ResetCombatManaRecovery();
+
+    FWarlockStoryHealthDepleted OnHealthDepleted;
 
 protected:
     virtual void BeginPlay() override;

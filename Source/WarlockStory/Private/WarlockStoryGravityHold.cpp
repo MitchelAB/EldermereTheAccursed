@@ -87,6 +87,7 @@ void UWarlockStorySpellcastingComponent::ClearPracticeHold(const FVector& Launch
 
 void UWarlockStorySpellcastingComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+    CancelChargedCast();
     ClearEmpowerment();
     if (HeldProp)
     {

@@ -17,15 +17,11 @@ namespace
     FString SlotPath(int32 Slot)
     {
         FString Directory = FPaths::ProjectSavedDir() / TEXT("Campaigns");
-#if WITH_DEV_AUTOMATION_TESTS
-        FString TestRun;
         FGuid RunId;
-        if (FParse::Value(FCommandLine::Get(), TEXT("WarlockCampaignTestRun="), TestRun)
-            && FGuid::Parse(TestRun, RunId))
+        if (WarlockStoryCampaignStore::TryGetIsolatedProfile(RunId))
         {
             Directory = FPaths::ProjectSavedDir() / TEXT("Automation/CampaignProfiles") / RunId.ToString();
         }
-#endif
         return Directory / FString::Printf(TEXT("Campaign%d.sav"), Slot + 1);
     }
 
@@ -103,6 +99,11 @@ namespace
         Candidate->CampaignId = Guid;
         Candidate->CharacterName = MoveTemp(Name);
         Candidate->EntityId = FName(*EntityId);
+        FString SelectedSpell;
+        if (Fields->TryGetStringField(TEXT("selectedSpell"), SelectedSpell) && SelectedSpell.Len() <= 128)
+        {
+            Candidate->SelectedSpellId = FName(*SelectedSpell);
+        }
         Candidate->Corruption = static_cast<int32>(Corruption);
         if (Version >= 3.0 && !ReadEquipment(*Fields, *Candidate))
         {
@@ -162,6 +163,16 @@ bool UWarlockStoryCampaignSave::IsValidRecord() const
     return !EquippedConduitId.IsValid() || Owned.Contains(EquippedConduitId);
 }
 
+bool WarlockStoryCampaignStore::TryGetIsolatedProfile(FGuid& RunId)
+{
+#if WITH_DEV_AUTOMATION_TESTS
+    FString TestRun;
+    return FParse::Value(FCommandLine::Get(), TEXT("WarlockCampaignTestRun="), TestRun) && FGuid::Parse(TestRun, RunId);
+#else
+    return false;
+#endif
+}
+
 EWarlockStoryCampaignSlot WarlockStoryCampaignStore::Read(int32 Slot, UWarlockStoryCampaignSave*& Record)
 {
     Record = nullptr;
@@ -214,6 +225,10 @@ bool WarlockStoryCampaignStore::Write(int32 Slot, UWarlockStoryCampaignSave& Rec
     Fields->SetStringField(TEXT("campaignId"), Record.CampaignId.ToString());
     Fields->SetStringField(TEXT("characterName"), Record.CharacterName);
     Fields->SetStringField(TEXT("entityId"), Record.EntityId.ToString());
+    if (!Record.SelectedSpellId.IsNone())
+    {
+        Fields->SetStringField(TEXT("selectedSpell"), Record.SelectedSpellId.ToString());
+    }
     Fields->SetNumberField(TEXT("corruption"), Record.Corruption);
     Fields->SetStringField(TEXT("equippedConduit"), Record.EquippedConduitId.IsValid()
         ? Record.EquippedConduitId.ToString() : FString());

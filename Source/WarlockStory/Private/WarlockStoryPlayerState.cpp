@@ -183,8 +183,9 @@ bool AWarlockStoryPlayerState::CanUseSpell(const UWarlockStorySpellDefinition* S
     }
     if (AWarlockStoryCampaignGameMode::IsCampaignStaging(this))
     {
-        if (!Entity || !Spell->UltimateId.IsNone() || (!Spell->bEquipmentOnly && !Entity->StagingSpells.ContainsByPredicate(
-            [Spell](const auto& Entry) { return Entry.Get() == Spell; })))
+        const bool bStarter = !Spell->bPracticeOnly && !Spell->CatalogueId.IsNone()
+            && Entity && Entity->StagingSpells.ContainsByPredicate([Spell](const auto& Entry) { return Entry.Get() == Spell; });
+        if (!Entity || !Spell->UltimateId.IsNone() || (!Spell->bEquipmentOnly && !bStarter))
         {
             return false;
         }

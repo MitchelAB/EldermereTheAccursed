@@ -26,7 +26,12 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Equipment")
     void RequestConduitEquip(FGuid InstanceId);
 
+protected:
+    virtual void SetupInputComponent() override;
+
 private:
+    void OpenPauseMenu();
+    void OpenAudioOptions();
     UFUNCTION(Server, Reliable)
     void ServerChoosePracticeEntity(FName EntityId);
 

@@ -1,0 +1,9 @@
+# Unresolved decisions — do not silently canonise
+- Exact unlock levels/order, mastery trees, acquisition sources per spell, costs, cooldowns, damage, ranges, durations, resistances, boss immunity, cancellation/refunds and interruption; ultimate balance and rune override edge cases.
+- Blood HP cost threshold, lethal casting policy, recovery caps and interaction of passive with drain/tribute. Withering Touch instant curse approved; retained vitality recovery is provisional pending clarification, including duration and timing.
+- Undead capacity values and progression, corpse eligibility/consumption, commands, upkeep, persistence across travel/save, ultimate capacity interaction. No timed expiry for Raise the Dead and Grave Guardian; Blood Sentinel remains temporary.
+- Gravity mass limits, enemy size thresholds, collision damage, destruction, physics budgets and exclusive puzzle interactions; visual accents proposed purple-black / crimson-gold, exact implementation open.
+- Soul harvesting ownership in co-op, spiritual resistance, recursive damage safeguards, later Soul Harvest/Ward unlocks, exact discovery traces and accessibility of misleading visions.
+- NPC licensing by kingdom, service availability, cooldowns, channel timing, AI target selection, ailment list and stacking. NPCs cast independently, not coordinated formations.
+- Fusion coefficients, damage types, passive eligibility per event, kill credit without duplicate rewards, corruption risk thresholds, ownership after disconnect, overlap tolerances and priority if multiple recipes compete, exact discovery unlock rules. No additional release recipes or chaining.
+- Art direction benchmark approval, animation assets, VFX/audio implementation, performance measurements and actual engine tests. Preserve all narrative mysteries and prior GDD requirements.

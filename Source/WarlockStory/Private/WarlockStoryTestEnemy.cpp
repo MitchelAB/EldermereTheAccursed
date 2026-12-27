@@ -1,4 +1,7 @@
 #include "WarlockStoryTestEnemy.h"
+#include "TarnEnemies.h"
+#include "TarnBeastMotion.h"
+#include "HighlandMagicComponent.h"
 
 #include "AIController.h"
 #include "Components/CapsuleComponent.h"
@@ -33,7 +36,7 @@ AWarlockStoryTestEnemy::AWarlockStoryTestEnemy()
     GetCharacterMovement()->bOrientRotationToMovement = true;
     GetCharacterMovement()->RotationRate = FRotator(0.0, 480.0, 0.0);
 
-    auto* Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FixtureBody"));
+    Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FixtureBody"));
     Body->SetupAttachment(GetMesh());
     Body->SetRelativeScale3D(FVector(0.64, 0.64, 1.65));
     Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -55,7 +58,7 @@ void AWarlockStoryTestEnemy::BeginPlay()
     Super::BeginPlay();
     if (HasAuthority())
     {
-        Definition = DefinitionAsset.LoadSynchronous();
+        Definition = EncounterDefinition ? EncounterDefinition.Get() : DefinitionAsset.LoadSynchronous();
         if (Definition)
         {
             Home = GetActorLocation();
@@ -64,6 +67,33 @@ void AWarlockStoryTestEnemy::BeginPlay()
         }
     }
     SetActorTickEnabled(HasAuthority() && Definition != nullptr);
+    ApplyEncounterPresentation();
+}
+
+void AWarlockStoryTestEnemy::ConfigureEncounter(UWarlockStoryEnemyDefinition& Encounter)
+{
+    if (HasAuthority() && !HasActorBegunPlay())
+    {
+        EncounterDefinition = &Encounter;
+    }
+}
+
+void AWarlockStoryTestEnemy::ApplyEncounterPresentation()
+{
+    if (EncounterDefinition && EncounterDefinition->BodyMesh)
+    {
+        Body->SetStaticMesh(EncounterDefinition->BodyMesh);
+        Body->SetRelativeScale3D(FVector::OneVector);
+        Body->SetRelativeLocation(FVector(0, 0, -GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight()));
+        Sign->SetRelativeLocation(FVector(0, 0, 125));
+        if (TarnEnemies::IsPatroller(*this))
+        {
+            Sign->SetVisibility(false);
+            BeastMotion=UTarnBeastMotion::Install(*this);
+            if (BeastMotion) Body->SetVisibility(false);
+            PathDestination=Home+FVector(0,135,0);
+        }
+    }
     UpdatePresentation();
 }
 
@@ -75,6 +105,7 @@ void AWarlockStoryTestEnemy::GetLifetimeReplicatedProps(TArray<FLifetimeProperty
     DOREPLIFETIME(AWarlockStoryTestEnemy, bPracticeCaster);
     DOREPLIFETIME(AWarlockStoryTestEnemy, bMagicSuppressed);
     DOREPLIFETIME(AWarlockStoryTestEnemy, bRooted);
+    DOREPLIFETIME_CONDITION(AWarlockStoryTestEnemy, EncounterDefinition, COND_InitialOnly);
 }
 
 void AWarlockStoryTestEnemy::BecomePracticeCaster()
@@ -149,6 +180,17 @@ AWarlockStoryCharacter* AWarlockStoryTestEnemy::FindTarget() const
 
 void AWarlockStoryTestEnemy::RequestMove(const FVector& Destination, double Now)
 {
+    if (TarnEnemies::IsPatroller(*this))
+    {
+        // The non-canon route has no navmesh. Keep normal collision and gravity
+        // while approaching the visible target or returning to the patrol.
+        if (!bRooted && GetCharacterMovement()->IsMovingOnGround())
+        {
+            const FVector Direction=(Destination-GetActorLocation()).GetSafeNormal2D();
+            AddMovementInput(Direction,State==EWarlockStoryTestEnemyState::Idle ? .4f : 1.f);
+        }
+        return;
+    }
     AAIController* AI = Cast<AAIController>(GetController());
     if (bRooted || !AI || Now < NextPathRequest)
     {
@@ -188,6 +230,25 @@ void AWarlockStoryTestEnemy::Tick(float DeltaSeconds)
         bMagicSuppressed &= !bSuppressionExpired;
         UpdatePresentation();
     }
+    if (BeastMotion && ImpactAt>0. && Now>=ImpactAt)
+    {
+        // Commit to the original direction and victim. No damage on a dodge or blocked swing.
+        APawn* Victim=SwingTarget.Get();
+        SwingTarget.Reset();
+        ImpactAt=0.;
+        if (Victim && IsLivingTarget(*Victim) && !bMagicSuppressed && CanSee(*Victim))
+        {
+            const FVector Delta=Victim->GetActorLocation()-Position;
+            if (Delta.SizeSquared()<=FMath::Square(Definition->AttackRange)
+                && FVector::DotProduct(GetActorForwardVector(),Delta.GetSafeNormal2D())>=.55)
+            {
+                const float Damage=UGameplayStatics::ApplyDamage(Victim,Definition->AttackDamage,GetController(),this,nullptr);
+                if (Damage>0.f)
+                    if (auto* View=Victim->FindComponentByClass<UHighlandMagicComponent>()) View->TookHit(Position);
+            }
+        }
+    }
+    if (Now<RecoveryEnds) return;
     bool bVisible = false;
     if (APawn* Opponent = Target.Get())
     {
@@ -241,6 +302,14 @@ void AWarlockStoryTestEnemy::Tick(float DeltaSeconds)
     if (!Opponent)
     {
         SetState(EWarlockStoryTestEnemyState::Idle);
+        if (TarnEnemies::IsPatroller(*this))
+        {
+            if (FVector::DistSquared2D(Position,PathDestination)<FMath::Square(18.))
+            {
+                PathDestination=Home+FVector(0,PathDestination.Y>Home.Y ? -135. : 135.,0);
+            }
+            RequestMove(PathDestination,Now);
+        }
         return;
     }
 
@@ -260,8 +329,19 @@ void AWarlockStoryTestEnemy::Tick(float DeltaSeconds)
     }
     if (Now >= NextAttackTime && !bMagicSuppressed)
     {
+        if (TarnEnemies::IsPatroller(*this))
+        {
+            SetActorRotation(ToOpponent.GetSafeNormal2D().Rotation());
+        }
         NextAttackTime = Now + Definition->AttackInterval;
-        UGameplayStatics::ApplyDamage(Opponent, Definition->AttackDamage, GetController(), this, nullptr);
+        if (BeastMotion)
+        {
+            SwingTarget=Opponent;
+            ImpactAt=Now+.40;
+            RecoveryEnds=Now+.83;
+            BeastMotion->Strike();
+        }
+        else UGameplayStatics::ApplyDamage(Opponent, Definition->AttackDamage, GetController(), this, nullptr);
     }
 }
 
@@ -281,6 +361,8 @@ float AWarlockStoryTestEnemy::TakeDamage(float DamageAmount, const FDamageEvent&
         Caster && Applied > 0.0f)
     {
         Caster->GetResources()->NotifyCombatActivity();
+        if (TarnEnemies::IsPatroller(*this))
+            if (auto* View=Caster->FindComponentByClass<UHighlandMagicComponent>()) View->LandedHit(Health<=0.f);
     }
     if (Health <= 0.0f)
     {
@@ -288,6 +370,25 @@ float AWarlockStoryTestEnemy::TakeDamage(float DamageAmount, const FDamageEvent&
         StopMoving();
         GetCharacterMovement()->DisableMovement();
         SetState(EWarlockStoryTestEnemyState::Defeated);
+        if (TarnEnemies::IsPatroller(*this))
+        {
+            // Keep the actor alive for encounter completion, but clear the road
+            // and prevent its capsule from intercepting subsequent spell traces.
+            SetActorEnableCollision(false);
+            if (BeastMotion)
+            {
+                SwingTarget.Reset();
+                ImpactAt=0.;
+                BeastMotion->Collapse();
+            }
+            else
+            {
+                Body->SetRelativeRotation(FRotator(0,0,90));
+                const auto Bounds=Body->GetStaticMesh()->GetBounds();
+                Body->SetRelativeLocation(FVector(0,-Bounds.Origin.Z,
+                    Bounds.BoxExtent.Y+Bounds.Origin.Y-GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight()));
+            }
+        }
     }
     else if (auto* Minion = Cast<AWarlockStoryUndeadMinion>(DamageCauser); Applied > 0.0f && Minion
         && Target.Get() != Minion && IsLivingTarget(*Minion) && CanSee(*Minion)
@@ -313,7 +414,8 @@ void AWarlockStoryTestEnemy::SetState(EWarlockStoryTestEnemyState NewState)
 
 void AWarlockStoryTestEnemy::UpdatePresentation()
 {
-    const FText Name = bPracticeCaster ? LOCTEXT("Caster", "Test caster") : LOCTEXT("Enemy", "Test enemy");
+    const FText Name = EncounterDefinition && !EncounterDefinition->DisplayName.IsEmpty() ? EncounterDefinition->DisplayName
+        : bPracticeCaster ? LOCTEXT("Caster", "Test caster") : LOCTEXT("Enemy", "Test enemy");
     const FText Status = State == EWarlockStoryTestEnemyState::Defeated ? LOCTEXT("Defeated", "Defeated")
         : bMagicSuppressed ? LOCTEXT("Suppressed", "Magic suppressed")
         : bRooted ? LOCTEXT("Rooted", "Rooted")

@@ -22,7 +22,7 @@ namespace
 {
     const FName VoidConduitFixtureId(TEXT("PracticeVoidConduit"));
     const FName BloodConduitFixtureId(TEXT("PracticeBloodConduit"));
-    constexpr auto ConduitFixtureSlot = EWarlockStorySpellSlot::AbilityOne;
+    constexpr auto ConduitFixtureSlot = EWarlockStorySpellSlot::LeftHand;
 
     AWarlockStoryCampaignController* FindConduitFixtureController(FAutomationTestBase& Test, FGuid& TestRun)
     {

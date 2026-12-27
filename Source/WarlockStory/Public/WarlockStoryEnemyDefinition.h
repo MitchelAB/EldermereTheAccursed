@@ -4,6 +4,8 @@
 #include "GameFramework/DamageType.h"
 #include "WarlockStoryEnemyDefinition.generated.h"
 
+class UStaticMesh;
+
 UCLASS(BlueprintType)
 class WARLOCKSTORY_API UWarlockStoryEnemyDefinition : public UDataAsset
 {
@@ -37,6 +39,13 @@ public:
     // Fractions keyed by the incoming Unreal damage type. Missing types use full damage.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy", meta = (ClampMin = "0", ClampMax = "1"))
     TMap<TSubclassOf<UDamageType>, float> DamageResistances;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Presentation")
+    FText DisplayName;
+
+    // Optional floor-pivoted fixture mesh. The capsule still owns gameplay collision.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Presentation")
+    TObjectPtr<UStaticMesh> BodyMesh;
 };
 
 UCLASS()

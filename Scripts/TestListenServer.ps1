@@ -29,6 +29,9 @@ $common = @(
     "`"$project`"", '-game', '-Unattended', '-NoSound', '-NoSplash', '-DDC=NoShared',
     '-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False'
 ) + $graphics
+if ($SummonFixture) {
+    $common += '"-LogCmds=LogPracticeSummon Verbose"'
+}
 $fixture = if ($ConduitFixture) { 'WarlockStory.ConduitNetwork' } elseif ($CorruptionFixture) { 'WarlockStory.Corruption' } elseif ($CombatManaFixture) { 'WarlockStory.CombatMana' } elseif ($SpellbookFixture) { 'WarlockStory.ArenaSpellbook' } elseif ($SummonFixture) { 'WarlockStory.SummonFixture' } elseif ($GravityFixture) { 'WarlockStory.GravityFixture' } elseif ($ArcaneFixture) { 'WarlockStory.ArcaneFixture' } elseif ($BurstFixture) { 'WarlockStory.BurstFixture' } elseif ($CombatFixture) { 'WarlockStory.CombatFixture' }
 $map = if ($ArcaneFixture -or $GravityFixture -or $SummonFixture -or $SpellbookFixture -or $CombatManaFixture -or $CorruptionFixture -or $ConduitFixture) { '/Game/WarlockStory/Maps/L_ArcaneTestingGrounds' } else { '/Game/WarlockStory/Maps/L_MovementGym' }
 $hostFilter = if ($fixture) { "$fixture.Host" } else { 'WarlockStory.ListenHost' }

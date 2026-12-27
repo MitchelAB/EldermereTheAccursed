@@ -1,6 +1,11 @@
-# WarlockStory
+# Eldermere: The Accursed
 
-A Windows PC first-person dark fantasy action RPG in Unreal Engine 5.9, with standalone play and listen-server co-op planned.
+**Local single-player demo** · [Launch Eldermere](Play%20Eldermere.cmd) · [Controls and walkthrough](Docs/Demo.md)
+
+On the development PC, double-click Play Eldermere.cmd to reuse three isolated slots. Requires the existing UE 5.9 editor build.
+
+
+A Windows PC first-person dark fantasy action RPG in Unreal Engine 5.9. Standalone campaign development is the priority. Co-op remains a background workstream with existing listen-server fixtures.
 
 ## Build and open
 
@@ -23,6 +28,10 @@ Use the explicit editor path if Windows has no registered association for `.upro
 ## Create or load a campaign
 
 Run the [Campaign Setup launcher](Scripts/LaunchCampaignSetup.ps1) for the separate setup map. Choose a slot, enter a name, and bind one of the approved ancient entities. The campaign can be loaded again after restarting. [Campaign setup and save behavior](Docs/CampaignSetup.md)
+
+## Start the campaign prototype
+
+Launching the project as a game without an explicit map plays the real-time Black Dawn prologue and then opens Campaign Setup. Use **Skip opening** or **Esc** to go straight to creation or load an existing character. The setup panels show the provisional character and entity previews and the active character's staging spells. [Campaign setup controls](Docs/CampaignSetup.md)
 
 ## Play the movement test map
 

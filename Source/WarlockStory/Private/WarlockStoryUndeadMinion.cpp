@@ -1,4 +1,6 @@
 #include "WarlockStoryUndeadMinion.h"
+#include "HighlandServant.h"
+#include "Engine/TargetPoint.h"
 
 #include "AIController.h"
 #include "Components/CapsuleComponent.h"
@@ -89,6 +91,20 @@ void AWarlockStoryUndeadMinion::InitializeSummon(AWarlockStoryCharacter& Caster,
             AttackDamageMultiplier = FMath::Max(1.0f, Entity->UndeadDamageMultiplier);
         }
     }
+    if (Spell.CatalogueId == TEXT("RaiseTheDead"))
+    {
+        // Only authored remains qualify. Arbitrary dead actors may be quest protected.
+        for (const auto* Marker : TActorRange<ATargetPoint>(GetWorld()))
+        {
+            if (Marker->ActorHasTag(TEXT("CampaignTutorialRemains"))
+                && FVector::DistSquared2D(Marker->GetActorLocation(), GetActorLocation()) <= FMath::Square(145.0))
+            {
+                MaxHealth *= 1.25f;
+                AttackDamageMultiplier *= 1.25f;
+                break;
+            }
+        }
+    }
     Health = MaxHealth;
     RefreshHealthLabel();
     SetLifeSpan(Spell.SummonLifetime);
@@ -108,9 +124,28 @@ void AWarlockStoryUndeadMinion::RefreshAppearance()
     const TCHAR* Path = bBloodAppearance
         ? TEXT("/Game/WarlockStory/Dev/ArcaneKit/SM_ArcaneBloodConstruct.SM_ArcaneBloodConstruct")
         : TEXT("/Game/WarlockStory/Dev/ArcaneKit/SM_ArcaneUndeadServant.SM_ArcaneUndeadServant");
-    if (auto* Model = TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(Path)).LoadSynchronous())
+    const bool bCrypt = !bBloodAppearance && GetWorld() && GetWorld()->GetMapName() == TEXT("L_DungeonBlockout");
+    if (bCrypt && Summoner && GetNetMode()==NM_Standalone && FApp::CanEverRender() &&
+        HighlandServant::BindDungeonBody(*this))
+    {
+        AuthoredBody->SetVisibility(false);
+        Sign->SetVisibility(false);
+        return;
+    }
+    const TCHAR* GravePath = TEXT("/Game/WarlockStory/Dev/Dungeon/Studies/SM_GraveServant.SM_GraveServant");
+    auto* Model = TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(bCrypt ? GravePath : Path)).LoadSynchronous();
+    if (!Model && bCrypt) Model = TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(Path)).LoadSynchronous();
+    Sign->SetVisibility(!bCrypt);
+    if (Model)
     {
         AuthoredBody->SetStaticMesh(Model);
+        if (bCrypt && Model->GetBounds().BoxExtent.Z > 0.01)
+        {
+            const auto Bounds = Model->GetBounds();
+            const double Scale = 82.0 / Bounds.BoxExtent.Z;
+            AuthoredBody->SetRelativeScale3D(FVector(Scale));
+            AuthoredBody->SetRelativeLocation(FVector(0, 0, -72 + Scale * (Bounds.BoxExtent.Z - Bounds.Origin.Z)));
+        }
         TInlineComponentArray<UStaticMeshComponent*> Meshes(this);
         for (UStaticMeshComponent* MeshComponent : Meshes)
         {

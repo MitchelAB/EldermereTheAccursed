@@ -1,4 +1,7 @@
 #include "WarlockStoryHUD.h"
+#include "HighlandMagicComponent.h"
+#include "TarnHands.h"
+#include "WarlockStoryCampaignSetup.h"
 #include "WarlockStoryPlayerController.h"
 
 #include "Engine/Canvas.h"
@@ -28,6 +31,7 @@ void AWarlockStoryHUD::OpenSpellLoadout()
         return;
     }
 
+    Character->GetSpellcasting()->CancelChargedCast();
     SelectedSlot = 0;
     SelectEquippedSpell(*Character->GetSpellcasting());
     LoadoutInput = NewObject<UInputComponent>(this);
@@ -80,6 +84,10 @@ void AWarlockStoryHUD::HandleLoadoutKey(FKey Key)
     LoadoutStatus = FText::GetEmpty();
     if (Key == EKeys::Up || Key == EKeys::Down)
     {
+        if (AWarlockStoryCampaignGameMode::IsCampaignStaging(this))
+        {
+            return;
+        }
         SelectedSlot = (SelectedSlot + SlotCount + (Key == EKeys::Up ? -1 : 1)) % SlotCount;
         SelectEquippedSpell(Spells);
     }
@@ -135,9 +143,10 @@ void AWarlockStoryHUD::DrawSpellLoadout(const UWarlockStorySpellcastingComponent
             Left + Width * 0.56f, Top + 17.0f);
     }
 
+    const bool bIntro = AWarlockStoryCampaignGameMode::IsCampaignStaging(this);
     const FText Labels[] = { LOCTEXT("LoadoutLeft", "Left hand"), LOCTEXT("LoadoutRight", "Right hand"),
         LOCTEXT("LoadoutAbilityOne", "Ability 1"), LOCTEXT("LoadoutAbilityTwo", "Ability 2") };
-    for (int32 Index = 0; Index < SlotCount; ++Index)
+    for (int32 Index = 0; Index < (bIntro ? 1 : SlotCount); ++Index)
     {
         const auto Slot = static_cast<EWarlockStorySpellSlot>(Index);
         const auto* Spell = Spells.GetSlotSpell(Slot);
@@ -146,7 +155,7 @@ void AWarlockStoryHUD::DrawSpellLoadout(const UWarlockStorySpellcastingComponent
         {
             DrawRect(FLinearColor(0.17f, 0.13f, 0.09f), Left + 13.0f, Y - 3.0f, Width - 26.0f, 22.0f);
         }
-        DrawText(Labels[Index].ToString(), Index == SelectedSlot ? Accent : FLinearColor::White, Left + 22.0f, Y);
+        DrawText(bIntro ? TEXT("Both hands") : Labels[Index].ToString(), Index == SelectedSlot ? Accent : FLinearColor::White, Left + 22.0f, Y);
         DrawText(Spell ? Spell->DisplayName.ToString() : LOCTEXT("EmptySlot", "Empty").ToString(),
             FLinearColor::White, Left + Width * 0.43f, Y);
     }
@@ -170,7 +179,7 @@ void AWarlockStoryHUD::DrawSpellLoadout(const UWarlockStorySpellcastingComponent
         }
     }
     DrawText(LoadoutStatus.ToString(), Accent, Left + 22.0f, Top + 229.0f);
-    DrawText(LOCTEXT("LoadoutControls", "Up/Down: slot   Left/Right: spell   Enter: equip   Esc: close").ToString(),
+    DrawText(bIntro ? TEXT("Left/Right  Choose spell     Enter  Equip     Esc  Close") : LOCTEXT("LoadoutControls", "Up/Down: slot   Left/Right: spell   Enter: equip   Esc: close").ToString(),
         FLinearColor(0.75f, 0.75f, 0.79f), Left + 22.0f, Top + 264.0f);
 }
 
@@ -188,7 +197,100 @@ void AWarlockStoryHUD::DrawHUD()
         return;
     }
 
+    if (const auto* PC = Cast<AWarlockStoryCampaignController>(GetOwningPlayerController()); PC && PC->IsAwakening())
+    {
+        const FString Prompt = PC->AwakeningPrompt();
+        if (Prompt.IsEmpty()) return;
+        float W, H;
+        const float Scale = FMath::Clamp(Canvas->ClipX/1120.f,.85f,1.8f);
+        GetTextSize(Prompt, W, H, nullptr, Scale);
+        const float X = (Canvas->ClipX-W)*.5f, Y = Canvas->ClipY*.80f;
+        DrawRect(FLinearColor(.012f,.008f,.006f,.8f),X-25,Y-10,W+50,H+20);
+        DrawRect(FLinearColor(.6f,.38f,.14f),X-25,Y-11,W+50,1);
+        DrawText(Prompt,FLinearColor(1,.84f,.61f),X,Y,nullptr,Scale);
+        return;
+    }
+    if (const auto* View=Character->FindComponentByClass<UHighlandMagicComponent>())
+    {
+        const float X=Canvas->ClipX*.5f,Y=Canvas->ClipY*.5f;
+        const FLinearColor Gold(.95f,.75f,.45f);
+        DrawRect(Gold,X-1.5f,Y-1.5f,3,3);
+        const float S=FMath::Clamp(Canvas->ClipX/1440.f,.85f,1.4f);
+        if (View->Adventure())
+        {
+            // Show the world direction of an actual hit, even when the player turns.
+            if (const float Hurt=View->DamageFlash(); Hurt>0.f)
+            {
+                const double Bearing=(View->DamageSource()-Character->GetActorLocation()).Rotation().Yaw;
+                const double Angle=FMath::DegreesToRadians(Bearing-Character->GetViewRotation().Yaw);
+                for (int32 K=-12; K<=12; ++K)
+                {
+                    const double A=Angle+K*.032;
+                    const float Fade=1.f-FMath::Abs(K)/13.f;
+                    const float Radius=102.f*S;
+                    DrawLine(X+Radius*FMath::Sin(A),Y-Radius*FMath::Cos(A),
+                        X+Radius*FMath::Sin(A+.034),Y-Radius*FMath::Cos(A+.034),
+                        FLinearColor(.85f,.086f,.025f,Hurt*Fade),S*(1.f+4.f*Fade));
+                }
+            }
+            if (const float Impact=View->HitFlash(); Impact>0.f)
+            {
+                auto Tint=View->KillingBlow() ? Gold : FLinearColor::White;
+                Tint.A=Impact;
+                for (float DX:{-1.f,1.f})
+                    for (float DY:{-1.f,1.f})
+                        DrawLine(X+DX*S*6,Y+DY*S*6,X+DX*S*13,Y+DY*S*13,Tint,S*1.7f);
+            }
+            const FString Hint=View->Notice();
+            if (!Hint.IsEmpty())
+            {
+                float Width=0.f,Height=0.f;
+                GetTextSize(Hint,Width,Height,nullptr,S);
+                DrawRect(FLinearColor(.012f,.009f,.008f,.83f),X-Width*.5f-12*S,Y+47*S,Width+24*S,Height+12*S);
+                DrawText(Hint,Gold,X-Width*.5f,Y+53*S,nullptr,S);
+            }
+            const float B=Canvas->ClipY-138*S;
+            if (const auto* Rig=Character->FindComponentByClass<UTarnHandRig>())
+                DrawText(Rig->PreviewLabel(),Gold,22+14*S,B-23*S,nullptr,S);
+            const auto* Vitals=Character->GetResources();
+            DrawRect(FLinearColor(.008f,.006f,.012f,.8f),22,B,474*S,118*S);
+            DrawRect(Gold,22,B,2,118*S);
+            DrawText(FString::Printf(TEXT("%s     /     %d HP     %d mana"),*View->Label(),
+                FMath::CeilToInt(Vitals->GetHealth()),FMath::FloorToInt(Vitals->GetMana())),
+                Gold,22+14*S,B+8*S,nullptr,1.17f*S);
+            DrawText(View->Objective(),FLinearColor::White,22+14*S,B+39*S,nullptr,S);
+            DrawText(TEXT("Wheel   Switch      LMB   Cast      Q   Raise dead      G   Dismiss"),
+                Gold,22+14*S,B+66*S,nullptr,S);
+            DrawText(View->Learned() ? TEXT("1   Pulse    2   Repulsion    3   Bone Spear    R   Restart") :
+                TEXT("1   Pulse    2   Repulsion    RMB   Inspect    R   Restart"),Gold,22+14*S,B+90*S,nullptr,S);
+            return;
+        }
+        const float Top=Canvas->ClipY-114*S;
+        DrawRect(FLinearColor(.008f,.006f,.012f,.78f),22,Top,442*S,92*S);
+        DrawRect(Gold,22,Top,2,92*S);
+        DrawText(TEXT("T   Reset targets     1   Void Pulse     2   Force Repulsion"),
+            Gold,22+14*S,Top+63*S,nullptr,S);
+        DrawText(FString::Printf(TEXT("%s    /    %s study"),*View->Label(),
+            View->GetIndex()<6 ? TEXT("Accursed") : TEXT("Conventional")),Gold,22+14*S,Top+8*S,nullptr,1.23f*S);
+        DrawText(View->HasServant() ? TEXT("Wheel   Change     LMB   Cast     RMB   Inspect     G   Dismiss") :
+            TEXT("Wheel or arrows   Change     LMB   Cast     Hold RMB   Inspect"),
+            FLinearColor::White,22+14*S,Top+39*S,nullptr,S);
+        return;
+    }
     const UWarlockStoryResourcesComponent* Resources = Character->GetResources();
+    if (const auto* Campaign = Cast<AWarlockStoryCampaignController>(GetOwningPlayerController()))
+    {
+        const FText Objective = Campaign->GetTutorialObjective();
+        if (!Objective.IsEmpty())
+        {
+            const float Size = FMath::Clamp(Canvas->ClipX / 1210.f, 0.94f, 1.55f);
+            float Width = 0, Height = 0;
+            GetTextSize(Objective.ToString(), Width, Height, nullptr, Size);
+            DrawRect(FLinearColor(0.005f, 0.004f, 0.006f, 0.74f), 16, 16, Width + 32, Height + 18);
+            DrawRect(FLinearColor(0.62f, 0.39f, 0.16f), 16, 16, 2, Height + 18);
+            DrawText(Objective.ToString(), FLinearColor(0.94f, 0.81f, 0.59f), 32, 24, nullptr, Size);
+        }
+    }
     if (AWarlockStoryPlayerController::IsArcanePracticeWorld(this))
     {
         DrawText(LOCTEXT("ArcaneHelp", "Arcane Testing Grounds | Console: Arcane help").ToString(),
@@ -258,9 +360,16 @@ void AWarlockStoryHUD::DrawHUD()
             SlotLabel, Spell->DisplayName, FText::AsNumber(Spell->ManaCost), Status);
         const FText Line = Key.IsValid()
             ? FText::Format(LOCTEXT("SpellKey", "[{0}] {1}"), Key.GetDisplayName(), Summary) : Summary;
-        DrawText(Line.ToString(), FLinearColor::White, 24.0f, Y);
+        DrawText(Line.ToString(), FLinearColor::White, 24.0f, Y, nullptr,
+            AWarlockStoryCampaignGameMode::IsCampaignStaging(this) ? FMath::Clamp(Canvas->ClipX / 1300.f, 1.f, 1.36f) : 1.f);
     };
-    DrawSlot(EWarlockStorySpellSlot::LeftHand, LOCTEXT("LeftHand", "Left hand"),
+    if (Spellcasting->IsCharging())
+    {
+        DrawText(TEXT("Raising the dead   ·   Release to cancel"), FLinearColor(0.90f, 0.76f, 0.57f),
+            Canvas->ClipX * 0.5f - 110, Canvas->ClipY * 0.58f);
+    }
+    DrawSlot(EWarlockStorySpellSlot::LeftHand, AWarlockStoryCampaignGameMode::IsCampaignStaging(this)
+        ? LOCTEXT("TwoHanded", "Both hands") : LOCTEXT("LeftHand", "Left hand"),
         UWarlockStoryInputBindings::CastPrimaryMapping, Canvas->ClipY - 179.0f);
     DrawSlot(EWarlockStorySpellSlot::RightHand, LOCTEXT("RightHand", "Right hand"),
         UWarlockStoryInputBindings::CastRightHandMapping, Canvas->ClipY - 159.0f);
@@ -286,11 +395,12 @@ void AWarlockStoryHUD::DrawHUD()
                 : Action.ToString();
             float Width = 0.0f;
             float Height = 0.0f;
-            GetTextSize(Prompt, Width, Height);
+            const float PromptScale = FMath::Clamp(Canvas->ClipX / 1260.f, 1.f, 1.45f);
+            GetTextSize(Prompt, Width, Height, nullptr, PromptScale);
             const float Left = CenterX - Width * 0.5f;
             const float Top = CenterY + 24.0f;
             DrawRect(FLinearColor(0, 0, 0, 0.72f), Left - 8.0f, Top - 4.0f, Width + 16.0f, Height + 8.0f);
-            DrawText(Prompt, FLinearColor::White, Left, Top);
+            DrawText(Prompt, FLinearColor::White, Left, Top, nullptr, PromptScale);
         }
     }
 }

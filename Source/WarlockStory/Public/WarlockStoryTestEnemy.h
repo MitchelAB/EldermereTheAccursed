@@ -4,6 +4,7 @@
 #include "WarlockStoryTestEnemy.generated.h"
 
 class AWarlockStoryCharacter;
+class UStaticMeshComponent;
 class UTextRenderComponent;
 class UWarlockStoryEnemyDefinition;
 
@@ -35,6 +36,7 @@ public:
     void BecomePracticeCaster();
     bool IsRooted() const;
     bool IsMagicSuppressed() const;
+    void ConfigureEncounter(UWarlockStoryEnemyDefinition& Encounter);
 
     virtual void Tick(float DeltaSeconds) override;
     virtual float TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent,
@@ -55,6 +57,9 @@ private:
     UFUNCTION()
     void UpdatePresentation();
 
+    UFUNCTION()
+    void ApplyEncounterPresentation();
+
     UPROPERTY(ReplicatedUsing = UpdatePresentation)
     bool bPracticeCaster = false;
 
@@ -69,6 +74,12 @@ private:
 
     UPROPERTY(Transient)
     TObjectPtr<UWarlockStoryEnemyDefinition> Definition;
+
+    UPROPERTY(ReplicatedUsing = ApplyEncounterPresentation)
+    TObjectPtr<UWarlockStoryEnemyDefinition> EncounterDefinition;
+
+    UPROPERTY(VisibleAnywhere, Category = "Enemy")
+    TObjectPtr<UStaticMeshComponent> Body;
 
     UPROPERTY(VisibleAnywhere, Category = "Enemy")
     TObjectPtr<UTextRenderComponent> Sign;
@@ -87,6 +98,12 @@ private:
     double NextPathRequest = 0.0;
     double NextSenseTime = 0.0;
     double NextAttackTime = 0.0;
+    // Only the isolated Tarn encounter uses a committed swing.
+    TWeakObjectPtr<APawn> SwingTarget;
+    double ImpactAt = 0.;
+    double RecoveryEnds = 0.;
+    UPROPERTY(Transient)
+    TObjectPtr<class UTarnBeastMotion> BeastMotion;
     double RootEndsAt = 0.0;
     double SuppressionEndsAt = 0.0;
 };

@@ -43,3 +43,183 @@ Original gothic reliquary in [Assets/CorruptionReliquary](../Assets/CorruptionRe
 ## Staging hand conduit
 
 Original Blender prototype in [Assets/StagingConduit](../Assets/StagingConduit), with an editable scene, generation script and Unreal-compatible FBX. Blender 5.3.1 reopened the source and round-tripped the export without warnings. It measures 34.6 cm long, has 1,686 render triangles, a grip-centered pivot, UV0, four material slots and a named convex hull. [CreateStagingConduits.py](../Scripts/CreateStagingConduits.py) imports it as the pickup display for both practice conduits. The display is cosmetic and interaction uses a separate volume. Equipped first-person character animation is future work. [Blender preview](../Saved/Artifacts/StagingHandConduit.png)
+
+## Campaign trial exit gate
+
+[Assets/TutorialGate](../Assets/TutorialGate) contains the original gothic doorway, editable Blender source, generation script and FBX. Blender 5.3.1 reopened the source and round-tripped the export with no warnings. It has 3,872 triangles, UV0, four material slots, a floor-centered pivot and eight named collision hulls. The staging fixture uses the doorway as a decorative marker, with a separate native visibility volume for interaction. [Blender preview](../Saved/Artifacts/StagingTutorialGate.png)
+
+## Practice corrupted beast
+
+[Assets/PracticeBoss](../Assets/PracticeBoss) contains the original Blender scene, generator, and FBX. Blender 5.3.1 reopened the scene and round-tripped the FBX without warnings. This static prototype has 3,964 triangles, UV0, five material slots, a floor-centered pivot, and measures 1.52 × 1.32 × 1.86 m. The runtime fixture uses the existing enemy capsule for movement and hit detection. [Blender preview](../Saved/Artifacts/PracticeCorruptedBeast.png)
+
+## Practice escape portal
+
+[Assets/PracticeEscape](../Assets/PracticeEscape) contains the original recessed stone tunnel mouth, editable Blender source, generator, and FBX. Blender 5.3.1 reopened the source and round-tripped the export without warnings. The mesh has 5,268 triangles, UV0, four material slots, and a floor-centered pivot. It measures 1.76 m deep, 3.07 m wide, and 3.30 m high. A ray grid through the export cleared a 1.60 × 2.25 m aperture. Unreal imported the mesh as a decorative portal on Campaign Setup, with separate route collision. [Blender preview](../Saved/Artifacts/PracticeEscapePortal.png)
+
+## Local co-op admission waystation
+
+[Assets/CoopWaystation](../Assets/CoopWaystation) contains the original neutral stone beacon with twin lanterns, editable Blender source, generator, and FBX. Blender 5.3.1 reopened the source and round-tripped the FBX without warnings. The mesh is 1.916 m high with 1,496 triangles, UV0, four material slots, and a floor-centered pivot. Unreal imported it as a decorative marker on the admission fixture map. [Blender preview](../Saved/Artifacts/CoopWaystation.png)
+
+## Gothic dressed-stone texture sample
+
+[Assets/GothicStoneTextures](../Assets/GothicStoneTextures) contains the original Blender generator, an editable scene with packed maps, and three 1024-square baked PNGs for a roughly 2.4 m material tile. Blender reopened the scene without warnings. Sampled seams match at both axes. Use sRGB for base color, linear grayscale or masks compression for roughness, and Linear Normalmap compression for the DirectX normal map with green-channel flip off. Use wrap addressing. The source set is ready for an Unreal import pass. [Blender preview](../Saved/Artifacts/GothicDressedStone.png)
+
+## Black Dawn opening storyboard
+
+[Assets/BlackDawnOpening](../Assets/BlackDawnOpening) holds the original Everlight Blender scene, generator, and three 1280 × 720 RGB stills. The shared camera preserves continuity between the night, black sunrise and daylight shots. Blender 5.3.1 reopened the editable scene and verified the render dimensions and distinct timeline beats. The Unreal Python commandlet imports the renders as UI textures and places their references on the opening map. The architecture and camera are provisional storyboard assets. [Night](../Assets/BlackDawnOpening/T_BlackDawnNight.png) · [Sunrise](../Assets/BlackDawnOpening/T_BlackDawnSunrise.png) · [Daylight](../Assets/BlackDawnOpening/T_BlackDawnDaylight.png)
+
+## Visual benchmark timber door
+
+[Assets/VisualBenchmark](../Assets/VisualBenchmark) holds the original damaged oak door, generator, editable Blender file, and FBX. Blender 5.3.1 reopened and round-tripped the FBX without warnings. The static mesh is 1.24 m wide and 2.22 m tall with 3,332 triangles, UV0, and four material slots. The gameplay level uses isolated Unreal oak and iron material overrides. The door is a visual scale reference and has no authored collision. [Blender preview](../Saved/Artifacts/BenchmarkTimberDoor.png)
+
+## Dungeon stair study
+
+[Assets/DungeonStairStudy](../Assets/DungeonStairStudy) contains intact and chipped original dressed-stone treads, their editable Blender source, and generator. Both measure 1.20 m wide with a 17 cm rise and a 32 cm modular going. They have floor pivots, metric UV0 and packed UV1, with separate stone, fractured surface and bedding-joint slots. Blender 5.3.1 reopened the source and round-tripped both FBXs without warnings. These are isolated candidates awaiting the visual approval gate. [Blender preview](../Saved/Artifacts/DungeonStairStudy.png)
+
+## Dungeon doorway study
+
+[Assets/DungeonDoorwayStudy](../Assets/DungeonDoorwayStudy) contains an original pointed ashlar doorway, separate chipped jamb course, editable Blender scene and generator. The doorway has 2,948 triangles, with a 1.32 × 2.25 m clear opening verified by 1,150 ray samples through the full depth. The chipped course has 152 triangles. Both have floor pivots, metric UV0, packed UV1, and matching ashlar, fractured stone and lime joint material slots. Blender reopened the source and round-tripped both FBXs. These visual candidates remain outside the gameplay map pending approval and Unreal lighting review. [Blender preview](../Saved/Artifacts/DungeonDoorwayStudy.png)
+
+## Dungeon ashlar wall return
+
+[Assets/DungeonWallEndStudy](../Assets/DungeonWallEndStudy) contains the bonded ashlar wall return, editable Blender source and generator. The 2,020-triangle module measures 1.44 × 0.96 × 2.544 m, has 40 cm nominal wall thickness, and aligns with the doorway and dressed-stone studies. The long quoins alternate by course. Blender reopened the source and round-tripped the FBX, verifying the open inner corner, floor pivot, three slots, 2.4 m tile UV0 and packed UV1. The visual candidate remains outside Unreal pending the art review. [Blender preview](../Saved/Artifacts/DungeonWallEndStudy.png)
+
+## Dungeon embrasure study
+
+[Assets/DungeonEmbrasureStudy](../Assets/DungeonEmbrasureStudy) contains a splayed limestone reveal with nine voussoirs, staggered jambs, and a sloped sill. Its Blender source, generator, and 2,126-triangle FBX use matching ashlar, fracture, and lime-joint slots, metric UV0 and UV1. Blender reopened the source and round-tripped the export. The 0.55 × 1.15 m exterior aperture passed 552 clearance checks and widens to approximately 0.95 m on the room side. The candidate remains outside Unreal pending the art review. [Blender preview](../Assets/DungeonEmbrasureStudy/DungeonEmbrasureStudy.png)
+
+## Dungeon candle sconce study
+
+[Assets/DungeonSconceStudy](../Assets/DungeonSconceStudy) contains a restrained wrought-iron wall sconce with a braced candle tray, beeswax candle and unlit wick. The 35 cm assembly has 1,704 triangles, three material slots, meter-based UV0 and packed UV1. Its pivot is at the wall contact and lower strap tip. Blender reopened the editable scene and verified the FBX export. The candidate has no built-in flame or collision and remains outside Unreal pending the art review. [Blender preview](../Assets/DungeonSconceStudy/DungeonSconceStudy.png)
+
+## Dungeon threshold and wall drain studies
+
+[Assets/DungeonThresholdStudy](../Assets/DungeonThresholdStudy) contains two 676-triangle limestone thresholds with measured foot wear, matching pivots and dimensions, metric UV0 and packed UV1. Both fit beneath the doorway study. The chipped alternate has a separate fracture material slot. [Threshold preview](../Assets/DungeonThresholdStudy/DungeonThresholdStudy.png)
+
+[Assets/DungeonDrainStudy](../Assets/DungeonDrainStudy) contains an original 1.2 m limestone wall-base drain with three fitted stones, a shallow runnel, one chipped lip, matching snap ends and a wall-base pivot. The FBX contains 916 triangles and both metric UV0 and packed UV1. [Drain preview](../Assets/DungeonDrainStudy/DungeonDrainStudy.png)
+
+Blender reopened both sources and round-tripped the exports. The candidate modules remain outside Unreal pending the art review.
+
+[Assets/DungeonDrainGrateStudy](../Assets/DungeonDrainGrateStudy) contains a matching wrought-iron drain grate, editable source, generator, and FBX. The 1,188-triangle mesh is about 26 × 20 cm across. Blender reimport verified six paired seating samples within 4 mm of the drain and open gaps between the crossbars. It uses a single iron slot, metric UV0 and packed UV1. The isolated candidate awaits Unreal lighting and gameplay review. [Grate preview](../Assets/DungeonDrainGrateStudy/DungeonDrainGrateStudy.png)
+
+## Dungeon rest niche
+
+[Assets/DungeonRestNicheStudy](../Assets/DungeonRestNicheStudy) contains a plain limestone wall recess and shelf with a segmental arch. Its editable source, generator and 2,124-triangle FBX use ashlar, fracture and lime-joint slots, metric UV0 and packed UV1. Blender reopened the source, round-tripped the FBX, and verified the recess backing and shelf reachability with ray checks. The candidate remains outside Unreal pending art approval. [Blender preview](../Assets/DungeonRestNicheStudy/DungeonRestNicheStudy.png)
+
+[Assets/DungeonWallRingStudy](../Assets/DungeonWallRingStudy) contains an original forged wall ring and masonry anchor plate. The 1,700-triangle assembly has a 0.183 m wide ring, an overall height of 0.250 m, a wall-face pivot at the plate centre, metric UV0 and packed UV1. Blender reopened the source and FBX and checked the ring opening. The preview material and export remain isolated for art review. [Blender preview](../Assets/DungeonWallRingStudy/DungeonWallRingStudy.png)
+
+## Dungeon exit paving
+
+[Assets/DungeonExitPavingStudy](../Assets/DungeonExitPavingStudy) contains an original modular limestone landing panel, editable Blender source, generator and FBX. The panel measures 1.20 × 1.80 m and uses 1,338 triangles, four masonry material slots, metric UV0, packed UV1 and a base-centered pivot. Blender reopened the scene, round-tripped the FBX and verified floor samples and snap edges. The candidate remains outside Unreal pending art review. [Blender preview](../Assets/DungeonExitPavingStudy/DungeonExitPavingStudy.png)
+
+The original 1.20 m [limestone parapet and coping end](../Assets/DungeonExitParapetStudy) has 1,282 triangles, three material slots, matched inboard join dimensions, a grade-centred pivot, metric UV0 and packed UV1. Blender reopened the source and reimported the FBX. The candidate remains outside Unreal pending art review. [Parapet preview](../Assets/DungeonExitParapetStudy/DungeonExitParapetStudy.png)
+
+## Campaign entity portraits
+
+[Assets/CampaignEntityPreviews](../Assets/CampaignEntityPreviews) contains an editable Blender project, generator and three original 720 × 900 portrait renders. These are abstract previews of the three approved bindings. They do not establish the entities' canonical appearance. Blender 5.3.1 reopened the three source scenes and read all renders. The importer assigns each texture directly to its existing entity definition.
+
+[Assets/CampaignSetupButtonStudy](../Assets/CampaignSetupButtonStudy) contains four original forged-metal normal and hover surfaces, an editable Blender project and generator. Blender 5.3.1 verified the 768 × 128 RGBA files and checked the button faces at 160 × 36. The Unreal style uses nine-slice borders, with native text, focus and callbacks. [Button contact sheet](../Assets/CampaignSetupButtonStudy/CampaignSetupButtons_160x36.png)
+
+[Assets/CampaignSetupPanelStudy](../Assets/CampaignSetupPanelStudy) contains an optional original charcoal backing with a restrained steel border and quiet center. Blender reopened the source and verified its 1024 × 640 RGBA texture and transparent corners. The study remains available for review before UI integration. [Panel preview](../Assets/CampaignSetupPanelStudy/CampaignSetupPanelPreview.png)
+
+## Stage 6 projectile studies
+
+[Assets/Stage6BloodLanceStudy](../Assets/Stage6BloodLanceStudy) contains an original crimson fluid projectile with restrained gold accents, editable source, generator, FBX and preview. Blender reopened the source and round-tripped the 962-triangle FBX with one UV channel, three material slots, a body-centred pivot, and +X forward. [Blender preview](../Assets/Stage6BloodLanceStudy/Stage6BloodLanceStudy.png)
+
+[Assets/Stage6VoidBoltStudy](../Assets/Stage6VoidBoltStudy) contains an original purple-black projectile and folded shear edges. Blender reopened the source and round-tripped the 724-triangle FBX with one UV channel, three material slots, a core pivot and +X forward. [Blender preview](../Assets/Stage6VoidBoltStudy/Stage6VoidBoltStudy.png)
+
+`Scripts/ImportStage6ProjectileStudies.py` imports and connects both effect meshes to the arena-only definitions. It verifies the 91.6 cm Blood Lance and 56.2 cm Void Bolt lengths along +X, then assigns isolated development materials. The projectile actor handles hit detection with its separate authority-owned sweep.
+
+[Assets/Stage6RaiseDeadRemainsStudy](../Assets/Stage6RaiseDeadRemainsStudy) contains an original dry skeletal forearm and hand with 29 individually editable bones. The 44.5 cm, 2,748-triangle single-mesh export reimported in Blender with its floor pivot, UVs and two aged-bone material slots. The environment study remains available for review before import. [Blender preview](../Assets/Stage6RaiseDeadRemainsStudy/Stage6RaiseDeadRemainsStudy.png)
+
+[Assets/Stage6SoulStrikeStudy](../Assets/Stage6SoulStrikeStudy) contains an original ash-white effect sweep with six editable cards and two entity tint layers. Blender reopened the source and verified the FBX as a 0.81 m, 172-triangle visual mesh with +X travel and UV0 fade bounds. This effect study remains available before Niagara integration. [Blender preview](../Assets/Stage6SoulStrikeStudy/Stage6SoulStrikeStudy.png)
+
+## 2026-12-27 · Introductory campaign correction
+
+All local original studies. Assets/AccursedPortrait/portrait.py generates AccursedPortrait.blend and T_AccursedPortrait.png with Blender 5.3. Scripts/ImportCampaignArt.py imports the portrait and CampaignSetupPanelStudy/T_SetupPanelBacking.png as UI textures under /Game/WarlockStory/UI/CampaignSetup. The portrait is a static costume study with no background or entity assignment.
+
+Scripts/DungeonLook.py imports the existing DungeonDoorwayStudy, DungeonSconceStudy, DungeonDrainGrateStudy and Stage6RaiseDeadRemainsStudy FBXs under Dev/Dungeon/Studies. Dungeon and cinematic reuse benchmark materials. Campaign/Spells contains six new gameplay definitions, with existing projectile study meshes reused. No purchased or downloaded assets.
+
+## Everlight title and dungeon preview · 2026-12-27
+
+Original local Blender 5.3 scenes, scripts and exports under Assets. No third-party downloads.
+
+- TitleCrest/crest.py and TitleCrest.blend produce T_TitleCrest.png. ImportCampaignArt.py assigns it to the UI texture group.
+- GraveServant/servant.py and GraveServant.blend produce SM_GraveServant.fbx. ImportGraveServant.py creates eight surfaces and imports the 26,416-triangle mesh under Dev/Dungeon/Studies. Static prototype with a ground pivot, no rig, minor cloth intersections.
+- TitleBrazier/brazier.py and TitleBrazier.blend produce SM_TitleBrazier.fbx. The 21,594-triangle basket uses the iron, brass, coal and emissive surfaces from the servant import.
+- TitleAtmosphere/generate.py uses Blender's bundled NumPy to synthesize a 40-second stereo wind, bell, drone and ember loop, a fire atlas, cinder and haze textures. Scripts/ImportTitleAtmosphere.py imports these with the brazier into UI/CampaignSetup. Run after ImportGraveServant.py. Windows Georgia is used at runtime when available with engine font fallback. No font files are redistributed.
+
+## Eldermere audio options and title · 2026-12-27
+
+Assets/TitleAtmosphere/generate_spell_cues.py synthesizes six original mono spell sounds with Blender’s bundled NumPy. ImportSpellAudio.py imports A_CastVoid, A_CastBlood, A_CastGravity, A_CastShadow, A_CastSoul and A_CastNecromancy at 32 kHz under Dev/Effects/Audio as one-shots. No external samples.
+
+## Standalone playtest art revision · 2026-12-27
+
+- Original Everlight skyline study in Assets/Everlight. Scripts/GenerateEverlight.py builds the octagonal spire with sculpted mouldings, pinnacles and recessed lancets in Blender 5.3.1. Scripts/CreateBlackDawnOpening.py imports SM_EverlightSpire into Dev/Dungeon/Studies and creates M_EverlightAmber. The scene also uses the existing DungeonRubbleStudy chip, corner and spall meshes. Placement is cinematic dressing only.
+- Original non-canon practice beast in Assets/BeastRevision. The Blender generator beast.py produces BeastRevision.blend and SM_BeastRevision.fbx. Blender round-trip verified 20,600 triangles and the previous 1.858 m height and floor pivot. RefreshCampaignPresentation.py assigns existing grave leather, shadow, bone and eye materials and updates the body mesh on DA_PracticeCorruptedBeast. The older PracticeBoss source remains available. No new rig, animations or creature lore.
+
+## Void study · 2026-12-27
+
+Scripts/AuthorVoidStudy.py authors the original M_VigilCross, M_VigilSide, M_VigilFloor, M_VigilFire, M_VigilBolt, M_VigilRupture, NS_VigilBolt and NS_VigilRupture assets in Dev/VisualBenchmark. Uses existing stone maps, Blender title brazier, doorway, grate and three rubble shapes with the bundled Niagara emitter template. No third-party art added.
+
+## School presentation pass · 2026-12-27
+
+Original animated materials and Niagara systems under Content/WarlockStory/Dev/Effects/Niagara use the M_Vigil and NS_Vigil prefixes. Scripts/BuildSchoolEffects.py builds 13 school pairs and six Accursed contact pairs using the original AuthorVoidStudy noise, Void Bolt reference and project-specific code in AccursedVigil.py and ConventionalVigil.py. The template is the Unreal Niagara SingleLoopingParticle emitter. No external art, subscriptions or new dependencies. The original benchmark remains in its separate folder.
+
+## Highland Walk · 2026-12-27
+
+Original Blender sources and reusable generators remain in the project. Seven FBX meshes imported to Dev/Highland along with six new Unreal materials and L_HighlandWalk.
+
+- Assets/HighlandTerrain contains HighlandTerrain.blend, the basin surface, backdrop and roadside sedge. Regenerate via Scripts/BuildHighlandTerrain.py and Scripts/HighlandProfile.py. The horizon mesh is duplicated at two different scales and rotations in Unreal.
+- Assets/HighlandTrees contains wind_oaks.py, WindOaks.blend, a silhouette review and two Bark-slot FBX variants. Blender round trips measured heights above grade of 11.8 and 9.5 m and 12,452 triangles each. Roots extend below the ground pivot.
+- Assets/HighlandRock contains generate_slate.py, HighlandSlate.blend and the crag and outcrop meshes. Blender round trips verified 12 × 7 × 8 m and 4 × 3 × 2 m with 19,512 and 7,542 triangles respectively. Both have UV0/UV1 and a centred floor pivot.
+- Reused original project doorway, ruined wall, Everlight spire, brazier, animated fire, stone and window materials. Blender reported thumbnail cache access issues on the agent runs. The source files and exports saved successfully.
+
+## Highland streaming study
+
+Generated four original 80 × 320 m strips with the existing HighlandProfile function and Scripts/BuildHighlandTerrain.py -- --cells. Assets/HighlandTerrain/HighlandCells.blend and SM_HighlandCell0 through 3 FBX files preserve source and exports. Scripts/CreateHighlandCells.py imported the four meshes and authored L_HighlandCell0 through 3 under Dev/Highland using M_HighlandRoad. Each strip uses 26,001 source vertices and 25,600 quads with coincident boundary rows. These test assets have no campaign placement.
+
+## Accursed impact motion review
+
+Updated the six existing impact materials and matching Niagara systems in Dev/Effects/Niagara. Original procedural work authored in Scripts/AccursedVigil.py and Scripts/BuildSchoolEffects.py. The contact-only build leaves cast systems and the approved Void study intact. Revised contact shapes include a radiating Void ripple, Blood droplets, rising Necromancy fragments, a diagonal Shadow cut, folding Gravity bands and ascending Soul veils. Presentation only. The phase gallery records development benchmark samples.
+
+## Extended valley, stone and flight assets
+
+- Assets/HighlandTerrain/TarnTerrain.blend, SM_TarnBasin and SM_TarnSedge FBX exports come from BuildHighlandTerrain.py -- --tarn and TarnProfile.py. The basin has 185,217 source vertices and 184,320 quads across 576 × 320 m. The rushes use 153,600 source faces. Both meshes, M_HighlandTarn, L_TarnWalk, its WP conversion and external actors are development content. The island reuses the project spire kit. Preserve L_HighlandWalk as the generation template.
+- Assets/HighlandRock/Surface/bake_slate.py generates original seamless 1024² Slate_BaseColor, Slate_Roughness and Slate_NormalDX maps. HighlandSlate.py applies the three maps on UV0 with a 2.4 m source tile, metre-scale variation and a damp band near the water. Shares M_HighlandSlate across the highland studies. No new dependencies.
+- Scripts/BuildFlightEffects.py authors M_VigilVoidFlight and M_VigilBloodFlight and their matching NS_ systems. The axial sprites use the same procedural noise as the original studies. The servant uses the existing SM_GraveServant with its authored materials.
+
+## Cliff study, servant and magic art
+
+- Assets/TarnCliffs/TarnCliffs.blend and five FBX meshes from Scripts/BuildTarnCliffs.py contain 941 procedurally placed rock masses. Original geometry, 2.4 m UV projection and existing weathered slate. The data lives in Dev/Highland with L_TarnCliffs, the converted L_TarnCliffs_WP and the original project HLOD settings generated on conversion.
+- Assets/GraveServant/Articulated/articulate.py derives the jointed HighlandServant.blend, nine mesh exports and WalkerPreview.png from the existing original servant source. Scripts/ImportHighlandServant.py imports those meshes. Scripts/BuildTarnDetails.py binds seven local-space weathered finishes, authors the animated reflective lake and generates M_VigilShadowFlight and M_VigilSoulFlight with matching Niagara systems. The approved Void and Blood profiles are unchanged.
+- Added training targets reuse SM_ArcaneStrawTarget, SM_ArcaneDebris and the project's Niagara systems. All work local. Blender reported a thumbnail cache warning while saving the servant. The blend, FBX and imports succeeded.
+
+
+## Tarn Adventure study
+
+Original meshes SM_TarnSanctum (54,764 triangles, static complex collision) and SM_TarnFir (9,640 triangles, decorative with no collision) are generated by Assets/TarnSanctum/generate_tarn.py. The source is TarnSanctum.blend with two FBXs in the same folder. Scripts/CreateTarnTrail.py imported both into /Game/WarlockStory/Dev/Highland. The new map places 121 firs, one sanctuary and an engine primitive book with reused vigil stone, fire, bark and bone materials. Existing study character meshes remain placeholders.
+
+
+## Tarn Adventure playtest, 2026-12-27
+
+Scripts/DressTarnFir.py applies the final masked foliage pass to M_HighlandFirNeedles and M_HighlandFirSilver after CreateTarnTrail.py. The final commandlet log TrailFoliage reports zero errors and warnings.
+
+
+## Tarn Adventure revision, 2026-12-27
+
+Assets/GraveServant/Ossuary/build.py generates an original nine-part skeleton, Blender source and close and full-body renders. Scripts/ImportOssuary.py imports into Dev/Highland/Ossuary with existing GraveBone and GraveShadow materials. No external art. Assets/TarnHands supplies five original meshes and six first-person material programs. Assets/TarnBeastMotion contains Blender motion studies for the existing beast, pending Unreal integration.
+
+
+## Tarn beast movement study
+
+Assets/TarnBeastMotion uses the original BeastRevision geometry rigged in Blender. generate_motion.py, check_motion.py and generate_death.py provide source and tests. The four fixed-root clips are idle, run, attack and collapse. Scripts/ImportTarnBeast.py imports only into /Game/WarlockStory/Dev/Highland/Beast. Scripts/TarnBeastMaterials.py defines four local procedural material profiles based on UV0. No external content or new species.
+
+
+## Corruption on first-person hands
+
+Scripts/MarkTarnHands.py creates M_TarnMarkedLeather separately from the existing hand materials. The prototype markings follow the glove UVs. Assets/TarnScarred includes original Blender source and alternate SK_TarnScarred, 24,120 triangles with the same four materials and 21-bone skeleton. Scripts/ImportTarnScarred.py imports it for two of the three trail encounters.
+
+## Watch rehearsal
+
+Scripts/CreateAwakening.py assembles /Game/WarlockStory/Dev/Opening/L_Awakening from project ArcaneKit pillars, ogives and a hooded silhouette using the dungeon servant mesh with shadow material, benchmark masonry and timber door, campaign title braziers and engine primitives. The hooded figure is an encounter proxy. No imported external art or named character.

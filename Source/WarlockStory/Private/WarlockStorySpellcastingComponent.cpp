@@ -1,4 +1,5 @@
 #include "WarlockStorySpellcastingComponent.h"
+#include "TarnHands.h"
 
 #include "Camera/CameraComponent.h"
 #include "Misc/App.h"
@@ -18,6 +19,9 @@
 #include "WarlockStoryPlayerController.h"
 #include "WarlockStoryResourcesComponent.h"
 #include "WarlockStorySpellDefinition.h"
+#include "WarlockStorySpellProjectile.h"
+#include "WarlockStoryUndeadMinion.h"
+#include "TimerManager.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogWarlockStorySpell, Log, All);
 
@@ -97,7 +101,7 @@ void UWarlockStorySpellcastingComponent::BeginPlay()
         for (const TCHAR* Name : { TEXT("EventHorizon"), TEXT("Nullification"), TEXT("DevouringVoid"),
             TEXT("ArmyOfTheDamned"), TEXT("DeathsGrasp"), TEXT("WitheredIncarnation"), TEXT("BloodDominion"),
             TEXT("CrimsonLegion"), TEXT("SovereignAscension"), TEXT("VoidProjectile"), TEXT("BloodProjectile"),
-            TEXT("BloodSiphon"), TEXT("SoulRend") })
+            TEXT("BloodSiphon"), TEXT("SoulRend"), TEXT("VoidBolt"), TEXT("BloodLance") })
         {
             const FString Path = FString::Printf(TEXT("/Game/WarlockStory/Dev/Spellbook/DA_%s.DA_%s"), Name, Name);
             if (auto* Spell = TSoftObjectPtr<UWarlockStorySpellDefinition>(FSoftObjectPath(Path)).LoadSynchronous())
@@ -118,6 +122,17 @@ void UWarlockStorySpellcastingComponent::BeginPlay()
 
 void UWarlockStorySpellcastingComponent::PreloadSpellPresentation(const UWarlockStorySpellDefinition& Spell)
 {
+    if (!Spell.bPracticeOnly && !Spell.CatalogueId.IsNone() && AWarlockStoryCampaignGameMode::IsCampaignStaging(this))
+    {
+        for (bool bImpact : {false, true})
+        {
+            if (auto* Profile = bImpact ? WarlockStoryNiagaraFx::SchoolSystem(*this, Spell.School, true)
+                                        : WarlockStoryNiagaraFx::FlightSystem(*this, Spell.School))
+            {
+                PreloadedImpacts.AddUnique(Profile);
+            }
+        }
+    }
     if (UNiagaraSystem* System = WarlockStoryNiagaraFx::LoadSpellImpact(*this, Spell.EffectSchool))
     {
         PreloadedImpacts.AddUnique(System);
@@ -145,8 +160,7 @@ void UWarlockStorySpellcastingComponent::GrantStagingSpells()
     {
         return;
     }
-    constexpr EWarlockStorySpellSlot StarterSlots[] = { EWarlockStorySpellSlot::LeftHand,
-        EWarlockStorySpellSlot::AbilityTwo, EWarlockStorySpellSlot::RightHand, EWarlockStorySpellSlot::AbilityOne };
+    auto& Starter = SlotSpells[static_cast<int32>(EWarlockStorySpellSlot::LeftHand)];
     for (const auto& Reference : Entity->StagingSpells)
     {
         auto* Spell = Reference.LoadSynchronous();
@@ -154,12 +168,11 @@ void UWarlockStorySpellcastingComponent::GrantStagingSpells()
         {
             continue;
         }
-        const int32 Slot = AvailableSpells.Num() - (EquipmentSpell ? 1 : 0);
         AvailableSpells.Add(Spell);
         PreloadSpellPresentation(*Spell);
-        if (Slot < UE_ARRAY_COUNT(StarterSlots))
+        if (!Starter)
         {
-            SlotSpells[static_cast<int32>(StarterSlots[Slot])] = Spell;
+            Starter = Spell;
         }
     }
     GetOwner()->ForceNetUpdate();
@@ -177,6 +190,11 @@ void UWarlockStorySpellcastingComponent::SetEquipmentSpell(UWarlockStorySpellDef
     {
         return;
     }
+    // Preserve practice equipment in saves without granting fixture casts in the dungeon.
+    if (AWarlockStoryCampaignGameMode::IsCampaignStaging(this) && GetWorld()->GetMapName() == TEXT("L_DungeonBlockout"))
+    {
+        return;
+    }
     auto* Previous = EquipmentSpell.Get();
     const int32 PreviousSlot = Previous ? SlotSpells.IndexOfByKey(Previous) : INDEX_NONE;
     if (PreviousSlot != INDEX_NONE)
@@ -186,6 +204,17 @@ void UWarlockStorySpellcastingComponent::SetEquipmentSpell(UWarlockStorySpellDef
             ClearPracticeHold(FVector::ZeroVector);
         }
         SlotSpells[PreviousSlot] = nullptr;
+        if (AWarlockStoryCampaignGameMode::IsCampaignStaging(this))
+        {
+            for (UWarlockStorySpellDefinition* Candidate : AvailableSpells)
+            {
+                if (Candidate && !Candidate->bEquipmentOnly && CanUseSpell(Candidate))
+                {
+                    SlotSpells[PreviousSlot] = Candidate;
+                    break;
+                }
+            }
+        }
     }
     EquipmentSpell = Spell;
     OnRep_EquipmentSpell(Previous);
@@ -258,6 +287,10 @@ void UWarlockStorySpellcastingComponent::CastHand(EWarlockStorySpellHand Hand)
 
 const UWarlockStorySpellDefinition* UWarlockStorySpellcastingComponent::GetSlotSpell(EWarlockStorySpellSlot Slot) const
 {
+    if (Slot != EWarlockStorySpellSlot::LeftHand && AWarlockStoryCampaignGameMode::IsCampaignStaging(this))
+    {
+        return nullptr;
+    }
     const int32 Index = static_cast<int32>(Slot);
     const auto* Spell = SlotSpells.IsValidIndex(Index) ? SlotSpells[Index].Get() : nullptr;
     return CanUseSpell(Spell) ? Spell : nullptr;
@@ -346,6 +379,7 @@ void UWarlockStorySpellcastingComponent::EquipOnAuthority(EWarlockStorySpellSlot
     const auto* Character = Cast<AWarlockStoryCharacter>(GetOwner());
     const int32 SlotIndex = static_cast<int32>(Slot);
     if (!Character || !Character->HasAuthority() || !Character->IsPlayerControlled()
+        || (Slot != EWarlockStorySpellSlot::LeftHand && AWarlockStoryCampaignGameMode::IsCampaignStaging(this))
         || !SlotSpells.IsValidIndex(SlotIndex) || !DesiredSpell || !AvailableSpells.Contains(DesiredSpell))
     {
         return;
@@ -360,6 +394,7 @@ void UWarlockStorySpellcastingComponent::EquipOnAuthority(EWarlockStorySpellSlot
         return;
     }
 
+    CancelChargedCast();
     if (OtherSlot != INDEX_NONE)
     {
         SlotSpells.Swap(SlotIndex, OtherSlot);
@@ -370,7 +405,26 @@ void UWarlockStorySpellcastingComponent::EquipOnAuthority(EWarlockStorySpellSlot
     }
 }
 
-void UWarlockStorySpellcastingComponent::TryCastOnAuthority(EWarlockStorySpellSlot Slot, FVector Aim)
+void UWarlockStorySpellcastingComponent::CancelChargedCast()
+{
+    if (IsCharging())
+    {
+        GetWorld()->GetTimerManager().ClearTimer(ChargeTimer);
+    }
+}
+
+void UWarlockStorySpellcastingComponent::CompleteCharge()
+{
+    ChargeTimer.Invalidate();
+    auto* Character = Cast<AWarlockStoryCharacter>(GetOwner());
+    if (Character && Character->GetResources()->GetHealth() > 0.0f && GetPrimarySpell()
+        && GetPrimarySpell()->CatalogueId == TEXT("RaiseTheDead"))
+    {
+        TryCastOnAuthority(EWarlockStorySpellSlot::LeftHand, Character->GetViewRotation().Vector(), true);
+    }
+}
+
+void UWarlockStorySpellcastingComponent::TryCastOnAuthority(EWarlockStorySpellSlot Slot, FVector Aim, bool bChargeComplete)
 {
     auto* Character = Cast<AWarlockStoryCharacter>(GetOwner());
     const UWarlockStorySpellDefinition* Spell = GetSlotSpell(Slot);
@@ -404,6 +458,34 @@ void UWarlockStorySpellcastingComponent::TryCastOnAuthority(EWarlockStorySpellSl
         ClearPracticeHold((Aim + FVector::UpVector * 0.12).GetSafeNormal() * Spell->ThrowSpeed);
         return;
     }
+    if (bSummon && Spell->CatalogueId == TEXT("RaiseTheDead") && !bChargeComplete)
+    {
+        ActiveSummons.RemoveAll([](const auto& Summon) { return !Summon.IsValid(); });
+        if (!ActiveSummons.IsEmpty())
+        {
+            for (auto& Servant : ActiveSummons)
+            {
+                Servant->Destroy();
+            }
+            ActiveSummons.Reset();
+            return;
+        }
+        const auto* Resources = Character->GetResources();
+        if (!IsCharging() && Now >= CooldownEndsAt && Resources->GetHealth() > 0.0f
+            && Resources->GetMana() >= Spell->ManaCost && FMath::IsFinite(Spell->ChargeSeconds) && Spell->ChargeSeconds > 0.0f)
+        {
+            GetWorld()->GetTimerManager().SetTimer(ChargeTimer, this, &ThisClass::CompleteCharge, Spell->ChargeSeconds, false);
+            if (FApp::CanEverRender() && AWarlockStoryCampaignGameMode::IsCampaignStaging(this))
+            {
+                if (auto* Aura = GetWorld()->SpawnActor<AWarlockStorySpellVisual>())
+                {
+                    Aura->PlayIntro(Spell->School, Character->GetActorLocation(), Character->GetActorLocation(),
+                        FLinearColor::White, false, Character);
+                }
+            }
+        }
+        return;
+    }
     if ((bGrab && HeldProp) || Now < CooldownEndsAt
         || !FMath::IsFinite(Spell->CooldownSeconds) || Spell->CooldownSeconds <= 0.0f
         || !FMath::IsFinite(Spell->Range) || Spell->Range <= 0.0f
@@ -415,6 +497,14 @@ void UWarlockStorySpellcastingComponent::TryCastOnAuthority(EWarlockStorySpellSl
     }
 
     const FVector Start = Character->GetFirstPersonCamera()->GetComponentLocation();
+    if (Spell->Targeting == EWarlockStorySpellTargeting::Projectile)
+    {
+        if (TryLaunchProjectile(*Character, *Spell, Start, Aim))
+        {
+            CooldownEndsAt = Now + Spell->CooldownSeconds;
+        }
+        return;
+    }
     if (bCasterArea || bSelf)
     {
         if (bSelf && (Spell->Effect != EWarlockStorySpellEffect::Empower
@@ -445,6 +535,11 @@ void UWarlockStorySpellcastingComponent::TryCastOnAuthority(EWarlockStorySpellSl
         if (TrySummon(*Character, *Spell, Aim, Position))
         {
             CooldownEndsAt = Now + Spell->CooldownSeconds;
+            if (auto* Campaign = Cast<AWarlockStoryCampaignController>(Character->GetController());
+                Campaign && Spell->CatalogueId == TEXT("RaiseTheDead"))
+            {
+                Campaign->RecordTutorialSummon(Position);
+            }
             MulticastCastEffect(Start - FVector(0, 0, 22), Position, Spell->TracerColor, true, 0.0f,
                 Spell->EffectSchool, Spell->ImpactSystem);
         }
@@ -456,6 +551,16 @@ void UWarlockStorySpellcastingComponent::TryCastOnAuthority(EWarlockStorySpellSl
     FHitResult Hit;
     const FCollisionQueryParams Query(SCENE_QUERY_STAT(WarlockStorySpell), false, Character);
     const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Query);
+    if (Spell->Targeting == EWarlockStorySpellTargeting::GravitationalPull)
+    {
+        if (bHit && TryPull(*Character, *Spell, Hit))
+        {
+            CooldownEndsAt = Now + Spell->CooldownSeconds;
+            MulticastCastEffect(Start - FVector(0, 0, 22), Hit.ImpactPoint, Spell->TracerColor, true,
+                0.0f, Spell->EffectSchool, Spell->ImpactSystem);
+        }
+        return;
+    }
     auto* Resources = Character->GetResources();
     auto* Grabbed = bGrab ? Cast<AWarlockStoryArcanePhysicsProp>(Hit.GetActor()) : nullptr;
     if (bGrab && (!Grabbed || !FMath::IsFinite(Spell->ManaCost) || Spell->ManaCost < 0.0f
@@ -526,6 +631,57 @@ void UWarlockStorySpellcastingComponent::TryCastOnAuthority(EWarlockStorySpellSl
         bArea && bHit ? Spell->AreaRadius : 0.0f, Spell->EffectSchool, Spell->ImpactSystem);
 }
 
+bool UWarlockStorySpellcastingComponent::TryLaunchProjectile(AWarlockStoryCharacter& Caster,
+    const UWarlockStorySpellDefinition& Spell, const FVector& Start, const FVector& Direction)
+{
+    auto* Resources = Caster.GetResources();
+    if (!FMath::IsFinite(Spell.ProjectileSpeed) || Spell.ProjectileSpeed <= 0.0f
+        || !FMath::IsFinite(Spell.ProjectileRadius) || Spell.ProjectileRadius <= 0.0f
+        || !FMath::IsFinite(Spell.ManaCost) || Spell.ManaCost < 0.0f
+        || Resources->GetHealth() <= 0.0f || Resources->GetMana() < Spell.ManaCost)
+    {
+        return false;
+    }
+
+    FActorSpawnParameters Parameters;
+    Parameters.Owner = &Caster;
+    Parameters.Instigator = &Caster;
+    Parameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    auto* Projectile = GetWorld()->SpawnActor<AWarlockStorySpellProjectile>(Start, Direction.Rotation(), Parameters);
+    if (!Projectile)
+    {
+        return false;
+    }
+    if (!Resources->TrySpendMana(Spell.ManaCost))
+    {
+        Projectile->Destroy();
+        return false;
+    }
+    Projectile->Launch(Spell);
+    return true;
+}
+
+void UWarlockStorySpellcastingComponent::MulticastProjectileImpact_Implementation(FVector_NetQuantize Position,
+    FVector_NetQuantizeNormal Direction, EWarlockStoryMagicSchool EffectSchool)
+{
+    if (GetNetMode() != NM_DedicatedServer && FApp::CanEverRender())
+    {
+        const bool bCampaign = AWarlockStoryCampaignGameMode::IsCampaignStaging(this);
+        if (!bCampaign || !WarlockStoryNiagaraFx::SchoolSystem(*this, EffectSchool, true))
+        {
+            WarlockStoryNiagaraFx::PlaySpellImpact(*this, EffectSchool, Position, Direction, 0.0f);
+        }
+        if (bCampaign)
+        {
+            if (auto* Burst = GetWorld()->SpawnActor<AWarlockStorySpellVisual>())
+            {
+                Burst->PlayIntro(EffectSchool, FVector(Position) - FVector(Direction) * 40.0, Position,
+                    FLinearColor::White, false);
+            }
+        }
+    }
+}
+
 void UWarlockStorySpellcastingComponent::MulticastCastEffect_Implementation(
     FVector_NetQuantize Start, FVector_NetQuantize End, FColor Color, bool bHit, float AreaRadius,
     EWarlockStoryMagicSchool EffectSchool, FName ImpactSystem)
@@ -533,8 +689,25 @@ void UWarlockStorySpellcastingComponent::MulticastCastEffect_Implementation(
     UWorld* World = GetWorld();
     if (World && World->GetNetMode() != NM_DedicatedServer && FApp::CanEverRender())
     {
+        if (World->GetMapName()==TEXT("L_DungeonBlockout") && GetOwner()) TarnHands::CastGesture(*GetOwner());
         if (auto* Effect = World->SpawnActor<AWarlockStorySpellVisual>())
         {
+            const auto* Equipped = GetPrimarySpell();
+            if (AWarlockStoryCampaignGameMode::IsCampaignStaging(this) && Equipped && !Equipped->CatalogueId.IsNone())
+            {
+                FLinearColor Accent(Color);
+                if (EffectSchool == EWarlockStoryMagicSchool::Soul)
+                {
+                    const auto* Caster = Cast<AWarlockStoryCharacter>(GetOwner());
+                    const auto* State = Caster ? Caster->GetPlayerState<AWarlockStoryPlayerState>() : nullptr;
+                    const auto* Entity = State ? State->GetAncientEntity() : nullptr;
+                    Accent = Entity && Entity->EntityId == TEXT("UnboundVoid") ? FLinearColor(0.45f, 0.16f, 0.94f)
+                        : Entity && Entity->EntityId == TEXT("CrimsonSovereign") ? FLinearColor(0.95f, 0.22f, 0.08f)
+                        : FLinearColor(0.65f, 0.05f, 0.09f);
+                }
+                Effect->PlayIntro(EffectSchool, Start, End, Accent, bHit);
+                return;
+            }
             Effect->Play(Start, End, Color, bHit, AreaRadius, EffectSchool, ImpactSystem);
         }
     }

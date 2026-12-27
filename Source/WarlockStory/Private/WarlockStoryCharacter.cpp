@@ -1,4 +1,7 @@
 #include "WarlockStoryCharacter.h"
+#include "WarlockStoryCampaignSetup.h"
+#include "HighlandMagicComponent.h"
+#include "TarnHands.h"
 
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -196,9 +199,29 @@ void AWarlockStoryCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
     Input->BindAction(CrouchAction, ETriggerEvent::Completed, this, &AWarlockStoryCharacter::StopCrouch);
     Input->BindAction(CrouchAction, ETriggerEvent::Canceled, this, &AWarlockStoryCharacter::StopCrouch);
     Input->BindAction(InteractAction, ETriggerEvent::Started, this, &AWarlockStoryCharacter::Interact);
+    if (GetWorld()->GetMapName()==TEXT("L_DungeonBlockout") || GetWorld()->GetMapName()==TEXT("L_Awakening")) TarnHands::Install(*this);
+    if (GetWorld()->GetMapName() == TEXT("L_Awakening")) return;
     Input->BindAction(DodgeAction, ETriggerEvent::Started, this, &AWarlockStoryCharacter::Dodge);
+    if (UHighlandMagicComponent::Enabled(GetWorld()))
+    {
+        auto* View=FindComponentByClass<UHighlandMagicComponent>();
+        if (!View)
+        {
+            View=NewObject<UHighlandMagicComponent>(this);
+            View->RegisterComponent();
+        }
+        Input->BindAction(CastPrimaryAction,ETriggerEvent::Started,View,&UHighlandMagicComponent::Fire);
+        Input->BindAction(CastRightHandAction,ETriggerEvent::Started,View,&UHighlandMagicComponent::Hold);
+        Input->BindAction(CastRightHandAction,ETriggerEvent::Completed,View,&UHighlandMagicComponent::Release);
+        Input->BindAction(CastRightHandAction,ETriggerEvent::Canceled,View,&UHighlandMagicComponent::Release);
+        return;
+    }
     Input->BindAction(CastPrimaryAction, ETriggerEvent::Started, Spellcasting.Get(),
         &UWarlockStorySpellcastingComponent::CastPrimary);
+    Input->BindAction(CastPrimaryAction, ETriggerEvent::Completed, Spellcasting.Get(),
+        &UWarlockStorySpellcastingComponent::CancelChargedCast);
+    Input->BindAction(CastPrimaryAction, ETriggerEvent::Canceled, Spellcasting.Get(),
+        &UWarlockStorySpellcastingComponent::CancelChargedCast);
     Input->BindAction(CastRightHandAction, ETriggerEvent::Started, Spellcasting.Get(),
         &UWarlockStorySpellcastingComponent::CastRightHand);
     Input->BindAction(CastAbilityOneAction, ETriggerEvent::Started, Spellcasting.Get(),
@@ -351,6 +374,11 @@ AActor* AWarlockStoryCharacter::FindInteractionTarget() const
 
 void AWarlockStoryCharacter::Interact()
 {
+    if (auto* PC = Cast<AWarlockStoryCampaignController>(GetController()); PC && PC->IsAwakening())
+    {
+        PC->TendBrazier();
+        return;
+    }
     AActor* Target = FindInteractionTarget();
     if (!Target)
     {

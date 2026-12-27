@@ -56,8 +56,93 @@ The initial config selects DX12 with SM6, software Lumen, mesh distance fields, 
 
 **Campaign setup and saves.** The separate Campaign Setup game mode uses the existing Player State authority binding. The native menu is local, and the setup game mode rejects network clients before the introductory chapter. The versioned local store validates the campaign ID, name, entity and story flags before load. It stages replacements and retains the prior readable record, with independent test save directories. There is no profession field or routing table in this increment. See [Campaign Setup](CampaignSetup.md).
 
-**Staging spell grants.** The authority initializes the staging spellbook from the permanently bound entity's explicit starter kit when entering staging. The normal affinity and entity rules still apply, and the stage also checks exact starter membership and excludes ultimates. Arena and gym fixture catalogs retain their own scope. Save records continue to store the permanent entity ID; the stage can regenerate the appropriate kit for existing saves. Equipment and earned spell grants remain future work.
+**Staging spell grants.** The authority initializes the staging spellbook from the permanently bound entity's explicit rehearsal kit when creating or loading a campaign. Entering staging also ensures the kit is initialized. The setup menu's slot selector uses the same validated equip path as the HUD. It shows and assigns only spells the active character can use. Save records store permanent entity and conduit equipment. Spell arrangements are session-local. Arena and gym fixture catalogues retain their own scope.
 
 **Corruption foundation.** Player State owns a bounded corruption value, applies named events from the active entity profile on authority, and replicates the value only to the owner. Standalone staging and arena fixtures use two provisional events, with the practice RPC limited to the calling controller and vetted maps. Eligible spell damage receives a small data-driven multiplier. There is no automatic event emission from casting. Campaign version 2 stores corruption and reads version 1 with zero corruption. Arena practice does not write a campaign save.
 
 **Conduit inventory.** Player State owns individual conduit GUIDs, stable definition IDs, and the equipped instance. Inventory and equipment are owner-replicated. Each authored conduit has a fixed rune grant; the authority checks ownership and the existing entity affinity and cooldown rules. The granted spell is available and castable only while equipped. Unequipping removes the grant and its slots. Spell equip requests identify the selected spell asset and the server checks its own catalogue. Version-3 campaign records store ownership and equipped instance, validating duplicates and unknown equipment references. Version-1 and version-2 records load without owned conduits.
+
+**Tutorial checkpoint practice.** The standalone campaign controller accepts staging-only checkpoints in entry, lesson, and exit order. The lesson checks the immutable entity tutorial ID and receives successful gameplay events from Gravity release, summoning near the remains, or actual Blood Siphon recovery against the marked target. The exit writes existing campaign story flags without changing the save schema, and remains retryable if saving fails. These practice IDs are independent from the eventual chapter escape and co-op unlock.
+
+**Practice beast encounter.** A separate staging marker uses the saved trial checkpoint as a prerequisite. It spawns one authority-controlled enemy using a dedicated definition that supplies combat tuning and a cosmetic mesh. The optional definition reference is sent with the enemy's initial replicated state, while the capsule, AI, damage, resistance handling, and ordinary fixture defaults stay in the shared enemy class. The player claims the victory at the marker after the enemy reaches Defeated. A failed save leaves the victory claim retryable. The practice flag uses the existing story-gate format.
+
+**Practice escape route.** An authority-side staging actor composes three configurable overlap volumes. A living campaign pawn must cross the entrance, interior, and exit in order after saving the beast victory. Route progress is transient until the exit saves `Practice.Dungeon.Escaped` through the existing campaign store. The decorative portal uses separate authored collision walls. Campaign admission is a later milestone with a separate story gate.
+
+**Reputation integration status.** Direct spell damage passes the caster controller and damage causer. The damage path for undead attacks passes the summoner's controller and the minion as causer. Player State already owns permanent entity binding and independent corruption. The campaign store persists identity, story gates, corruption, and conduit state. These are reuse points. There are no persistent incident or reputation records, NPC witness or recognition service, settlement propagation, or production party consequence handling in the current implementation. Keep those contracts in the [architecture proposals](ArchitectureProposals.md) until implemented and verified.
+
+**Local co-op admission fixture.** A separate Game Mode checks remote admission during both PreLogin and Login. An authored asset supplies synthetic server-owned escape, chapter, and entity records. Client URL options only select a fixture ID. Local play is available to pre-escape profiles. Accepted players use the existing authority-side entity binding and owner-only story gate replication. Campaign Setup still rejects remote peers. This map uses no campaign save data or services. [Fixture details](CoopAdmissionFixture.md)
+
+**Single-player opening.** The standalone opening uses a real-time set and camera with three timed movements and lighting changes. The local presentation controls the captions, automatic handoff and skip. Campaign Setup continues to manage the save slots and entity binding. The panels read portrait assets from the entity definitions and render a separate local preview of the player's current third-person proxy. Preview actors are discarded when the menu closes.
+
+**Dungeon blockout.** The development level copies the authored staging fixtures while retaining their shared code and existing practice flags. Blocking doors use the existing interaction interface and consult authority-owned story gates before disabling collision. The provisional surface gate uses the already persisted escape flag and opens onto the exterior landing. The isolation launcher selects the existing GUID-scoped campaign test store. [Map and verification](DungeonBlockout.md)
+
+**Phase 2 Stage 6.** The [magic integration audit](MagicSystem.md) maps current fixture code and tests to the approved spell definitions, including authoritative access and casting, individual persistence and separate conventional cooldown-only casting. The approved deterministic six-recipe list defines allowed fusion pairs. A future authority-owned effect lifetime will enforce atomic consumption, no recursion and shared attribution. Recipe priority in simultaneous eligible overlaps and other unresolved policies remain open in the [design package](../magic_system/OpenDecisions.md).
+
+**Chapter rehearsal handoff.** The opt-in development action verifies standalone authority, the source map and an isolated campaign profile before saving the active slot and opening the dungeon. The destination accepts the slot option only in the blockout with the same opt-in profile configuration. It loads through the existing versioned store and grants the existing starter and equipment spells. Missing or invalid resume options fall back to the ordinary setup menu. The rehearsal introduces no new save format or campaign route.
+
+**Dungeon entity mechanisms.** The lesson door optionally resolves the active entity's tutorial challenge. It checks the existing authoritative lesson flag before verifying the released stone displacement, the presence of an owned living minion, or the completed Blood Siphon proof. The lesson mechanism removes its barrier and enables a separate walkable span collision. The Crimson route selects the blood presentation. Escape doors and Campaign Setup retain their ordinary checkpoint implementation.
+
+**First-dungeon retry.** The resources component announces a transition to zero health. The standalone dungeon controller listens only for its possessed character, freezes input and movement during the retry, and opens the same dungeon with the selected save slot. World and pawn reconstruction reset enemies, effects and resources. The saved campaign data restores through the existing versioned store, with spawn placement determined by the dungeon's entrance Player Start. No placement is derived from the saved lesson or victory.
+
+## 2026-12-27 · Introductory campaign correction
+
+Campaign definitions reference catalogue IDs and are generated by Scripts/CreateIntroCampaignSpells.py. The six IDs are checked against the catalogue’s introductory entity lists during authoring. The primary input represents both hands. The server rejects secondary and ability slots in staging and the dungeon. The arena retains its dedicated fixtures. A save may carry SelectedSpellId. After binding, resolve it only among granted spells and recheck eligibility through the existing equip path. Older saves and unavailable IDs retain a valid default. This is separate from future spellbook discovery.
+
+Raise uses a cancellable authority timer in the solo introduction. Tutorial credit for Pull depends on movement, and the mechanism still checks physical clearance. The dungeon look script keeps hidden collision proxies and separate cosmetic actors. Run CreateDungeonBlockout.py before CreateBlackDawnOpening.py because both use the imported doorway study.
+
+## Single-player demo · 2026-12-27
+
+The opening controller pauses narrative time on the live title shot. The menu creates two transient brazier actors with movable shadowless lights and projects the coal beds to viewport coordinates. UMG uses a looping 8 by 8 flame atlas, five shifting haze layers and 64 fading sparks. Title actors are destroyed on story entry. The audio loop softens during the film and ends on map travel. The Characters shortcut and development arena use direct standalone map travel. The local launcher keeps a stable isolated profile and opts into chapter rehearsal.
+
+Spell visual actors resolve a cosmetic school palette while the existing authority path handles casting and damage. The short-lived stroke components have no gameplay collision. The charge preview follows the caster and is removed on cancellation. Moving projectile effects follow their projectile. Low effect quality skips dynamic spill lights. The new static servant mesh only replaces the dungeon rendering. Existing collision, pursuit and attack logic and arena fixtures are independent.
+
+## Eldermere audio options and title · 2026-12-27
+
+WarlockStoryAudioOptions reads and writes local user settings in the Eldermere.Audio section of GameUserSettings.ini. Music and ambience share the existing stereo mix. Master multiplies each category. The starting mix uses 30% master, 35% music and 50% effects, with the prior title trim of 0.8. Keep the looping theme virtualized at zero gain. Future gameplay cues must route through the same gain functions. Introductory spells play one local cue per cast via the visual actor. Solo play pauses under the options overlay. Network play remains live.
+
+## School effects
+
+Scripts/BuildSchoolEffects.py uses AuthorVoidStudy.BOLT and its material graph generator alongside AccursedVigil.py and ConventionalVigil.py. It writes school-named Niagara systems and materials to the existing cooked Dev/Effects/Niagara directory. Only the light tag is added to L_VisualBenchmark. WarlockStoryNiagaraFx resolves the school enum to NS_Vigil<School> and optional Impact assets. PreloadSpellPresentation retains introductory systems alongside the existing impact cache.
+
+School layers are components of a local WarlockStorySpellVisual. They expire with the cosmetic actor. Projectiles supply the actual position for standalone wakes. The existing local charge check handles cancellation. Campaign contacts replace the old generic burst when a matching profile exists. Existing practice effects remain available. No additional RPCs, authority checks, spell grants or save fields are introduced. The benchmark sample selector requires a standalone development world and the explicit review flag. It does not create a spellcaster or issue combat actions.
+
+## Highland streamed terrain test
+
+The development-only StreamedPass automation temporarily substitutes four dynamically streamed level instances for the HighlandWalk collision surface. It exercises the existing sprint request and pawn movement, verifies the terrain actor ahead by tag and checks release at opposite ends. The persistent map remains the control. No streaming manager is installed in campaign gameplay. See [Highland Walk](HighlandWalk.md) for limitations and [Testing](Testing.md) for commands.
+
+## Outdoor visual boundaries
+
+HighlandMagicComponent is bound only on L_HighlandWalk_WP, L_TarnWalk_WP and L_TarnCliffs_WP in non-shipping standalone with -HighlandMagic. A local preview uses one locally owned servant assembly and forward ground probes. Summoning again replaces that visual. G dismisses it. HighlandServant implements a 0.65 s provisional emergence and short-range follow with no gameplay state. Campaign servants continue to use WarlockStorySummonCasting and WarlockStoryUndeadMinion.
+
+The original longitudinal profiles remain available for benchmark comparison. FlightSystem supplies centred axial Void, Blood, Shadow and Soul systems and a ground seal for Necromancy. A valid standalone projectile flight layer hides the opaque body mesh while the actor continues to simulate its normal trajectory. Intro targeting, damage and replication are unchanged.
+
+UHighlandWalkerBody owns eight rigid mesh parts. The viewer computes follow motion, alternate foot placements, terrain probes and knee angles. The standalone dungeon reuses the pose calculation but follows the existing minion capsule and facing after physics. Navigation, health, attacks, ownership and replication remain with the existing pawn. The original static mesh is a fallback when new meshes are unavailable. The arena, blood constructs and network presentation stay separate.
+
+
+## Tarn Adventure study
+
+L_TarnTrail_WP requires standalone, a non-shipping build and both -HighlandMagic and -TarnAdventure. UHighlandMagicComponent owns the run, HUD objective, local book unlock and servant commands. TarnEnemies spawns three tagged test characters with transient copies of the beast definition. Only tagged trail enemies use direct steering in place of navigation. UTarnCastState stores local cooldowns and moving shots. No regional, reputation, campaign or co-op state is written. This study is unsuitable for multiplayer without moving all encounter decisions to the server.
+
+
+## Tarn Adventure revision, 2026-12-27
+
+Tarn Adventure selects an alternate set of walker meshes by map name with the original articulated and static fallbacks. The same nine pivots drive follow and strike. The local UTarnHandRig responds to inspect and successful casts. Area controls use the isolated TarnCasting ledger and shared HighlandSpellStudies wave presentation.
+
+
+## Tarn beast movement study
+
+On the standalone trail, UTarnBeastMotion loads the dedicated 21-bone mesh and four fixed-root clips. The existing character capsule still determines collision. Travel speed drives run playback and death keeps the final frame. The authoritative enemy commits to a target and facing when a swing starts. At the provisional 0.40 s contact frame, it checks life, visibility, reach and facing again and consumes the attempt even on a miss. Recovery ends at 0.83 s. No damage is awarded by animation. Other maps retain the original path.
+
+
+## Corruption on first-person hands
+
+UTarnHandRig shares a dynamic instance across glove leather sections. It reads the bound entity and normalized player-state corruption every frame, with a separate casting envelope. The unbound development trail alone supports visual overrides. It never sets campaign corruption or access. Profile colours, spread and luminosity are provisional. The current rig is local and standalone only.
+
+
+## Trail combat feedback
+
+The trail view stores short local hit timestamps and the damage source after actual damage. HUD direction is relative to current view. TarnCasting payment failures report cooldown or insufficient mana and acceptance clears the hint. No feedback authorizes damage or changes the cost.
+
+## Opening rehearsal handoff
+
+The local launcher adds -WarlockAwakening to the existing standalone chapter rehearsal. The controller saves before travel, restores the same isolated slot on L_Awakening and passes it to L_DungeonBlockout. A rehearsal-only story gate records dungeon arrival. Existing tutorial starters bypass the scene. The map gates input after movement and Interact. The scripted manifestation is a cosmetic response to the bound entity and grants no spells, reputation or campaign knowledge. Village routing remains separate.

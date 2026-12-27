@@ -5,6 +5,7 @@
 #include "WarlockStorySpellDefinition.generated.h"
 
 class UDamageType;
+class UStaticMesh;
 class AWarlockStoryUndeadMinion;
 
 UENUM(BlueprintType)
@@ -16,7 +17,9 @@ enum class EWarlockStorySpellTargeting : uint8
     PhysicsGrab,
     Summon,
     CasterArea,
-    Self
+    Self,
+    Projectile,
+    GravitationalPull
 };
 
 UENUM(BlueprintType)
@@ -39,6 +42,9 @@ public:
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell")
     FText Description;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell|Access")
+    FName CatalogueId;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell|Access")
     EWarlockStoryMagicSchool School = EWarlockStoryMagicSchool::Fixture;
@@ -64,11 +70,22 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell", meta = (ClampMin = "0.05", Units = "s"))
     float CooldownSeconds = 1.0f;
 
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell", meta = (ClampMin = "0", Units = "s"))
+    float ChargeSeconds = 0.0f;
+
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell|Hit", meta = (ClampMin = "1", Units = "cm"))
     float Range = 1200.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell|Hit")
     EWarlockStorySpellTargeting Targeting = EWarlockStorySpellTargeting::SingleHit;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell|Hit",
+        meta = (ClampMin = "1", Units = "cm/s", EditCondition = "Targeting == EWarlockStorySpellTargeting::Projectile", EditConditionHides))
+    float ProjectileSpeed = 1200.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell|Hit",
+        meta = (ClampMin = "1", Units = "cm", EditCondition = "Targeting == EWarlockStorySpellTargeting::Projectile", EditConditionHides))
+    float ProjectileRadius = 5.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell|Hit",
         meta = (ClampMin = "1", Units = "cm"))
@@ -91,7 +108,7 @@ public:
     TSubclassOf<AWarlockStoryUndeadMinion> SummonClass;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell|Summon",
-        meta = (ClampMin = "1", Units = "s", EditCondition = "Targeting == EWarlockStorySpellTargeting::Summon", EditConditionHides))
+        meta = (ClampMin = "0", Units = "s", EditCondition = "Targeting == EWarlockStorySpellTargeting::Summon", EditConditionHides))
     float SummonLifetime = 35.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell|Summon", meta = (ClampMin = "1", ClampMax = "5"))
@@ -130,4 +147,8 @@ public:
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell|Presentation")
     FName ImpactSystem;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell|Presentation",
+        meta = (EditCondition = "Targeting == EWarlockStorySpellTargeting::Projectile", EditConditionHides))
+    TSoftObjectPtr<UStaticMesh> ProjectileMesh;
 };

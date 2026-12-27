@@ -146,7 +146,7 @@ bool FWarlockStoryCampaignLoad::RunTest(const FString& Parameters)
     const auto* StagingPawn = Cast<AWarlockStoryCharacter>(Controller->GetPawn());
     const auto* StartingSpell = StagingPawn ? StagingPawn->GetSpellcasting()->GetPrimarySpell() : nullptr;
     TestTrue(TEXT("Entering staging after a restart grants the saved entity's starting attack"),
-        StartingSpell && StartingSpell->GetFName() == TEXT("DA_SoulRend"));
+        StartingSpell && StartingSpell->CatalogueId == TEXT("ShadowLash"));
 
     const FString Folder = FPaths::ProjectSavedDir() / TEXT("Automation/CampaignProfiles") / RunId.ToString();
     const FString Primary = Folder / TEXT("Campaign1.sav");

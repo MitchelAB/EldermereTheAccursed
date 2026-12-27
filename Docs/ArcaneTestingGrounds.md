@@ -1,12 +1,16 @@
 # Arcane Testing Grounds
 
-Development map at `/Game/WarlockStory/Maps/L_ArcaneTestingGrounds`. The central outdoor ruin leads east to the ritual chamber and west to a dungeon obstacle course. Combat targets, editable enemy spawn markers, a summon marker, and physics stones provide space for upcoming entity abilities. The project default remains `L_MovementGym`.
+Development map at `/Game/WarlockStory/Maps/L_ArcaneTestingGrounds`. The central outdoor ruin leads east to the ritual chamber and west to a dungeon obstacle course. Combat targets, editable enemy spawn markers, a summon marker, and physics stones provide space for entity abilities. The project default is the campaign opening.
 
 ## Launch
 
 Run `.\Scripts\LaunchArcaneTestingGrounds.ps1` from the repository root for standalone. Use `-Listen` on the host and `-Join 127.0.0.1:17861` in a second process to test locally. You can also open the map from the Content Browser and select Play.
 
 Press **Tab** for the fixture spell loadout. Select a slot and spell with the arrow keys and confirm with **Enter**. Equip **Fixture Burst**, aim at a surface near targets, and cast using the selected slot.
+
+Follow the courtyard signs for Gravity, target practice and the ritual chamber. Cast at the training targets to damage them and use **E** to reset them. Aim at the east ritual altar and press **E** to restore health and mana. Use a compatible Gravity spell for the west stones. Architectural and staging display props provide scenery.
+
+The Stage 6 projectile prototypes are available in this arena. Use **Tab** to assign **Void Bolt** while practising as The Unbound Void. To try **Blood Lance**, use `Arcane entity CrimsonSovereign` before choosing the spell. Both travel and can hit intervening geometry. Campaign staging still uses the separate rehearsal kit. [Stage 6 verification](MagicSystem.md)
 
 For Gravity practice, walk through the **west arch** into the dungeon. The dark stones are on the left inside. Aim at a stone and press **2** to grab it. Move your view to guide the stone, then press **2** again to throw it where you aim. The grab costs mana and the throw starts the cooldown. The arena starts with The Unbound Void as your temporary practice entity and Fixture Gravity in ability slot 2. The Crimson Sovereign can also use it. Enter `Arcane reset` to drop held stones and restore their starting positions.
 
@@ -77,3 +81,7 @@ The emitter assets and sprite materials are under `/Game/WarlockStory/Dev/Effect
 The standalone offscreen sample at 1920 × 1080 on the RTX 5060 averaged **152.1 FPS** over 457 frames, with **6.58 ms mean** and **8.29 ms p95** wall-clock frame times. It measured the quiet courtyard after warmup. Representative co-op effects, summon stress tests, and GPU profiling remain pending. See the [1080p test report](../Saved/Automation/ArcaneStandalone1080/index.html).
 
 The one-host/one-client smoke run confirmed map loading and moving-target updates on both peers. The host test also exercised practice entity switching, resource restoration, enemy spawning and reset. See the [local co-op report](../Saved/Automation/ListenSmoke-20261226-190116-3117/index.html).
+
+## Title access and navigation
+
+Choose **Arcane testing grounds** on the development title screen for the separate practice map. Keep its dynamic navigation volume intact when resaving. Scripts/RefreshArenaNavigation.py clears only the generated default Recast cache. Verify the result with WarlockStory.SummonFixture.Standalone and Scripts/TestListenServer.ps1 -SummonFixture.

@@ -25,6 +25,9 @@ public:
     UPROPERTY(SaveGame)
     FName EntityId;
 
+    UPROPERTY()
+    FName SelectedSpellId;
+
     UPROPERTY(SaveGame)
     TArray<FName> StoryGates;
 

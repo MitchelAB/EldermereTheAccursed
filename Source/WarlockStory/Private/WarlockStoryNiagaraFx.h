@@ -9,6 +9,11 @@ enum class EWarlockStoryMagicSchool : uint8;
 
 namespace WarlockStoryNiagaraFx
 {
+    // Presentation assets only. These lookups do not grant spells or imply a successful cast.
+    UNiagaraSystem* SchoolSystem(UObject& Context, EWarlockStoryMagicSchool School, bool bImpact = false);
+    FVector2D SchoolSize(EWarlockStoryMagicSchool School, bool bImpact = false);
+    UNiagaraSystem* FlightSystem(UObject& Context, EWarlockStoryMagicSchool School);
+    FVector2D FlightSize(EWarlockStoryMagicSchool School);
     UNiagaraSystem* Load(UObject& Context, const TCHAR* Name);
     UNiagaraSystem* LoadSpellImpact(UObject& Context, EWarlockStoryMagicSchool School);
 

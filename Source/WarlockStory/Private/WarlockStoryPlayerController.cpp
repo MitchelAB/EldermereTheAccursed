@@ -1,4 +1,6 @@
 #include "WarlockStoryPlayerController.h"
+#include "WarlockStoryAudioOptions.h"
+#include "Components/InputComponent.h"
 
 #include "Engine/TargetPoint.h"
 #include "EngineUtils.h"
@@ -244,4 +246,29 @@ void AWarlockStoryPlayerController::ServerChoosePracticeEntity_Implementation(FN
             ? FString::Printf(TEXT("Practice entity set to %s."), *EntityId.ToString())
             : TEXT("Unknown practice entity. Use Arcane help."));
     }
+}
+
+void AWarlockStoryPlayerController::SetupInputComponent()
+{
+    Super::SetupInputComponent();
+    InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ThisClass::OpenPauseMenu);
+    InputComponent->BindKey(EKeys::F10, IE_Pressed, this, &ThisClass::OpenAudioOptions);
+}
+
+void AWarlockStoryPlayerController::OpenPauseMenu()
+{
+    if (auto* PawnActor = Cast<AWarlockStoryCharacter>(GetPawn()))
+    {
+        PawnActor->GetSpellcasting()->CancelChargedCast();
+        UWarlockStoryAudioOptions::Open(this, nullptr, nullptr, true);
+    }
+}
+
+void AWarlockStoryPlayerController::OpenAudioOptions()
+{
+    if (auto* PawnActor = Cast<AWarlockStoryCharacter>(GetPawn()))
+    {
+        PawnActor->GetSpellcasting()->CancelChargedCast();
+    }
+    UWarlockStoryAudioOptions::Open(this);
 }

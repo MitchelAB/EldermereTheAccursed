@@ -65,3 +65,52 @@ void WarlockStoryNiagaraFx::PlaySpellImpact(UObject& Context, EWarlockStoryMagic
     Play(Context, FindImpactName(School), Location - Direction * 6.0,
         FRotationMatrix::MakeFromZ(-Direction).Rotator(), Scale);
 }
+
+UNiagaraSystem* WarlockStoryNiagaraFx::SchoolSystem(UObject& Context, EWarlockStoryMagicSchool School, bool bImpact)
+{
+    const auto* Enum = StaticEnum<EWarlockStoryMagicSchool>();
+    if (School == EWarlockStoryMagicSchool::Fixture || !Enum->IsValidEnumValue(int64(School))
+        || (bImpact && School > EWarlockStoryMagicSchool::Blood))
+    {
+        return nullptr;
+    }
+    const FString Name = TEXT("NS_Vigil") + Enum->GetNameStringByValue(int64(School))
+        + (bImpact ? TEXT("Impact") : TEXT(""));
+    return Load(Context, *Name);
+}
+
+UNiagaraSystem* WarlockStoryNiagaraFx::FlightSystem(UObject& Context, EWarlockStoryMagicSchool School)
+{
+    using ESchool=EWarlockStoryMagicSchool;
+    if (School==ESchool::Void) return Load(Context,TEXT("NS_VigilVoidFlight"));
+    if (School==ESchool::Blood) return Load(Context,TEXT("NS_VigilBloodFlight"));
+    if (School==ESchool::Shadow) return Load(Context,TEXT("NS_VigilShadowFlight"));
+    if (School==ESchool::Soul) return Load(Context,TEXT("NS_VigilSoulFlight"));
+    if (School==ESchool::Necromancy) return SchoolSystem(Context,School,true);
+    return SchoolSystem(Context,School);
+}
+
+FVector2D WarlockStoryNiagaraFx::FlightSize(EWarlockStoryMagicSchool School)
+{
+    using ESchool=EWarlockStoryMagicSchool;
+    if (School==ESchool::Void) return FVector2D(85,85);
+    if (School==ESchool::Blood) return FVector2D(72,72);
+    if (School==ESchool::Shadow) return FVector2D(108,108);
+    if (School==ESchool::Soul) return FVector2D(94,94);
+    return SchoolSize(School,School==ESchool::Necromancy);
+}
+
+FVector2D WarlockStoryNiagaraFx::SchoolSize(EWarlockStoryMagicSchool School, bool bImpact)
+{
+    if (bImpact) return FVector2D(114, 114);
+    using ESchool = EWarlockStoryMagicSchool;
+    switch (School)
+    {
+    case ESchool::Void: return FVector2D(135, 66);
+    case ESchool::Blood: return FVector2D(155, 85);
+    case ESchool::Soul: return FVector2D(140, 95);
+    case ESchool::Shadow: return FVector2D(230, 105);
+    case ESchool::Necromancy: return FVector2D(155, 195);
+    default: return FVector2D(155, 155);
+    }
+}

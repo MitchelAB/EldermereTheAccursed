@@ -10,6 +10,7 @@ class UNiagaraSystem;
 class UNiagaraComponent;
 class AWarlockStoryArcanePhysicsProp;
 class AWarlockStoryCharacter;
+class AWarlockStorySpellProjectile;
 class AWarlockStoryUndeadMinion;
 
 UENUM(BlueprintType)
@@ -45,6 +46,12 @@ public:
 
     UFUNCTION(BlueprintCallable, Category = "Spells")
     void CastPrimary();
+
+    UFUNCTION(BlueprintPure, Category = "Spells")
+    bool IsCharging() const { return ChargeTimer.IsValid(); }
+
+    UFUNCTION(BlueprintCallable, Category = "Spells")
+    void CancelChargedCast();
 
     UFUNCTION(BlueprintPure, Category = "Spells")
     const UWarlockStorySpellDefinition* GetHandSpell(EWarlockStorySpellHand Hand) const;
@@ -84,6 +91,8 @@ protected:
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 private:
+    friend class AWarlockStorySpellProjectile;
+
     UFUNCTION(Server, Reliable)
     void ServerCastSlot(EWarlockStorySpellSlot Slot, FVector_NetQuantizeNormal Aim);
 
@@ -100,7 +109,17 @@ private:
     void MulticastCastEffect(FVector_NetQuantize Start, FVector_NetQuantize End, FColor Color, bool bHit,
         float AreaRadius, EWarlockStoryMagicSchool EffectSchool, FName ImpactSystem = NAME_None);
 
-    void TryCastOnAuthority(EWarlockStorySpellSlot Slot, FVector Aim);
+    UFUNCTION(NetMulticast, Unreliable)
+    void MulticastProjectileImpact(FVector_NetQuantize Position, FVector_NetQuantizeNormal Direction,
+        EWarlockStoryMagicSchool EffectSchool);
+
+    bool TryLaunchProjectile(AWarlockStoryCharacter& Caster, const UWarlockStorySpellDefinition& Spell,
+        const FVector& Start, const FVector& Direction);
+
+    FTimerHandle ChargeTimer;
+    void CompleteCharge();
+    void TryCastOnAuthority(EWarlockStorySpellSlot Slot, FVector Aim, bool bChargeComplete = false);
+    bool TryPull(AWarlockStoryCharacter& Caster, const UWarlockStorySpellDefinition& Spell, const FHitResult& Hit);
     void EquipOnAuthority(EWarlockStorySpellSlot Slot, UWarlockStorySpellDefinition* Spell);
     double GetServerTime() const;
     void ClearPracticeHold(const FVector& LaunchVelocity);

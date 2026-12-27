@@ -206,4 +206,56 @@ bool FWarlockStoryStandaloneResourcesTest::RunTest(const FString& Parameters)
     return false;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarlockStoryArcaneRitualRefillTest, "WarlockStory.Arcane.RitualRefill",
+    EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+
+bool FWarlockStoryArcaneRitualRefillTest::RunTest(const FString& Parameters)
+{
+    for (const FWorldContext& Context : GEngine->GetWorldContexts())
+    {
+        UWorld* World = Context.World();
+        if (!World || Context.WorldType != EWorldType::Game || World->GetNetMode() != NM_Standalone
+            || World->GetMapName() != TEXT("L_ArcaneTestingGrounds"))
+        {
+            continue;
+        }
+        auto* Player = World->GetFirstPlayerController();
+        auto* Character = Player ? Cast<AWarlockStoryCharacter>(Player->GetPawn()) : nullptr;
+        for (AWarlockStoryResourceStation* Altar : TActorRange<AWarlockStoryResourceStation>(World))
+        {
+            if (!Character || !Altar->ActorHasTag(TEXT("ArcaneRitualRefill")))
+            {
+                continue;
+            }
+
+            FVector ViewTarget;
+            FVector Extent;
+            Altar->GetActorBounds(true, ViewTarget, Extent);
+            FVector Position = ViewTarget - FVector(170.0, 0.0, 0.0);
+            Position.Z = 94.0;
+            if (!TestTrue(TEXT("The player can stand in front of the altar"), Character->TeleportTo(Position, FRotator::ZeroRotator)))
+            {
+                return false;
+            }
+            Player->SetControlRotation((ViewTarget - Character->GetPawnViewLocation()).Rotation());
+            if (!TestTrue(TEXT("Aiming at the altar shows its normal interaction target"),
+                Character->FindInteractionTarget() == Altar))
+            {
+                return false;
+            }
+            auto* Resources = Character->GetResources();
+            UGameplayStatics::ApplyDamage(Character, 23.0f, Player, Altar, nullptr);
+            Resources->TrySpendMana(17.0f);
+            TestTrue(TEXT("The player has resources to recover"), Resources->GetHealth() < Resources->GetMaxHealth()
+                && Resources->GetMana() < Resources->GetMaxMana());
+            IWarlockStoryInteractable::Execute_Interact(Altar, Character);
+            TestEqual(TEXT("The altar refills health"), Resources->GetHealth(), Resources->GetMaxHealth());
+            TestEqual(TEXT("The altar refills mana"), Resources->GetMana(), Resources->GetMaxMana());
+            return true;
+        }
+    }
+    AddError(TEXT("Launch the Arcane Testing Grounds in standalone with the tagged ritual refill altar."));
+    return false;
+}
+
 #endif

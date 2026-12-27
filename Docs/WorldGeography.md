@@ -2,6 +2,10 @@
 
 The [approved World Geography and Kingdoms v1.0 package](../world_geography/README.md) supplements GDD v1.0, Ancient Entity Framework v1.3, and Character Background Framework v1.4. Its four-region topology takes precedence over older geography assumptions. See the [topology sketch](../world_geography/MapReference.svg) and [kingdom specifications](../world_geography/Kingdoms.md).
 
+The [Religions and Factions package](ReligionsAndFactions.md) adds headquarters in Dawnwatch, Grimwatch and Silverhold. Local religious influence can cross kingdom borders. Preserve Gravenwald's active hunting of the Accursed and Caelrath's lack of a recognised government when applying faction rules.
+
+Everlight is the origin of the Black Dawn exactly 15 years before the campaign. Rescues, refugee assistance and investigations preceded the border restrictions. Caelrath remains a late-game region. [Black Dawn continuity](BlackDawn.md)
+
 | Region ID | Approved region | Approved anchor settlements and setting |
 | --- | --- | --- |
 | `Valemere` | Western commercial kingdom | Dawnwatch at a commercial crossroads. Briarhaven, Stonebrook, and Mistwood in distinct natural subregions around Dawnwatch. Four additional towns. Rivers and trade roads connect gothic cities and rural settlements. Trade disruption, political unrest, and supernatural mysteries lead to royal authorization for the next kingdom. |
@@ -37,3 +41,7 @@ Full terrain production awaits representative streaming validation. See [open de
 ## Initial measured result
 
 The rendered 1920 × 1080 standalone probe passed on the target Ryzen 7 5700X and RTX 5060. With two sparse modular clusters 2.5 km apart, the destination activated in **167.4 ms**, with collision present before relocation. The old cells disappeared **7.7 ms** after the player moved. Across 492 quiet frames the mean was **6.11 ms** and p95 was **7.55 ms**. Process working set at completion was **2,768.8 MiB**. The sample excludes the transition frames from its quiet-frame statistics and provides no representative terrain, VRAM, inter-map handoff, or co-op benchmark. [Automation report](../Saved/Automation/RegionStreaming1080/index.html)
+
+## Local outdoor study · 2026-12-27
+
+[Highland Walk](HighlandWalk.md) tests the scale of a Gravenwald-inspired pass in an isolated 320 × 320 m basin. This is a static traversal baseline with procedural terrain and dressing, separate from the regional streaming probe. It does not assign a settlement, canonical road or gateway, unlock a region, or alter the approved 4 × 5 km northern envelope.

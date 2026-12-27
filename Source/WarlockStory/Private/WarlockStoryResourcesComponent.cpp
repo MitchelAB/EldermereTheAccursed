@@ -49,6 +49,10 @@ float UWarlockStoryResourcesComponent::RemoveHealth(float Amount)
         if (Health <= 0.0f)
         {
             ResetCombatManaRecovery();
+            if (Applied > 0.0f)
+            {
+                OnHealthDepleted.Broadcast();
+            }
         }
         return Applied;
     }

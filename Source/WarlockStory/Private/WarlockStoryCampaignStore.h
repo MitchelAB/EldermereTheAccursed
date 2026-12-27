@@ -14,6 +14,7 @@ enum class EWarlockStoryCampaignSlot : uint8
 
 namespace WarlockStoryCampaignStore
 {
+    bool TryGetIsolatedProfile(FGuid& RunId);
     EWarlockStoryCampaignSlot Read(int32 Slot, UWarlockStoryCampaignSave*& Record);
     bool Write(int32 Slot, UWarlockStoryCampaignSave& Record, bool bNewCampaign);
 }

@@ -4,6 +4,7 @@
 #include "WarlockStoryAncientEntity.generated.h"
 
 class UWarlockStorySpellDefinition;
+class UTexture2D;
 
 UENUM(BlueprintType)
 enum class EWarlockStoryMagicSchool : uint8
@@ -38,6 +39,9 @@ public:
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Entity", meta = (MultiLine = true))
     FText Description;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Entity|Presentation")
+    TObjectPtr<UTexture2D> PreviewPortrait;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Entity|Magic")
     EWarlockStoryMagicSchool PrimarySchool = EWarlockStoryMagicSchool::Fixture;

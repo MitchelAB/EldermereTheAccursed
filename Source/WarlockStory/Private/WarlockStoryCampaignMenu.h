@@ -8,6 +8,10 @@ class UVerticalBox;
 class UComboBoxString;
 class UEditableTextBox;
 class UTextBlock;
+class UImage;
+class UTextureRenderTarget2D;
+class ASceneCapture2D;
+class APointLight;
 
 UCLASS()
 class UWarlockStoryCampaignMenu : public UUserWidget
@@ -18,10 +22,27 @@ protected:
     virtual TSharedRef<SWidget> RebuildWidget() override;
 
 private:
+    UPROPERTY(Transient)
+    TObjectPtr<UVerticalBox> BondChoices;
+    UFUNCTION()
+    void ChooseFirst() { EntitiesSelect(1); }
+    UFUNCTION()
+    void ChooseSecond() { EntitiesSelect(2); }
+    UFUNCTION()
+    void ChooseThird() { EntitiesSelect(3); }
+    void EntitiesSelect(int32 Index);
     void Refresh();
     void RefreshSlots(int32 SelectedSlot);
     void RefreshEquipment();
+    void RefreshSpellChoices();
     int32 GetSlot() const;
+
+
+    UFUNCTION()
+    void UpdatePreviewName(const FText& Name);
+
+    UFUNCTION()
+    void EquipSpellClicked();
 
     UFUNCTION()
     void SelectionChanged(FString Item, ESelectInfo::Type Method);
@@ -37,6 +58,9 @@ private:
 
     UFUNCTION()
     void EnterClicked();
+
+    UFUNCTION()
+    void DungeonRehearsalClicked();
 
     UFUNCTION()
     void EquipClicked();
@@ -57,6 +81,15 @@ private:
     TObjectPtr<UTextBlock> EntityDetails;
 
     UPROPERTY(Transient)
+    TObjectPtr<UTextBlock> EntityName;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UImage> EntityPortrait;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UTextBlock> CharacterPreviewName;
+
+    UPROPERTY(Transient)
     TObjectPtr<UTextBlock> Status;
 
     UPROPERTY(Transient)
@@ -70,6 +103,9 @@ private:
 
     UPROPERTY(Transient)
     TObjectPtr<UButton> EnterButton;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UButton> DungeonRehearsalButton;
 
     UPROPERTY(Transient)
     TObjectPtr<UVerticalBox> EquipmentPanel;
@@ -86,6 +122,20 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<UButton> UnequipButton;
 
+    UPROPERTY(Transient)
+    TObjectPtr<UVerticalBox> SpellPanel;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UTextBlock> AssignedSpells;
+
+
+    UPROPERTY(Transient)
+    TObjectPtr<UComboBoxString> SpellChoice;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UButton> EquipSpellButton;
+
     TArray<FName> EntityIds;
     TArray<FGuid> ConduitIds;
+    TArray<int32> SpellIndices;
 };

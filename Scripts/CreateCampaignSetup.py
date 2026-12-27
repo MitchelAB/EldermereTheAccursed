@@ -6,30 +6,11 @@ import sys
 import unreal
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from CreateArenaSpellbook import spell
+from CreateIntroCampaignSpells import assign_staging_kits
 
 MAP = "/Game/WarlockStory/Maps/L_CampaignSetup"
 DEV = "/Game/WarlockStory/Dev"
 ARCANE_KIT = f"{DEV}/ArcaneKit"
-
-
-def assign_staging_kits():
-    spell("WitheredVitality", "Fixture Withered Vitality", "WitheredKing",
-          unreal.WarlockStoryMagicSchool.NECROMANCY, unreal.WarlockStorySpellTargeting.SINGLE_HIT,
-          "Draw vitality from a target hit by Necromancy.", 14, 1.2, damage=18, health_from_damage=0.30)
-    kit_paths = {
-        "UnboundVoid": ("Spellbook/DA_VoidProjectile", "DA_FixtureGravity"),
-        "WitheredKing": ("Spellbook/DA_SoulRend", "DA_FixtureNecromancySummon", "Spellbook/DA_WitheredVitality"),
-        "CrimsonSovereign": ("Spellbook/DA_BloodProjectile", "Spellbook/DA_BloodSiphon"),
-    }
-    for entity_id, paths in kit_paths.items():
-        entity = unreal.load_asset(f"/Game/WarlockStory/Entities/DA_{entity_id}")
-        kit = [unreal.load_asset(f"{DEV}/{path}") for path in paths]
-        if not entity or not all(kit):
-            raise RuntimeError(f"Could not resolve the starter kit for {entity_id}.")
-        entity.set_editor_property("staging_spells", kit)
-        if not unreal.EditorAssetLibrary.save_loaded_asset(entity):
-            raise RuntimeError(f"Could not save the starter kit for {entity_id}.")
 
 
 def main():
@@ -77,6 +58,10 @@ def main():
     scale = nav.get_actor_scale3d()
     nav.set_actor_scale3d(unreal.Vector(
         scale.x * 850.0 / extent.x, scale.y * 850.0 / extent.y, scale.z * 230.0 / extent.z))
+
+    for actor in actors.get_all_level_actors():
+        if actor.get_actor_label() in ("Staging key light", "Staging fill"):
+            actor.get_component_by_class(unreal.LightComponentBase).set_mobility(unreal.ComponentMobility.MOVABLE)
 
     if not levels.save_current_level():
         raise RuntimeError(f"Could not save {MAP}.")
