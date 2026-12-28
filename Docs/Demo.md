@@ -29,3 +29,7 @@ At the landing press E to hear the first whisper and learn Void Bolt. Aim at the
 ### M4 · Crypt seal and combat gallery
 
 Search the raised western altar with E after the first encounter. Aim at the violet seal in the arch. Its physical gate stays shut until a Void Bolt impact. The two gallery guardians use different health and size tuning on the same temporary beast rig. The west landing is optional. No dedicated burial art, final sound mix or additional rooms yet.
+
+### M5 · Corrupted Stag and saved Void Hunger
+
+Press E at the east marker to seal the arch and face the Corrupted Stag. Avoid the golden sweep, charge lane, stomp and delayed rupture. Attack during recovery. On victory E claims the guaranteed conduit. The beast is a scaled temporary Tarn rig with its attack animation. It lacks final antlers, unique strike clips and bespoke sound. Arena geometry reuses the eastern court.

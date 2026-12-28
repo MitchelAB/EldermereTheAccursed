@@ -176,3 +176,7 @@ JourneyCombat, opening, HUD, spell impacts and check driver now enforce starter 
 ## 28 December 2026 · M4 · Crypt seal and combat gallery
 
 Updated JourneyCombat, DemoJourney, JourneyCheck and SpellEffects. Rebuilt and staged the code-only package. ./Scripts/DemoTest.ps1 -Name M4 passed. The walk reached the elevated altar and persisted its loot, missed and retried the non-enemy seal, crossed the gate, defeated two foes and committed the gallery checkpoint at 85 XP. No direct save edits or practice grants. See [demo notes](Demo.md) for launch steps, scope and limitations.
+
+## 28 December 2026 · M5 · Corrupted Stag and saved Void Hunger
+
+Added JourneyStag and updated JourneyCombat, DemoJourney and JourneyCheck. ./Scripts/DemoTest.ps1 -Name M5 passed after the code-only Windows build. Four distinct attack warnings fired in one encounter. The victory snapshot stored 205 XP, passive and entitlement together. HP remained 25.8 and MP 100. A repeated claim attempt did not duplicate gold or grant a second spell. Save interruption and full branch coverage remain separate tests. See [demo notes](Demo.md) for launch steps, scope and limitations.

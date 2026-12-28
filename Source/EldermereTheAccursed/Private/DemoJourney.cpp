@@ -45,13 +45,21 @@ FString UDemoJourney::Task() const
         case EJ::First:return TEXT("Aim at the beast   /   Cast Void Bolt   /   Space to evade");
         case EJ::Seal:return TEXT("Strike the violet seal with Void Bolt");
         case EJ::Gallery:return TEXT("Through the arch   /   Defeat both guardians");
-        case EJ::Threshold:return TEXT("Gallery clear   /   The heart of the crypt awaits");
+        case EJ::Threshold:return TEXT("Approach the east vigil   /   Challenge the stag   [E]");
+        case EJ::Stag:return TEXT("Keep clear of gold marks. Strike during recovery.");
+        case EJ::Victory:return State.Claimed?TEXT("Void Hunger active   /   Conduit stored"):TEXT("Void Hunger active   /   E   Claim the conduit");
         default:return TEXT("");
     }
 }
 void UDemoJourney::Interact()
 {
     if(StoryLocked() || Dead || W->IsRolling() || FailedSave)return;
+    if(State.Stage==EJ::Victory && !State.Claimed)
+    {
+        State.Claimed=true;State.Gold+=15;State.Tonics++;
+        if(Save(EJ::Victory))Notify(TEXT("Conduit stored   /   Its Soul Strike rune sleeps until escape."));
+        return;
+    }
     if(!State.Cache && !Combat() && Learned() && !Escaped() &&
         FVector::Dist(W->GetActorLocation(),FVector(-1550,1450,252))<332)
     {
@@ -60,6 +68,11 @@ void UDemoJourney::Interact()
         return;
     }
     if(FVector::Dist2D(W->GetActorLocation(),Objective())>145){Notify(TEXT("Move closer to the marker"));return;}
+    if(State.Stage==EJ::Threshold && Save(EJ::Threshold))
+    {
+        State.Stage=EJ::Stag;
+        Encounter();return;
+    }
     if(State.Stage==EJ::Arrival && Save(EJ::First))
     {
         RefreshAccess();
@@ -112,7 +125,7 @@ void UDemoJourney::Step(float Dt)
     else
     {
         R->Volley(Dt);
-        for(auto& U:R->Units)R->Think(*U,Dt);
+        for(auto& U:R->Units)if(!Boss.IsValid() || Boss.Get()!=U.Get())R->Think(*U,Dt);
         for(auto& N:R->Hits)N.Time-=Dt;
         R->Hits.RemoveAll([](const auto& N){return N.Time<=0;});
         if(C->Life>0 && !Escaped())Crypt(Dt);
@@ -170,6 +183,37 @@ void UDemoJourney::Draw(AGroundsHUD& H,UCanvas& Screen)
         }
         if(!HiddenTips && State.Stage<=EJ::Flight)
             Label(TEXT("Click   Move     /     Wheel   Zoom     /     Space   Dodge     /     J   Hide hints"),0,222,.94f,Paper);
+    }
+    if(State.Stage==EJ::Stag && Boss.IsValid())
+    {
+        Box(-264,-284,528,27,Ink);Box(-258,-279,516*Boss->Life/Boss->MaxLife,17,FLinearColor(.44f,.045f,.02f));
+        Label(TEXT("Corrupted Stag"),0,-271,1.12f,Paper);
+        if(Windup>0 || Heat>0)
+        {
+            int Type=Heat>0?3:Pattern%4;
+            static const TCHAR* Attack[]={TEXT("Antler sweep"),TEXT("Charge"),TEXT("Stomp"),TEXT("Rupture")};
+            Box(-152,-239,304,32,Ink);Label(Attack[Type],0,-223,1.15f,Gold);
+            auto Ring=[&](FVector P,float Radius)
+            {
+                FVector Prev;
+                for(int I=0;I<=40;++I)
+                {
+                    FVector Pt=H.Project(FVector(P.X,P.Y,14)+FRotator(0,9*I,0).Vector()*Radius);
+                    if(I && Prev.Z>0 && Pt.Z>0)H.DrawLine(Prev.X,Prev.Y,Pt.X,Pt.Y,Gold,2*S);
+                    Prev=Pt;
+                }
+            };
+            Ring(Danger,Type==0?232:Type==1?121:Type==2?330:225);
+            if(Type==1)
+            {
+                for(double Side:{-121.,121.})
+                {
+                    FVector Offset=(Danger-ChargeStart).GetSafeNormal2D().RotateAngleAxis(90,FVector::UpVector)*Side-FVector(0,0,76);
+                    auto A=H.Project(ChargeStart+Offset),B=H.Project(Danger+Offset);
+                    H.DrawLine(A.X,A.Y,B.X,B.Y,Gold,3*S);
+                }
+            }
+        }
     }
     if(!HiddenTips && !Dead && State.Stage>=EJ::Arrival && State.Stage<=EJ::Threshold)
     {

@@ -6,7 +6,7 @@ Owner approved [Accelerated Playable Demo v0.1](GameDesign/playable_demo_v0.1/RE
 
 ## Implementation status
 
-See [build, launch and test evidence](Demo.md). **Latest demo build · M4 · Crypt seal and combat gallery**. Next in sequence is M5.
+See [build, launch and test evidence](Demo.md). **Latest demo build · M5 · Corrupted Stag and saved Void Hunger**. Next in sequence is M6.
 
 ## Retained full introduction roadmap (future expansion)
 

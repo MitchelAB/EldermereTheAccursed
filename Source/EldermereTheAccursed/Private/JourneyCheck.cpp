@@ -104,7 +104,23 @@ void UDemoJourney::Check(float Dt)
     if(State.Stage==EJ::Threshold)
     {
         if(State.XP!=85 || Sigil.IsValid() || Gate.IsValid() || !State.Cache){Fail(TEXT("gallery"));return;}
-        Finish(TEXT("seal, optional cache and gallery"));return;
+        if(W->Walking())return;
+        if(FVector::Dist2D(W->GetActorLocation(),Objective())>80)W->Route(Objective());
+        else PC->Controls(*W,EKeys::E);
+        return;
+    }
+    if(State.Stage==EJ::Stag)
+    {
+        if(!Gate.IsValid() || Won() || !Boss.IsValid()){Fail(TEXT("boss gate"));return;}
+        if(Pattern<4 && Boss->Life<135)return;
+    }
+    if(State.Stage==EJ::Victory)
+    {
+        if(!Won() || Gate.IsValid() || State.XP!=205 || State.Claimed || Pattern<4){Fail(TEXT("victory"));return;}
+        PC->Controls(*W,EKeys::E);
+        int Gold=State.Gold;PC->Controls(*W,EKeys::E);
+        if(!State.Claimed || Gold!=State.Gold || C->Allowed(Starter::Soul)){Fail(TEXT("reward"));return;}
+        Finish(TEXT("stag and entitlement"));return;
     }
     if(State.Stage==EJ::Gallery && W->GetActorLocation().X<245)
     {

@@ -92,6 +92,14 @@ void UDemoJourney::Encounter()
     if(State.Stage>=EJ::Arrival && State.Stage<=EJ::Seal && !Gate.IsValid())Door(*this);
     if(State.Stage==EJ::Seal && !Sigil.IsValid())Seal(*this);
     const float Scale=.75f+.25f*State.Difficulty;
+    if(State.Stage==EJ::Stag)
+    {
+        Door(*this);
+        auto* U=R->Unit({1510,0,0});
+        U->SetActorScale3D(FVector(1.42));
+        U->Life=U->MaxLife=BossHP*Scale;
+        Boss=U;Pattern=0;Rest=.65f;Windup=Heat=0;
+    }
     if(State.Stage==EJ::Gallery)
     {
         for(int I=0;I<2;++I)
@@ -111,6 +119,7 @@ void UDemoJourney::Encounter()
 }
 void UDemoJourney::Crypt(float Dt)
 {
+    if(State.Stage==EJ::Stag){Stag(Dt);return;}
     if(State.Stage==EJ::Gallery && !Combat())
     {
         State.XP+=60;
