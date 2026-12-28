@@ -196,3 +196,24 @@ Full ./Scripts/Build.ps1 -Valemere -Package succeeded on UE 5.9, Win64 Developme
 ## 28 December 2026 · v0.1.1 Windows stabilisation
 
 Started at 5f38c5f in an isolated worktree. Recorded separate profiling (22e205d) and gameplay/launcher (d17b7d2) commits. Built the two-map Win64 package. Verified the manual retry stream, independent characters, interruption recovery, reserved controls, pause and accessibility options. Engine CSV probes hit a shutdown failure. Removed that switch and measured clean non-CSV runs separately. The [release record](Stabilisation011.md) has commands, configuration, measurements, D09 and D12 limitations, changed files and outstanding review. Preserve the original player directory. Await owner feedback.
+
+## 28 December 2026 · Playable Demo v0.2
+
+Fetched and fast-forwarded main to c05c69c194d781807c8e66eaada80f544c181651. Reviewed the v0.2 package, art reference locally, prior requirements and v0.1.1 proof. Used dev/demo-02 in a separate worktree. No first-person branch merge. No change to engine, gameplay scope or source design packages.
+
+- db5b4ed adds four articulated character outfits, market and harvest objects, original Tarn and stag assets and clips. 73f4ecb builds the modular kit and nine-area plan. 4a1b462 connects the route, story, equipment, camera, travel, save namespace, visual combat presentation and tests. ebe53ba finishes the cutaway map and makes review coverage explicit.
+- Ran PrepareRig for the 26 local UE dependencies. Background Blender 5.3 and the project builders produced the [registered assets](AssetRegistry.md). UE 5.9 commandlets used `UnrealEditor-Cmd.exe <project> -ExecutePythonScript=<script> -EnablePlugins=PythonScriptPlugin,EditorScriptingUtilities -unattended -NoCompile -DDC=NoShared -NoSound -NoSplash`. People02Pose succeeded after dropping an unnecessary plugin argument. Stag material editing needed `-RenderOffscreen -AllowCommandletRendering` after the NullRHI attempt failed. Offscreen People02Import and Stag02Import succeeded. Road02Import and CryptMap ran with `-NullRHI`. The final generator reported 1,372 level actors including collisions and scenery.
+- Used [the release commands](Demo02.md#build-and-reproduce). The first package passed CryptFirst, CryptRecovery and BenchmarkArt. Kept its package locally. A second package passed Route02, Recovery02 and Views02 plus all seven practice cases below. The last package changes only non-colliding rock shelves and fog from that version. BuildCookRun returned 0 in 77.25 s. FinalRoute, FinalRecovery and FinalViews passed. 34 required frames captured. The gallery can be regenerated with `./Scripts/Review02.ps1 -Frames <capture-folder> -Native Saved/Logs/Native02Run.txt -TSR Saved/Logs/TSR02Run.txt -Output <new-folder>`.
+- Staged from the checkout root with `./Scripts/Stage02.ps1 -WindowsPackage .tools/Demo02/Saved/BriarhavenBuild/Windows`. 41 files verified. Legacy M8 and v0.1.1 executables still present. No owner save used. The release, captures and test logs remain local. [Section timings, scope, limitations and approval status](Demo02.md).
+
+```powershell
+$fixed = @('-benchmark','-fps=60','-benchmarkseconds=90')
+./Scripts/Smoke.ps1 -Valemere -Name D02Walk -Width 860 -Height 360 -Scale 50 -Extra (@('-WalkCheck') + $fixed)
+foreach ($case in 'Action','Cast','Bond') {
+    ./Scripts/Smoke.ps1 -Valemere -Headless -Name "D02$case" -Width 1720 -Height 720 -Extra (@("-${case}Check") + $fixed)
+}
+./Scripts/Smoke.ps1 -Valemere -Headless -Name D02Restart -Width 1720 -Height 720 -Extra (@('-CastCheck','-ReadKeys') + $fixed)
+$walk = @('-ValeCheck','-benchmark','-fps=35','-benchmarkseconds=100')
+./Scripts/Smoke.ps1 -Valemere -Headless -Name D02Trail -Width 1720 -Height 720 -Extra $walk
+./Scripts/Smoke.ps1 -Valemere -Headless -Name D02Details -Width 1720 -Height 720 -Extra ($walk + @('-ValeDetails'))
+```

@@ -1,10 +1,12 @@
-# Eldermere The Accursed · Playable Demo v0.1.1
+# Eldermere The Accursed · Playable Demo v0.2 · visual review
 
-[Demo progress and launch guide](Docs/Demo.md) · [Approved scope](Docs/GameDesign/playable_demo_v0.1/README.md) · [Test evidence](Docs/DevelopmentLog.md) · [Asset provenance](Docs/AssetRegistry.md)
+[Demo progress and launch guide](Docs/Demo02.md) · [Approved scope](Docs/GameDesign/playable_demo_v0.2/README.md) · [Test evidence](Docs/DevelopmentLog.md) · [Asset provenance](Docs/AssetRegistry.md)
 
-**Current Windows playtest** · Open [Play Demo 0.1.1.cmd](Scripts/Play%20Demo%200.1.1.cmd) after [staging the versioned package](Docs/Stabilisation011.md). The first run uses new slots. Type a name, press Enter and follow the marker. F12 resumes. [Performance, recovery tests and remaining issues](Docs/Stabilisation011.md).
+**Windows v0.2** · Open [Play Demo 0.2.cmd](Scripts/Play%20Demo%200.2.cmd) after staging. Type a name, press Enter, collect the last rye sack and meet your neighbour. This is the Farmer and Unbound Void opening with a dedicated nine-area crypt. [Story and objectives](Docs/Opening02.md). Owner visual acceptance pending.
 
-**Original M8 installation** after building both maps below. Run [Scripts/Play Demo.cmd](Scripts/Play%20Demo.cmd) in the built Windows checkout. Type a name, press Enter and follow the byre marker. F12 resumes a selected character. For the reduced-load preset run `& './Scripts/Play Demo.cmd' light` in PowerShell. See [the controls and acceptance report](Docs/Demo.md) before testing.
+**Preserved v0.1.1 installation** · Open [Play Demo 0.1.1.cmd](Scripts/Play%20Demo%200.1.1.cmd) after [staging the versioned package](Docs/Stabilisation011.md). The first run uses new slots. Type a name, press Enter and follow the marker. F12 resumes. [Performance, recovery tests and remaining issues](Docs/Stabilisation011.md).
+
+**Original M8 installation** uses the previous Saved/ValemereBuild installation. Run [Scripts/Play Demo.cmd](Scripts/Play%20Demo.cmd) in the built Windows checkout. Type a name, press Enter and follow the byre marker. F12 resumes a selected character. For the reduced-load preset run `& './Scripts/Play Demo.cmd' light` in PowerShell. See [the controls and acceptance report](Docs/Demo.md) before testing.
 
 The remaining launch instructions reproduce the two development environments. They use practice profiles. The single-player story follows separate rules.
 
@@ -18,6 +20,7 @@ Set-Location EldermereVale
 $engine = 'F:/EpicGames/UE_5.9'
 ./Scripts/PrepareRig.ps1 -Engine $engine
 ./Scripts/Build.ps1 -Engine $engine -Package -Valemere
+./Scripts/Stage02.ps1 -WindowsPackage ./Saved/BriarhavenBuild/Windows
 ```
 
 PrepareRig checks the installed mannequin and its dependencies under `Templates/TemplateResources/High/Characters/Content`. If it reports a missing asset, check the engine path and installed template content. Keep those Epic assets local. The project-authored C++, levels, material and Niagara assets, input and gameplay configuration are included. There are no separate gameplay Blueprint classes required. The committed maps and meshes are sufficient. Blender is optional for authoring. Keep the existing Unreal package paths, including WarlockStory content.
@@ -30,7 +33,7 @@ Use the PowerShell command below, or double-click **Explore Valemere 75.cmd** in
 # Valemere at native resolution
 & './Scripts/Explore Valemere.cmd'
 # Alternatively start the range from this same package
-$exe = "$PWD/Saved/ValemereBuild/Windows/EldermereTheAccursed/Binaries/Win64/EldermereTheAccursed.exe"
+$exe = "$PWD/Saved/BriarhavenBuild/Windows/EldermereTheAccursed/Binaries/Win64/EldermereTheAccursed.exe"
 & $exe /Game/Prototype/L_ArcaneTestingGrounds "-UserDir=$PWD/Saved/SoloRange" -WindowedFullscreen -ResX=3440 -ResY=1440 -NoSplash
 ```
 
