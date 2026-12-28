@@ -21,3 +21,7 @@ Run **Scripts/Play Demo.cmd** from the built checkout. This starts L_ValemereStu
 Use `./Scripts/DemoTest.ps1 -Name Opening` for the cumulative automated route. It uses a unique UserDir and the actual control, navigation, spell and level travel paths. Fixed-step tests disable rendering. All DemoJourney values in Config/DefaultGame.ini are provisional.
 
 The same exterior represents two different places. The opening uses a transient Level Sequence clock, in-engine pose cues, a camera tint and temporary subtitles. The history is a symbolic view over the valley, without a final Everlight set. Template mannequins and cloth colours stand in for villagers and clothing. The fall uses loose stones and a sinking character pose. The ground mesh stays intact. No final performances, dialogue or settlement identity.
+
+### M3 · Single-slot Void Bolt and crypt combat
+
+At the landing press E to hear the first whisper and learn Void Bolt. Aim at the creature and use right mouse. Press Tab to rebind. The crypt uses the stone range layout with practice controls and targets disabled. Void Bolt is free, limited by cast speed only. Successful enemy hits grant mana. Natural regeneration provisionally shares a rolling one-second budget with hit and kill grants. Costs, pace and recovery remain configurable. Enter retries after defeat.

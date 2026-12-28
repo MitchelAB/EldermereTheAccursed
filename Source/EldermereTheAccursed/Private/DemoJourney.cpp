@@ -19,10 +19,6 @@ bool UDemoJourney::CanUse(int Id) const
 {
     return Learned() && (Id==Starter::Bolt || (Escaped() && State.Equipped && State.Claimed && Id==Starter::Soul));
 }
-void UDemoJourney::RefreshAccess()
-{
-    C->Available.Reset();C->Slots.Init(-1,4);
-}
 FVector UDemoJourney::Objective() const
 {
     switch(State.Stage)
@@ -42,7 +38,9 @@ FString UDemoJourney::Task() const
         case EJ::Request:return TEXT("Take the grain to the traveller by the well   [E]");
         case EJ::Escort:return TEXT("Escort the traveller up the woodland path");
         case EJ::Flight:return TEXT("Run! Cross the clearing towards the ruined arch");
-        case EJ::Arrival:return TEXT("Burial crypt   /   End of the opening build");
+        case EJ::Arrival:return TEXT("A whisper in the burial crypt   /   Listen   [E]");
+        case EJ::First:return TEXT("Aim at the beast   /   Cast Void Bolt   /   Space to evade");
+        case EJ::Seal:return TEXT("Tutorial opponent defeated   /   Seal chamber");
         default:return TEXT("");
     }
 }
@@ -50,6 +48,13 @@ void UDemoJourney::Interact()
 {
     if(StoryLocked() || Dead || W->IsRolling() || FailedSave)return;
     if(FVector::Dist2D(W->GetActorLocation(),Objective())>145){Notify(TEXT("Move closer to the marker"));return;}
+    if(State.Stage==EJ::Arrival && Save(EJ::First))
+    {
+        RefreshAccess();
+        Encounter();
+        Notify(TEXT("The Void    /    Reach through the dark. Let it strike."));
+        return;
+    }
     if(State.Stage==EJ::Farm && Save(EJ::Request))Notify(TEXT("You lift a sack of grain from the byre."));
     else if(State.Stage==EJ::Request && Save(EJ::Escort))Notify(TEXT("Traveller    /    Walk with me to the old wood. The track is unsafe."));
 }
@@ -59,6 +64,7 @@ bool UDemoJourney::Input(AGroundsPC& PC,FKey Key)
     if(PC.Binding>=0 || PC.bBook)return false;
     if(Key==EKeys::F1 || Key==EKeys::F2 || Key==EKeys::F3 || Key==EKeys::F4 || Key==EKeys::F5 ||
         Key==EKeys::F6 || Key==EKeys::F7 || Key==EKeys::F8 || Key==EKeys::F9)return true;
+    if(Dead){if(Key==EKeys::Enter)Load(false,true);else if(Key==EKeys::Escape)Menu();return true;}
     if(Key==EKeys::Escape)return false;
     if(State.Stage==EJ::Create)
     {
@@ -86,7 +92,19 @@ void UDemoJourney::Step(float Dt)
 {
     if(Travelling || !W->HasAuthority())return;
     Age+=Dt;HintTime-=Dt;
+    if(C->Life<=0 && !Dead){Dead=true;W->StopRoute();C->Interrupt();Notify(TEXT("Defeated   /   Enter to retry or Esc for menu"));}
+    if(Dead || FailedSave)return;
+    Clock+=Dt; CastLock=FMath::Max(0.f,CastLock-Dt);
+    GrantMana((Combat()?FightRegen:PeaceRegen)*Dt);
     if(State.Stage<EJ::Arrival)Opening(Dt);
+    else
+    {
+        R->Volley(Dt);
+        for(auto& U:R->Units)R->Think(*U,Dt);
+        for(auto& N:R->Hits)N.Time-=Dt;
+        R->Hits.RemoveAll([](const auto& N){return N.Time<=0;});
+        if(C->Life>0 && !Escaped())Crypt(Dt);
+    }
     if(IsCheck() && !Travelling)Check(Dt);
 }
 void UDemoJourney::Draw(AGroundsHUD& H,UCanvas& Screen)
@@ -141,6 +159,7 @@ void UDemoJourney::Draw(AGroundsHUD& H,UCanvas& Screen)
         if(!HiddenTips && State.Stage<=EJ::Flight)
             Label(TEXT("Click   Move     /     Wheel   Zoom     /     Space   Dodge     /     J   Hide hints"),0,222,.94f,Paper);
     }
+    if(Dead){Box(-300,-75,600,150,Ink);Label(TEXT("You fell    /    Enter   Retry     Esc   Characters"),0,0,1.4f,Gold);}
     if(!Line.IsEmpty())
     {
         Box(-430,190,860,66,Ink);

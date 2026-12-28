@@ -15,7 +15,7 @@ using namespace Starter;
 
 void ATrialRange::Burst(int Id,FVector At,FVector Direction,bool Impact)
 {
-    if(!FApp::CanEverRender())return;
+    if(!FApp::CanEverRender() || (Story && Story->LessFlash))return;
     auto* System=Fx[Id*3+(Impact?1:0)].Get();
     if(!System)return;
     auto* N=UNiagaraFunctionLibrary::SpawnSystemAtLocation(this,System,At,Direction.Rotation(),FVector(Impact?1.35:1.),true,true);
@@ -38,8 +38,9 @@ void ATrialRange::Strike(int Id,APracticeUnit& U,float Amount)
     U.Life-=Loss;
     if(Numbers && Loss>1)Hits.Add({U.GetActorLocation()+FVector(0,0,128),Loss,.72f});
     if(Id==Lance && BondId==2)C->Life=FMath::Min(C->MaxLife,C->Life+Loss*Leech);
+    if(Story)Story->OnHit(Id,U);
     if(U.Life>0)return;
-    if(Id>=0 && BondId==0 && !U.Load && !U.bDummy)C->Mana=FMath::Min(C->MaxMana,C->Mana+Hunger);
+    if(!Story && Id>=0 && BondId==0 && !U.Load && !U.bDummy)C->Mana=FMath::Min(C->MaxMana,C->Mana+Hunger);
     U.Age=0;
     U.Tell=0;
     U.Tags.Remove(TEXT("Enemy"));
@@ -134,10 +135,10 @@ void ATrialRange::CastSpell(int Id,FMark Mark)
         L->SetupAttachment(Root);
         L->SetLightColor(A.Hue);
         L->SetCastShadows(false);
-        L->SetIntensity(11);
+        L->SetIntensity(Story && Story->LessFlash?0:11);
         L->SetAttenuationRadius(248);
         L->RegisterComponent();
-        if(FApp::CanEverRender() && Fx[3*Id+2])
+        if(FApp::CanEverRender() && (!Story || !Story->LessFlash) && Fx[3*Id+2])
         {
             auto* Flight=UNiagaraFunctionLibrary::SpawnSystemAttached(Fx[3*Id+2],Root,NAME_None,FVector::ZeroVector,FRotator::ZeroRotator,EAttachLocation::SnapToTarget,true);
             if(Flight)Flight->SetVariableVec2(TEXT("User.HoldDiameter"),FVector2D(116,116));

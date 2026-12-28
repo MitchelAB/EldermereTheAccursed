@@ -47,7 +47,52 @@ void UDemoJourney::Check(float Dt)
     if(State.Stage==EJ::Arrival)
     {
         if(R->bVale || C->Life!=FallHP || !C->Slots.IsValidIndex(0) || W->GetActorLocation().Z<40){Fail(TEXT("arrival"));return;}
-        Finish(TEXT("opening and fall"));return;
+        if(TestPhase==0)
+        {
+            PC->Controls(*W,EKeys::F3);R->Select(2);
+            if(!C->Available.IsEmpty() || !W->Dodge({-1050,-970,0})){Fail(TEXT("entry dodge"));return;}
+            TestPhase=1;return;
+        }
+        if(!W->IsRolling())PC->Controls(*W,EKeys::E);
+        return;
+    }
+    if(Learned() && !Escaped() && (C->Available.Num()!=1 || C->Slots[0]!=Starter::Bolt || C->Equip(1,Starter::Bolt) ||
+        C->Allowed(Starter::Soul) || C->Corruption!=0 || R->BondId!=0 || C->Start(4,{Objective(),nullptr})))
+    {Fail(TEXT("spell restriction"));return;}
+    if(State.Stage==EJ::First && TestPhase==1)
+    {
+        if(FParse::Param(FCommandLine::Get(),TEXT("DemoRecovery")))
+        {
+            C->Mana=0;
+            GrantMana(7);GrantMana(100);
+            if(!FMath::IsNearlyEqual(C->Mana,ManaLimit) || FightRegen>=PeaceRegen){Fail(TEXT("shared cap"));return;}
+            Gains.Reset();C->Mana=0;
+        }
+        if(C->Library[0].Cost!=0 || C->Library[0].Recharge!=0 ||
+           C->Validate(EAim::Direction,1400,{{240,-920,0},nullptr}) ||
+           !C->Start(0,{{-1120,-1300,0},nullptr})){Fail(TEXT("resource or LOS"));return;}
+        TestPhase=2;return;
+    }
+    if(State.Stage==EJ::First && TestPhase==2 && FParse::Param(FCommandLine::Get(),TEXT("DemoRecovery")))
+    {
+        if(CastLock>0)return;
+        if(C->Mana>1 || State.BoltMastery){Fail(TEXT("miss gain"));return;}
+        TestPhase=3;
+    }
+    if(State.Stage==EJ::Seal)
+    {
+        if(!State.BoltMastery || State.XP!=25 || C->Mana<HitMana){Fail(TEXT("kill accounting"));return;}
+        Finish(TEXT("starter combat"));return;
+    }
+    if(Combat())
+    {
+        for(auto& U:R->Units)if(U->Life>0)
+        {
+            if(!C->Start(0,{U->GetActorLocation(),U.Get()}) && CastLock<=0 && !W->Walking())
+                W->Route(Floor(U->GetActorLocation()));
+            break;
+        }
+        return;
     }
     if(W->Walking() || W->IsRolling())return;
     if(FVector::Dist2D(W->GetActorLocation(),Objective())>75)W->Route(Floor(Objective()));

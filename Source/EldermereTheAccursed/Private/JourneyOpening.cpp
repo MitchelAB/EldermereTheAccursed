@@ -37,6 +37,7 @@ void UDemoJourney::Enter(ATrialRange& Range)
     Place();
     if(State.Stage==EJ::Dawn)Scene(EJ::Dawn,10);
     Actors();
+    Encounter();
     UE_LOG(LogTemp,Display,TEXT("JOURNEY entered %s stage %d"),*W->GetWorld()->GetMapName(),int(State.Stage));
 }
 void UDemoJourney::Place()
