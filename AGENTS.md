@@ -1,7 +1,8 @@
 # Eldermere The Accursed
 
-- Work on the Windows Unreal Engine 5.9 C++ ARPG in `main`. The owner has requested a minimal starting project while the new design package is prepared.
-- Use [the roadmap](Docs/Roadmap.md) for current scope. Preserve the original gothic dark fantasy identity. Confirm camera, movement, combat, progression and other design changes against the incoming ARPG handover before implementing them.
+- This is the UE 5.9 single-player review snapshot on dev/arpg-combat-range. Preserve main and archive/first-person. No new implementation is authorised by this snapshot. See README.md for build and test steps.
+- Run at most two subagents concurrently across the entire team. Use GPT-6.3 Astra (`gpt-6.3-astra`) with `medium` reasoning effort for every subagent.
+- Use [the roadmap](Docs/Roadmap.md) for current scope. Preserve the original gothic dark fantasy identity. Follow Docs/RequirementsIndex.md and the approved conversion v1.0 in C:/WarlockStory_Handover/arpg_conversion. Use reversible, documented values for open tuning. Do not begin the campaign or Stage 7.
 - Treat `archive/first-person` at `baed84a8920b0d2df394eca23cc3c3681b7e2a3f` as the preserved reference for earlier work. Leave the branch intact. Never merge the entire prototype into main.
 - Review approved GDD and content packages on that branch before migrating related content. Check for superseding ARPG decisions with the owner. Preserve licensed asset provenance, editable source, dependencies and tests when porting an asset or system.
 - Prioritise single-player playability. Keep authority and presentation separate. Prefer modular C++ gameplay code with designer-facing Blueprint settings. Use original or properly licensed assets.

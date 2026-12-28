@@ -1,14 +1,13 @@
-# Eldermere The Accursed development roadmap
+**Review snapshot.** See the [review guide](../README.md) for current functionality. The following milestone history predates the approved resource and introductory designs on main.
 
-## Current milestone
+# Solo ARPG worktree
 
-Start the ARPG on a minimal Unreal Engine C++ project. Preserve the first-person prototype separately. The archived project remains the source of prior implementation, design packages, editable assets and historical test evidence.
+0. Verify backup, clean builds and a single recovered asset through save, cook and launch.
+1. Walk and see. Click navigation, adjustable fixed view, cursor dodge, visible hero and occluders.
+2. Cast while moving. Configurable four plus one inputs, HUD, validated targeting and animation.
+3. Prove three bonds. Introductory kits, enemies, servants, physics, passives, corruption and tests.
 
-## Next milestone
-
-1. Review the incoming ARPG design documents. Identify approved changes, retained requirements and open questions.
-2. Confirm the first playable camera, movement, targeting and combat loop before choosing a template or porting gameplay.
-3. Prototype the approved loop in a small test level. Evaluate resources, spell definitions, entity rules, save data, environmental art and effects for selective reuse.
-4. Bring across one system at a time with its dependencies and tests. Check camera readability and input behaviour in the new project. Document any changes to save compatibility before opening old profiles.
-
-No gameplay perspective, input scheme, release date or content migration is fixed by this baseline.
+Do not begin stage 4. The original branch, original profiles, campaign, further content design and multiplayer are outside this prototype. See DevelopmentLog.md and the generated report for evidence.
+Stages 0 and 1 passed. Stage 2 in development.
+Stage 2 passed synthetic runtime checks including restart. Stage 3 is next.
+Stage 3 passed WindowsBonds, WindowsTraverse, WindowsCast, WindowsRestart and the recorded WindowsReel. Further work is limited to local corrections and visual refinement within stages 0–3.
