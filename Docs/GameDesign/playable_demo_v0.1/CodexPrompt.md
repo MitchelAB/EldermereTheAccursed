@@ -1,0 +1,11 @@
+# Codex — implement Accelerated Playable Demo v0.1
+
+Synchronise main in MitchelAB/EldermereTheAccursed preserving local work. Read AGENTS.md and every file in Docs/GameDesign/playable_demo_v0.1/, introductory_dungeon/ and magic_resource_revision/, roadmap and requirements index. This is explicit owner authorisation to IMPLEMENT the limited demo, not another documentation-only task.
+
+First perform the approved full merge of dev/valemere-exploration into main using ArchitectureAndMerge.md. Preserve both histories, all approved design packages and current permissions; resolve conflicts carefully, never force push or merge archive/first-person wholesale. Verify build/package and regression tests. Reuse compatible systems/assets, refactor only necessary seams, preserve practice fixtures and archive. Keep UE 5.9 C++.
+
+Then implement M1–M8 in DevelopmentMilestones.md in coherent tested increments. Complete character creation and opening sequence through Farmer/Briarhaven/Unbound Void, crypt, one learned Void Bolt generator, seal, single-phase stag, passive/reward, checkpoints and minimal inventory, surface escape, Valemere and small provisional settlement with basic NPC interaction. Use existing controls, documented configurable provisional values and labelled placeholders/text subtitles. Enforce approved resource/access/progression/save contracts. Do not skip the opening, use debug grants as campaign progression or invent final settlement lore.
+
+Proceed without asking for routine in-scope implementation approvals; stop for unresolved major conflicts, canon changes, destructive operations, paid dependencies or scope expansion. Do not implement other combinations, full magic/campaign/progression, actual multiplayer, procedural dungeons or Phase 2 Stage 7. Do not migrate engine or rewrite wholesale. Keep full-game requirements intact.
+
+At each meaningful milestone provide actual playable build or documented blocker, launch steps, compile/test results, screenshots when available, measured performance when appropriate, changed files and known issues. Commit/push coherent changes to main; update development log/roadmap/index. Final demo requires actual packaged end-to-end gameplay and scope-limited acceptance evidence, not just source or planned tests. Start with M1 immediately.

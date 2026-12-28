@@ -1,5 +1,9 @@
 # Open design decisions
 
+## Accelerated demo update
+
+Engine review resolved: retain UE 5.9 C++. Owner authorises full Valemere merge and limited complete opening-to-settlement demo; see [demo scope and approvals](GameDesign/playable_demo_v0.1/README.md). Final first settlement identity, final balance, production voice/art and wider design remain open. Configurable provisional values and labelled placeholders allowed within demo. Previous architecture and implementation gates below are superseded only as specified in the demo package.
+
 Read the [dungeon decision register](GameDesign/introductory_dungeon/DecisionRegister.md) with its [open decisions](GameDesign/introductory_dungeon/OpenDecisions.md), the [remaining resource questions](GameDesign/magic_resource_revision/OpenDecisions.md) and the [requirements index](RequirementsIndex.md). Use the framework name with each question number.
 
 ## Architecture review required

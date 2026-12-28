@@ -1,5 +1,9 @@
 # Eldermere The Accursed · requirements index
 
+## Active demo authorisation
+
+[Accelerated Playable Demo v0.1](GameDesign/playable_demo_v0.1/README.md) resolves the engine review (retain UE 5.9 C++), authorises full Valemere branch merge into main and limited implementation of the complete Farmer/Briarhaven/Unbound Void route through first settlement. It supersedes historical engine/implementation gates below only within this scope. Full catalogue, all 21 future combinations and wider holds remain. See its decision and supersession registers, milestones and acceptance criteria.
+
 ## Authority and intake
 
 Review incoming frameworks on `main` under [GameDesign](GameDesign/). Record the source revision and scope, compare it with existing requirements and preserve compatible decisions. Distinguish approved rules, recommendations and unresolved work. Update this index, [open decisions](OpenDecisions.md), [roadmap](Roadmap.md) and [development log](DevelopmentLog.md) without changing the submitted specification. Design acceptance and permission to implement are separate.
@@ -59,7 +63,7 @@ Play the separate Black Dawn history immediately after creation. Retain the cata
 
 Allow full solo pause, combat quit to safe recovery and death-screen retry or main menu. Resume unfinished cinematics safely without repeating completed mandatory events. Use stable IDs, versioned and validated records, recoverable backups and supported migrations only. Preserve invalid, incompatible and future files. Explain failures without silently granting powers. Keep development profiles separate.
 
-**[H · Q174–213](GameDesign/introductory_dungeon/TechnicalRequirements.md)** — Engine and project architecture are open for separate review. Preserve UE 5.9 and both worktrees. If retained, prefer modular C++, Blueprints and data assets. Regardless of engine, keep validated progression independent of presentation, gated fixtures and stable definitions. The [roadmap](Roadmap.md) maps future evidence to [AT01–AT16](GameDesign/introductory_dungeon/AcceptanceTests.md).
+**[H · Q174–213](GameDesign/introductory_dungeon/TechnicalRequirements.md)** — Engine review resolved by Demo Q1: retain UE 5.9 C++; prefer modular C++, Blueprints and data assets. Demo Q2 authorises full Valemere merge into main; preserve archive. Regardless of engine, keep validated progression independent of presentation, gated fixtures and stable definitions. The [roadmap](Roadmap.md) maps future evidence to [AT01–AT16](GameDesign/introductory_dungeon/AcceptanceTests.md).
 
 ## Approved resource rules
 
