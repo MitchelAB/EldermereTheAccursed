@@ -29,6 +29,58 @@ void UDemoJourney::Finish(const FString& What)
     UE_LOG(LogTemp,Display,TEXT("JOURNEY PASS %s"),*What);
     FPlatformMisc::RequestExit(false);
 }
+#include "RenderTimer.h"
+#include "DynamicRHI.h"
+#include "RHIStats.h"
+
+// Only used by the isolated test driver. No per-frame disk writes.
+static void ProfileRoute(const UDemoJourney& J,double Now)
+{
+    using E=EJourney;
+    struct FSection
+    {
+        TArray<double> Times;
+        double Game=0,Render=0,GPU=0,Draws=0,Prims=0,Fades=0,Units=0,Flights=0;
+    };
+    static const TCHAR* Names[]={TEXT("Creation"),TEXT("Village"),TEXT("Woodland"),TEXT("Crypt"),TEXT("Combat"),TEXT("Stag"),TEXT("Countryside"),TEXT("Settlement")};
+    static FSection Stats[8];
+    static double Last=0;
+    static int Previous=-1;
+    static bool Reported=false;
+    int Id=-1;
+    switch(J.State.Stage)
+    {
+        case E::Create:Id=0;break;
+        case E::Farm:case E::Request:Id=1;break;
+        case E::Escort:case E::Ambush:case E::Flight:Id=2;break;
+        case E::Arrival:case E::Seal:case E::Threshold:case E::Victory:Id=3;break;
+        case E::First:case E::Gallery:Id=4;break;
+        case E::Stag:Id=5;break;
+        case E::Surface:Id=6;break;
+        case E::Settlement:Id=7;break;
+        default:break;
+    }
+    if(Id>=0 && Id==Previous && J.Age>1.5f)
+    {
+        auto& S=Stats[Id];
+        S.Times.Add((Now-Last)*1000);
+        S.Game+=FPlatformTime::ToMilliseconds(GGameThreadTime);
+        S.Render+=FPlatformTime::ToMilliseconds(GRenderThreadTime);
+        S.GPU+=FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles());
+        S.Draws+=GNumDrawCallsRHI[0];S.Prims+=GNumPrimitivesDrawnRHI[0];
+        S.Fades+=J.W->Faded;S.Units+=J.R->Units.Num();S.Flights+=J.R->Shots.Num();
+    }
+    Last=Now;Previous=Id;
+    if(Id!=7 || Reported || J.TestPhase!=9 || J.TestClock>0)return;
+    Reported=true;
+    for(int I=0;I<8;++I)
+    {
+        auto& S=Stats[I];const int N=S.Times.Num();if(!N)continue;
+        double Sum=0;for(double T:S.Times)Sum+=T;
+        S.Times.Sort();
+        UE_LOG(LogTemp,Display,TEXT("SECTION %s n=%d fps=%.2f ms=%.2f p95=%.2f game=%.2f render=%.2f gpu=%.2f draws=%.0f prims=%.0f faded=%.1f actors=%.1f shots=%.2f"),Names[I],N,N*1000./Sum,Sum/N,S.Times[int(.95*N)],S.Game/N,S.Render/N,S.GPU/N,S.Draws/N,S.Prims/N,S.Fades/N,S.Units/N,S.Flights/N);
+    }
+}
 static void CaptureJourney(UDemoJourney& Journey,float Dt)
 {
     static TSet<int> Saved;
@@ -55,6 +107,7 @@ static void CaptureJourney(UDemoJourney& Journey,float Dt)
         return;
     }
     const double Now=FPlatformTime::Seconds();
+    ProfileRoute(Journey,Now);
     if(Journey.Age>1.5f && Previous>0 && !Journey.StoryLocked() && Step!=EJourney::Settlement)
         Frames.Add((Now-Previous)*1000.);
     Previous=Now;
@@ -76,8 +129,8 @@ void UDemoJourney::Check(float Dt)
     if(!PC)return;
     if(FailedSave){Fail(TEXT("write"));return;}
     CaptureJourney(*this,Dt);
-    if(Age<1.5f)return;
-    if(State.Stage==EJ::Settlement && TestPhase<9){TestPhase=9;TestClock=1;return;}
+    if(Age<1.5f || (State.Stage==EJ::Create && FApp::CanEverRender() && Age<5.f))return;
+    if(State.Stage==EJ::Settlement && TestPhase<9){TestPhase=9;TestClock=FApp::CanEverRender()?4.f:1.f;return;}
     const bool Recovery=FParse::Param(FCommandLine::Get(),TEXT("DemoRecovery"));
     if(Recovery && State.Stage==EJ::Dawn && TestPhase==0 && Age>3)
     {

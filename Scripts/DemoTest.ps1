@@ -1,4 +1,4 @@
-param([string]$Name='Journey',[switch]$Capture,[switch]$Measure,[switch]$Light,[int]$Scale=75,[switch]$Recovery)
+param([string]$Name='Journey',[switch]$Capture,[switch]$Measure,[switch]$Light,[int]$Scale=75,[switch]$Recovery,[switch]$GpuTrace)
 $ErrorActionPreference='Stop'
 Set-Location (Split-Path $PSScriptRoot)
 $root=$PWD.Path
@@ -16,10 +16,28 @@ if($Capture -or $Measure){
 }else{
  $flags+=@('-NullRHI','-benchmark','-fps=40','-benchmarkseconds=240','-ResX=1720','-ResY=720')
 }
+if($Measure -and $GpuTrace){$flags+=@('-csvGpuStats','-csvCaptureFrames=420')}
 if($Recovery){$flags+='-DemoRecovery'}
 $p=Start-Process -WindowStyle Hidden -FilePath $exe -ArgumentList $flags -PassThru
-if(!$p.WaitForExit(360000)){throw "Timeout $($p.Id) inspect $log"}
-Select-String -Path $log -Pattern 'JOURNEY ' | ForEach-Object Line
+if($Measure){
+    # No application names, process IDs or external telemetry are recorded.
+    $until=[datetime]::UtcNow.AddSeconds(360)
+    while([datetime]::UtcNow -lt $until -and !$p.WaitForExit(8500)){
+        try{
+            $other=0
+            $game=0
+            $engines=Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine -ErrorAction Stop
+            foreach($e in $engines){
+                if($e.Name -match 'pid_(\d+).*engtype_3D' -and $e.UtilizationPercentage){
+                    if([int]$Matches[1] -eq $p.Id){$game+=$e.UtilizationPercentage}else{$other+=$e.UtilizationPercentage}
+                }
+            }
+            "3D engine sample game=$game other=$other"
+        }catch{Write-Warning 'GPU counters unavailable'}
+    }
+}
+if(!$p.WaitForExit($(if($Measure){1000}else{360000}))){throw "Timeout $($p.Id) inspect $log"}
+Select-String -Path $log -Pattern 'JOURNEY |SECTION ' | ForEach-Object Line
 if($p.ExitCode -ne 0 -or !(Select-String 'JOURNEY PASS' $log -Quiet) -or (Select-String 'JOURNEY FAIL|Fatal error:|Ensure condition failed|LogLinker: Warning:.*Failed to load|Error: .*Failed to find' $log -Quiet)){throw "Review $log"}
 # Inspect the records the game actually committed. Only inspect this new test root.
 $records=Join-Path $dir 'Saved/EldermereDemo/1'
