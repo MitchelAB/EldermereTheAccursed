@@ -1,4 +1,4 @@
-param([string]$Name='Journey',[switch]$Capture,[switch]$Measure,[switch]$Light,[int]$Scale=75,[switch]$Recovery,[switch]$FullHistory,[string]$WindowsPackage)
+param([string]$Name='Journey',[switch]$Capture,[switch]$Measure,[switch]$Light,[int]$Scale=75,[switch]$Recovery,[switch]$FullHistory,[string]$WindowsPackage,[switch]$FixedCapture)
 $ErrorActionPreference='Stop'
 Set-Location (Split-Path $PSScriptRoot)
 $root=$PWD.Path
@@ -10,6 +10,12 @@ $dir="$root/Saved/Review/Route-$([guid]::NewGuid().ToString('N'))"
 [IO.Directory]::CreateDirectory($dir)|Out-Null
 $log="$root/Saved/Logs/$Name.log"
 $flags=@('/Game/Valemere/L_ValemereStudy','-EldermereDemo','-DemoCheck','-NoSplash','-NoSound','-Unattended','-RenderOffscreen','-windowed','-ForceRes',"-abslog=`"$log`"","-UserDir=`"$dir`"")
+if($Capture -and $Measure){throw 'Capture and timing require separate runs'}
+if($FixedCapture){
+    if(!$Capture){throw 'FixedCapture requires Capture'}
+    # A repeatable 25 ms simulation step for the gallery only. Never publish this run as measured performance.
+    $flags+=@('-benchmark','-fps=40','-benchmarkseconds=400')
+}
 if($Capture){$flags+='-CryptReview'}
 if($Capture -or $Measure){
  $quality=if($Light){'sg.PostProcessQuality 1,sg.ShadowQuality 1,sg.GlobalIlluminationQuality 1,sg.ReflectionQuality 1,sg.EffectsQuality 2,sg.AntiAliasingQuality 1,sg.TextureQuality 2,'}else{''}
@@ -43,6 +49,11 @@ if($Measure){
 if(!$p.WaitForExit($(if($Measure){1000}else{360000}))){throw "Timeout $($p.Id) inspect $log"}
 Select-String -Path $log -Pattern 'JOURNEY |SECTION ' | ForEach-Object Line
 if($p.ExitCode -ne 0 -or !(Select-String 'JOURNEY PASS' $log -Quiet) -or (Select-String 'JOURNEY FAIL|Fatal error:|Ensure condition failed|LogLinker: Warning:.*Failed to load|Error: .*Failed to find' $log -Quiet)){throw "Review $log (process exit $($p.ExitCode))"}
+if($Capture){
+    $expected=@(0..16)+@(20..36)
+    $missing=@($expected|Where-Object {!(Test-Path -LiteralPath (Join-Path $dir ('Journey{0:D2}.png' -f $_)))})
+    if($missing){throw "Missing review frames $missing in $dir"}
+}
 # Inspect the records the game actually committed. Only inspect this new test root.
 $records=Join-Path $dir 'Saved/EldermereDemo02/1'
 function Read-DemoRecords([string]$Stream){

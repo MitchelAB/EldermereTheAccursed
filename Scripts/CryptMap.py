@@ -62,6 +62,10 @@ def deck(x,y,a,b,z=0):
                 ox,oy=(v,u1) if flip else (u1,v)
                 c=put('RoadStone'+str(edge.randrange(3)),x+ox,y+oy,z-2.46,edge.uniform(0,360),(edge.uniform(3.7,5.1),4.73,6.0),False,edge.uniform(-8,8))
                 c.static_mesh_component.set_editor_property('cast_shadow',False)
+                # The broken top course falls away into a darker shelf, then disappears in fog.
+                if i%2==0:
+                    shelf=put('RoadStone'+str(edge.randrange(3)),x+ox*1.19,y+oy*1.19,z-edge.uniform(6.4,8.3),edge.uniform(0,360),(8.5,7.8,11.),False,edge.uniform(-12,12))
+                    shelf.static_mesh_component.set_editor_property('cast_shadow',False)
     nx,ny=max(1,round(a/4)),max(1,round(b/4))
     for i in range(nx):
         for j in range(ny):
@@ -226,10 +230,10 @@ for pitch,yaw,col,power,sh in [(-53,-125,(159,185,213),1.32,True),(-55,24,(177,1
     c.set_editor_property('light_color',u.Color(r=col[0],g=col[1],b=col[2],a=255))
     c.set_editor_property('forward_shading_priority',1 if sh else 0)
     c.set_editor_property('cast_shadows',sh)
-fog=actor(u.ExponentialHeightFog,0,0,-.5).get_component_by_class(u.ExponentialHeightFogComponent)
+fog=actor(u.ExponentialHeightFog,0,0,-2.6).get_component_by_class(u.ExponentialHeightFogComponent)
 fog.set_editor_property('fog_density',.16)
-fog.set_editor_property('fog_height_falloff',.33)
-fog.set_editor_property('fog_inscattering_luminance',u.LinearColor(.030,.046,.067,1))
+fog.set_editor_property('fog_height_falloff',1.45)
+fog.set_editor_property('fog_inscattering_luminance',u.LinearColor(.00065,.0011,.00225,1))
 fog.set_editor_property('start_distance',615.)
 for a in actors.get_all_level_actors():
     if isinstance(a,u.RecastNavMesh):assert actors.destroy_actor(a)
