@@ -1,5 +1,9 @@
 # Eldermere The Accursed · requirements index
 
+## Latest owner feedback
+
+[Active v0.2 corrections](GameDesign/playable_demo_v0.2/PlaytestCorrections.md) supersede missing narration and basic presentation/animation/input behaviour within existing route. [Minimap and quest navigation](GameDesign/playable_demo_v0.2/QuestNavigation.md) are now owner-requested; supersede earlier no-permanent-minimap guidance and improve the existing intro's quest markers/tracker. [v0.3 plan](GameDesign/playable_demo_v0.3/README.md) is provisional, not implementation authorisation.
+
 ## Active v0.2 amendment
 
 [Visual, Narrative & Dungeon Overhaul](GameDesign/playable_demo_v0.2/README.md) records five owner approvals following playtest: dedicated compact 6–10 area crypt, near-production visual target, original/free licensed/allowed Unreal assets, developed introductory narrative and contextual objectives, pause new gameplay features. Preserve v0.1.1 and all compatible v0.1 rules; supersede placeholder visual delivery and previous await-feedback hold for this scope only.
