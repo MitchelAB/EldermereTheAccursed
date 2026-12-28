@@ -1,5 +1,9 @@
 # Open design decisions
 
+## v0.2 review gates
+
+Owner approved 6–10 area crypt, near-production visual target and introductory narrative development. Proposed eight-area arrangement is flexible; exact layout and assets remain implementation choices within scope. Owner reviews actual visual benchmark and story presentation; protected lore, permanent settlement identity, final voice performances and balance remain open. No new gameplay features authorised. See [v0.2 package](GameDesign/playable_demo_v0.2/README.md).
+
 ## Accelerated demo update
 
 Engine review resolved: retain UE 5.9 C++. Owner authorises full Valemere merge and limited complete opening-to-settlement demo; see [demo scope and approvals](GameDesign/playable_demo_v0.1/README.md). Final first settlement identity, final balance, production voice/art and wider design remain open. Configurable provisional values and labelled placeholders allowed within demo. Previous architecture and implementation gates below are superseded only as specified in the demo package.

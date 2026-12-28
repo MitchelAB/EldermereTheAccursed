@@ -1,6 +1,10 @@
 # Eldermere The Accursed development roadmap
 
-## Current milestone — v0.1.1 owner playtest
+## Active milestone — v0.2 Visual, Narrative & Dungeon Overhaul
+
+Owner completed introductory playtest and approved [v0.2](GameDesign/playable_demo_v0.2/README.md): dedicated 6–10 area crypt, near-production environment/character/effect quality, fully developed introductory context/dialogue, original and verified free licensed/allowed Unreal assets. Preserve v0.1.1 stabilisation and functional combat; pause new gameplay features. Follow [milestones and acceptance](GameDesign/playable_demo_v0.2/MilestonesAndAcceptance.md). No implementation claimed by this documentation update. The earlier await-feedback hold is lifted only for this overhaul. All wider holds remain.
+
+## Historical milestone — v0.1.1 owner playtest
 
 [Stabilisation evidence and launch](Stabilisation011.md) covers the same eight M8 sections. Keep the first-person archive, M8 installation and normal profiles separate. No additional content is authorised. Await human playtest feedback on navigation, visual clarity, combat and recovery.
 

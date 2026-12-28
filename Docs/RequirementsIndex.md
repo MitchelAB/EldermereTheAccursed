@@ -1,5 +1,9 @@
 # Eldermere The Accursed · requirements index
 
+## Active v0.2 amendment
+
+[Visual, Narrative & Dungeon Overhaul](GameDesign/playable_demo_v0.2/README.md) records five owner approvals following playtest: dedicated compact 6–10 area crypt, near-production visual target, original/free licensed/allowed Unreal assets, developed introductory narrative and contextual objectives, pause new gameplay features. Preserve v0.1.1 and all compatible v0.1 rules; supersede placeholder visual delivery and previous await-feedback hold for this scope only.
+
 ## Active demo authorisation
 
 Incoming revision `0c5b7735482da7f12dd88380ade4019d30244cfa` governs M1–M8 and D01–D12. See [implementation evidence](Demo.md). The historical root `magic_resource_revision/` and [practice integration](MagicSystem.md) are retained for provenance only. Use the numbered packages below for the campaign.
