@@ -1,7 +1,8 @@
 @echo off
 setlocal
 cd /d "%~dp0.."
-set "EXE=%CD%\Saved\ValemereBuild\Windows\EldermereTheAccursed\Binaries\Win64\EldermereTheAccursed.exe"
+set "EXE=%CD%\Saved\BriarhavenBuild\Windows\EldermereTheAccursed\Binaries\Win64\EldermereTheAccursed.exe"
+if not exist "%EXE%" set "EXE=%CD%\Saved\ValemereBuild\Windows\EldermereTheAccursed\Binaries\Win64\EldermereTheAccursed.exe"
 if not exist "%EXE%" (
   echo Run Scripts\Build.ps1 -Package -Valemere first.
   pause

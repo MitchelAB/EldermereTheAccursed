@@ -98,6 +98,24 @@ static void CaptureJourney(UDemoJourney& Journey,float Dt)
             (Step==EJourney::Fall && Journey.SceneTime<.78f) || (Step==EJourney::Dawn && Journey.SceneTime<3.3f) ||
             (Step==EJourney::Stag && Journey.Windup<=0))return;
         int Id=int(Step);
+        const auto Here=Journey.W->GetActorLocation();
+        if(Step==EJourney::Arrival && Here.Y>-350)Id=22;
+        if(Step==EJourney::Dawn && Journey.SceneTime>8.42f)Id=36;
+        if(Step==EJourney::First && Here.X>-5330 && Journey.R->Shots.Num() &&
+            FVector::Dist2D(Here,Journey.R->Shots[0].P)>135)Id=23;
+        if(Step==EJourney::Seal)
+        {
+            if(Here.Y>1920)Id=24;
+            else if(Here.Y<-1720)Id=25;
+            else if(Here.X>-2700 && Here.X<-1920 && FMath::Abs(Here.Y)<250)Id=26;
+            else if(Journey.ReviewTime>.45f && Journey.ReviewTime<.85f)Id=27;
+            else if(Journey.ReviewTime>1.37f && Journey.ReviewTime<1.75f)Id=28;
+            else if(Journey.ReviewTime>2.23f && Journey.ReviewTime<2.63f)Id=29;
+        }
+        if(Step==EJourney::Gallery && Here.X>-850)Id=30;
+        if(Step==EJourney::Victory && Here.X>3980)Id=31;
+        if(Step==EJourney::Victory && Here.X>4750)Id=32;
+        if(Step==EJourney::Stag && Journey.Pattern>0 && Journey.Pattern<4)Id=32+Journey.Pattern;
         if(Step==EJourney::Surface && Journey.Checks==3)Id=20;
         if(Step==EJourney::Surface && Journey.Checks==6)Id=21;
         if(!Saved.Contains(Id) && !FScreenshotRequest::IsScreenshotRequested())
@@ -129,6 +147,13 @@ void UDemoJourney::Check(float Dt)
     auto* PC=Cast<AGroundsPC>(W->GetController());
     if(!PC)return;
     if(FailedSave){Fail(TEXT("write"));return;}
+    if(State.Stage==EJ::Seal && FParse::Param(FCommandLine::Get(),TEXT("CryptReview")) && ReviewTime<2.75f &&
+        FVector::Dist2D(W->GetActorLocation(),FVector(-4500,0,0))<62)
+    {
+        ReviewTime+=Dt;
+        W->Arm=W->DesiredArm=ReviewTime<.9f?W->NearZoom:ReviewTime<1.8f?W->FarZoom:1540.f;
+        CaptureJourney(*this,Dt);return;
+    }
     CaptureJourney(*this,Dt);
     if(Age<1.5f || (State.Stage==EJ::Create && FApp::CanEverRender() && Age<5.f))return;
     if(State.Stage==EJ::Settlement && TestPhase<9){TestPhase=9;TestClock=FApp::CanEverRender()?4.f:1.f;return;}
@@ -204,7 +229,7 @@ void UDemoJourney::Check(float Dt)
         if(!Recovery || Checks!=1){Fail(TEXT("unexpected death"));return;}
         UE_LOG(LogTemp,Display,TEXT("JOURNEY defeat retry"));Checks=2;PC->Controls(*W,EKeys::Enter);return;
     }
-    if(Age>155 || FailedSave || W->GetActorLocation().Z< -1450){Fail(TEXT("timeout, fall or save"));return;}
+    if(Age>210 || FailedSave || W->GetActorLocation().Z< -1450){Fail(TEXT("timeout, fall or save"));return;}
     if(TestClock>0){TestClock-=Dt;return;}
     TestClock=.12f;
     if(!Learned() && (!C->Available.IsEmpty() || C->Start(0,{Objective(),nullptr}) || C->Equip(0,Starter::Bolt) || C->Mana!=100 || C->Corruption!=0))
@@ -240,10 +265,15 @@ void UDemoJourney::Check(float Dt)
         if(TestPhase==0)
         {
             PC->Controls(*W,EKeys::F3);R->Select(2);
-            if(!C->Available.IsEmpty() || !W->Dodge({-1050,-970,0})){Fail(TEXT("entry dodge"));return;}
+            if(!C->Available.IsEmpty() || !W->Dodge({-6450,-1110,0})){Fail(TEXT("entry dodge"));return;}
             TestPhase=1;return;
         }
-        if(!W->IsRolling())PC->Controls(*W,EKeys::E);
+        if(W->IsRolling() || W->Walking())return;
+        if(FVector::Dist2D(W->GetActorLocation(),Objective())>75)
+        {
+            if(!W->Route(Objective()))Fail(TEXT("antechamber path"));
+        }
+        else PC->Controls(*W,EKeys::E);
         return;
     }
     if(Learned() && !Escaped() && (C->Available.Num()!=1 || C->Slots[0]!=Starter::Bolt || C->Equip(1,Starter::Bolt) ||
@@ -288,8 +318,8 @@ void UDemoJourney::Check(float Dt)
             Gains.Reset();C->Mana=0;
         }
         if(C->Library[0].Cost!=0 || C->Library[0].Recharge!=0 ||
-           C->Validate(EAim::Direction,1400,{{240,-920,0},nullptr}) ||
-           !C->Start(0,{{-1120,-1300,0},nullptr})){Fail(TEXT("resource or LOS"));return;}
+           C->Validate(EAim::Direction,1400,{{-5910,1120,0},nullptr}) ||
+           !C->Start(0,{{-6330,100,0},nullptr})){Fail(TEXT("resource or LOS"));return;}
         TestPhase=2;return;
     }
     if(State.Stage==EJ::First && TestPhase==2 && FParse::Param(FCommandLine::Get(),TEXT("DemoRecovery")))
@@ -298,23 +328,33 @@ void UDemoJourney::Check(float Dt)
         if(C->Mana>1 || State.BoltMastery){Fail(TEXT("miss gain"));return;}
         TestPhase=3;
     }
+    if(State.Stage==EJ::First && W->GetActorLocation().X<-5240)
+    {
+        if(!W->Walking() && !W->Route({-5170,0,0}))Fail(TEXT("catacomb path"));
+        return;
+    }
     if(State.Stage==EJ::Seal)
     {
         if(!State.BoltMastery || State.XP!=25 || C->Mana<HitMana){Fail(TEXT("kill accounting"));return;}
         if(Combat() || !Sigil.IsValid()){Fail(TEXT("seal state"));return;}
-        if(!State.Cache)
-        {
-            FVector Altar(-1540,1164,162);
-            if(W->Walking())return;
-            if(FVector::Dist2D(W->GetActorLocation(),Altar)>60)W->Route(Altar);
-            else PC->Controls(*W,EKeys::E);
-            return;
-        }
         if(W->Walking())return;
-        if(FVector::Dist2D(W->GetActorLocation(),FVector(-470,0,0))>65){W->Route({-470,0,0});return;}
+        static const FVector Route[]={{-4500,0,0},{-4500,2160,0},{-4500,0,0},{-2400,0,0},{-2400,-1940,0},{-2400,0,0}};
+        if(Tour<UE_ARRAY_COUNT(Route))
+        {
+            auto Target=Route[Tour];
+            if(FVector::Dist2D(W->GetActorLocation(),Target)>60)
+            {
+                if(!W->Route(Target))Fail(FString::Printf(TEXT("side route %d"),Tour));
+                return;
+            }
+            if(Tour==1 || Tour==4)PC->Controls(*W,EKeys::E);
+            UE_LOG(LogTemp,Display,TEXT("JOURNEY crypt stop %d"),Tour);
+            ++Tour;return;
+        }
+        if(!State.Cache || !State.Vault || State.Phials!=1){Fail(TEXT("side chambers"));return;}
         if(TestPhase<5)
         {
-            if(C->Start(0,{{-300,610,0},nullptr}))TestPhase=5;
+            if(C->Start(0,{{-2220,510,0},nullptr}))TestPhase=5;
             return;
         }
         if(State.Gold!=6 || !Gate.IsValid()){Fail(TEXT("seal retry"));return;}
@@ -367,7 +407,7 @@ void UDemoJourney::Check(float Dt)
             PC->Controls(*W,EKeys::Q);
             if(!State.Claimed || Gold!=State.Gold || !State.Equipped || C->Allowed(Starter::Soul)){Fail(TEXT("reward"));return;}
         }
-        if(!W->Walking())W->Route(Objective());
+        if(!W->Walking() && !W->Route(Objective()))Fail(TEXT("ascent path"));
         return;
     }
     if(State.Stage==EJ::Settlement)
@@ -407,9 +447,9 @@ void UDemoJourney::Check(float Dt)
         if(!C->Allowed(Starter::Soul) || !FriendNPC.IsValid()){Fail(TEXT("settlement load"));return;}
         TestPhase=8;Checks=0;return;
     }
-    if(State.Stage==EJ::Gallery && W->GetActorLocation().X<245)
+    if(State.Stage==EJ::Gallery && W->GetActorLocation().X<-748)
     {
-        if(!W->Walking())W->Route({325,0,0});return;
+        if(!W->Walking())W->Route({-645,0,0});return;
     }
     if(Combat())
     {

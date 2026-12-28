@@ -9,7 +9,7 @@ namespace JourneyFiles
 {
     FString Root(int Slot,bool Manual)
     {
-        return FPaths::ProjectSavedDir()/TEXT("EldermereDemo")/FString::FromInt(Slot)/(Manual?TEXT("Manual"):TEXT("Auto"));
+        return FPaths::ProjectSavedDir()/TEXT("EldermereDemo02")/FString::FromInt(Slot)/(Manual?TEXT("Manual"):TEXT("Auto"));
     }
     TArray<FString> Records(int Slot,bool Manual)
     {
@@ -31,7 +31,7 @@ namespace JourneyFiles
             S.Taint<0 || S.Taint>100 || (S.Stage<EJourney::Surface && (S.Taint>0 || S.SoulMastery>0)))return false;
         if(!FMath::IsFinite(S.HP) || !FMath::IsFinite(S.MP) || !FMath::IsFinite(S.Taint) ||
             S.Gold!=(S.Cache?6:0)+(S.Claimed?15:0) || S.Tonics>int(S.Cache)+int(S.Claimed) ||
-            S.Phials>int(S.Cache) || (S.Cache && S.Stage<EJourney::Seal))return false;
+            S.Phials>int(S.Vault) || ((S.Cache || S.Vault) && S.Stage<EJourney::Seal))return false;
         if(S.Stage<EJourney::First)return S.Loadout.IsEmpty() && S.XP==0 && !S.Cache && !S.BoltMastery;
         if(S.Loadout.Num()!=4 || !S.Loadout.Contains(TEXT("VoidBolt")))return false;
         if(S.Stage<EJourney::Surface && S.Loadout[0]!=TEXT("VoidBolt"))return false;
@@ -89,7 +89,7 @@ bool UDemoJourney::Save(EJourney Next,bool Manual)
     S.Stage=Next;
     S.Position=W->GetActorLocation();
     S.HP=C->Life; S.MP=C->Mana; S.Taint=C->Corruption;
-    if(Next==EJourney::Arrival && State.Stage==EJourney::Fall){S.HP=FMath::Clamp(FallHP,1.f,99.f);S.MP=100;S.Position=FVector(-1490,-960,93);}
+    if(Next==EJourney::Arrival && State.Stage==EJourney::Fall){S.HP=FMath::Clamp(FallHP,1.f,99.f);S.MP=100;S.Position=FVector(-6450,-1800,93);}
     if(Next==EJourney::First && !Learned())S.Loadout={TEXT("VoidBolt"),TEXT(""),TEXT(""),TEXT("")};
     else if(Learned())
     {
@@ -159,13 +159,13 @@ void UDemoJourney::Begin()
     State.Name=State.Name.TrimStartAndEnd();
     if(State.Name.IsEmpty()){Notify(TEXT("Type a name first"));return;}
     State.Identity=FGuid::NewGuid().ToString();
-    if(Save(EJourney::Dawn))Scene(EJourney::Dawn,10);
+    if(Save(EJourney::Dawn))Scene(EJourney::Dawn,14);
 }
 void UDemoJourney::Travel()
 {
     Travelling=true;
     const bool CryptMap=State.Stage>=EJourney::Arrival && !Escaped();
-    UGameplayStatics::OpenLevel(W,CryptMap?TEXT("/Game/Prototype/L_ArcaneTestingGrounds"):TEXT("/Game/Valemere/L_ValemereStudy"));
+    UGameplayStatics::OpenLevel(W,CryptMap?TEXT("/Game/Crypt02/L_BriarhavenCrypt"):TEXT("/Game/Valemere/L_ValemereStudy"));
 }
 void UDemoJourney::Menu()
 {

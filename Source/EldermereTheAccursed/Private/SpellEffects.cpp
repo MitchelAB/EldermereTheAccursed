@@ -23,7 +23,7 @@ void ATrialRange::Burst(int Id,FVector At,FVector Direction,bool Impact)
     auto* N=UNiagaraFunctionLibrary::SpawnSystemAtLocation(this,System,At,Direction.Rotation(),FVector(Impact?1.35:1.),true,true);
     if(N)
     {
-        const double Width=Impact?190:(Id==Raise?145:108);
+        const double Width=Story && Id==Bolt?(Impact?240:138):Impact?190:(Id==Raise?145:108);
         N->SetVariableVec2(TEXT("User.HoldDiameter"),FVector2D(Width,Width));
         FTimerHandle Timer;
         GetWorldTimerManager().SetTimer(Timer,[Weak=TWeakObjectPtr<UNiagaraComponent>(N)](){
@@ -143,25 +143,55 @@ void ATrialRange::CastSpell(int Id,FMark Mark)
         Root->SetCastShadow(false);
         Root->RegisterComponent();
         Missile->SetActorLocationAndRotation(From,Dir.Rotation());
-        auto* Glow=UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Prototype/M_Cinder")),Missile);
+        auto* Cinder=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Prototype/M_Cinder"));
+        auto* Glow=UMaterialInstanceDynamic::Create(Cinder,Missile);
         Glow->SetVectorParameterValue(TEXT("Tint"),A.Hue);
         Glow->SetScalarParameterValue(TEXT("Glow"),Id==Lash || (Story && Story->LessFlash)?1.f:8.f);
         Root->SetMaterial(0,Glow);
         Root->SetWorldScale3D(Id==Lance?FVector(.92,.07,.07):FVector(.34,.16,.16));
         if(FApp::CanEverRender() && (!Story || !Story->LessFlash))
         {
+            if(Story && Id==Bolt)
+            {
+                // A dark spindle with three split, tapering streams. The missile owns all visual components.
+                auto* Core=UMaterialInstanceDynamic::Create(Cinder,Missile);
+                Core->SetVectorParameterValue(TEXT("Tint"),FLinearColor(.014,.002,.03));
+                Core->SetScalarParameterValue(TEXT("Glow"),.45f);
+                Root->SetMaterial(0,Core);
+                Root->SetWorldScale3D(FVector(.47,.25,.25));
+                for(int Strand=0;Strand<3;++Strand)
+                {
+                    const FVector Axis=FVector::RightVector.RotateAngleAxis(120.f*Strand,FVector::ForwardVector);
+                    auto* Stream=NewObject<UStaticMeshComponent>(Missile);
+                    Stream->SetupAttachment(Root);
+                    Stream->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                    Stream->SetCanEverAffectNavigation(false);
+                    Stream->SetCastShadow(false);
+                    Stream->SetStaticMesh(Root->GetStaticMesh());
+                    Stream->SetMaterial(0,Glow);
+                    Stream->SetRelativeLocation(Axis*52-FVector(56+Strand*19,0,0));
+                    Stream->SetRelativeRotation((-Axis*.14+FVector::ForwardVector).Rotation());
+                    Stream->SetRelativeScale3D(FVector(1.68+Strand*.31,.145,.145));
+                    Stream->RegisterComponent();
+                }
+            }
             auto* L=NewObject<UPointLightComponent>(Missile);
             L->SetupAttachment(Root);
             L->SetLightColor(A.Hue);
             L->SetCastShadows(false);
-            L->SetIntensity(11);
+            L->SetIntensity(Story && Id==Bolt?24:11);
             L->SetAttenuationRadius(248);
             L->RegisterComponent();
         }
         if(FApp::CanEverRender() && (!Story || !Story->LessFlash) && Fx[3*Id+2])
         {
             auto* Flight=UNiagaraFunctionLibrary::SpawnSystemAttached(Fx[3*Id+2],Root,NAME_None,FVector::ZeroVector,FRotator::ZeroRotator,EAttachLocation::SnapToTarget,true);
-            if(Flight)Flight->SetVariableVec2(TEXT("User.HoldDiameter"),FVector2D(116,116));
+            if(Flight)
+            {
+                const bool bVoid=Story && Id==Bolt;
+                Flight->SetVariableVec2(TEXT("User.HoldDiameter"),bVoid?FVector2D(154,154):FVector2D(116,116));
+                if(bVoid)Flight->SetVariableLinearColor(TEXT("User.Color"),A.Hue);
+            }
         }
         Shots.Add({Id,From,Dir,A.Range,Missile});
     }

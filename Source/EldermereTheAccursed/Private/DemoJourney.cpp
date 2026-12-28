@@ -28,32 +28,34 @@ FVector UDemoJourney::Objective() const
         case EJ::Request:return {-21,-228,0};
         case EJ::Escort:return {-158,2240,0};
         case EJ::Flight:return {1300,100,0};
-        case EJ::Seal:return {-60,0,0};
-        case EJ::Gallery:return {685,0,0};
-        case EJ::Threshold:return {1090,0,0};
-        case EJ::Victory:return {-1540,1164,162};
+        case EJ::Arrival:return {-5870,0,0};
+        case EJ::First:return {-4800,0,0};
+        case EJ::Seal:return {-2130,0,0};
+        case EJ::Gallery:return {-400,0,0};
+        case EJ::Threshold:return {1660,0,0};
+        case EJ::Victory:return {5520,0,160};
         case EJ::Surface:case EJ::Settlement:return {800,416,0};
         default:return W->GetActorLocation();
     }
 }
 FString UDemoJourney::Task() const
 {
-    if(Won() && !State.Claimed)return TEXT("Void Hunger active   /   E   Claim the conduit");
+    if(Won() && !State.Claimed)return TEXT("Void Hunger awakened    /    E   Take the conduit");
     switch(State.Stage)
     {
-        case EJ::Farm:return TEXT("Briarhaven   /   Collect grain at the byre door   [E]");
-        case EJ::Request:return TEXT("Take the grain to the traveller by the well   [E]");
-        case EJ::Escort:return TEXT("Escort the traveller up the woodland path");
-        case EJ::Flight:return TEXT("Run! Cross the clearing towards the ruined arch");
-        case EJ::Arrival:return TEXT("A whisper in the burial crypt   /   Listen   [E]");
-        case EJ::First:return TEXT("Aim at the beast   /   Cast Void Bolt   /   Space to evade");
-        case EJ::Seal:return TEXT("Strike the violet seal with Void Bolt");
-        case EJ::Gallery:return TEXT("Through the arch   /   Defeat both guardians");
-        case EJ::Threshold:return TEXT("Approach the east vigil   /   Challenge the stag   [E]");
-        case EJ::Stag:return TEXT("Keep clear of gold marks. Strike during recovery.");
-        case EJ::Victory:return TEXT("Climb the west steps to escape   /   I   Pack");
-        case EJ::Surface:return TEXT("Follow the valley road to the houses   /   E   Speak");
-        case EJ::Settlement:return TEXT("Settlement reached   /   E   Speak again     I   Pack");
+        case EJ::Farm:return TEXT("Briarhaven    •    E   Lift the last sack from the byre");
+        case EJ::Request:return TEXT("Meet your neighbour by the well    •    E   Speak");
+        case EJ::Escort:return TEXT("Walk together to the old mill path beyond the trees");
+        case EJ::Flight:return TEXT("Run for the old stone arch across the clearing");
+        case EJ::Arrival:return TEXT("Follow the whisper to the next chamber    •    E   Listen");
+        case EJ::First:return TEXT("Catacombs    •    Cast Void Bolt at the beast");
+        case EJ::Seal:return TEXT("Ritual hall    •    Break the violet seal with Void Bolt");
+        case EJ::Gallery:return TEXT("Cross the threshold and clear the funeral gallery");
+        case EJ::Threshold:return TEXT("Burial chamber    •    E   Face the stag guarding the ascent");
+        case EJ::Stag:return TEXT("Evade the gold marks. Strike while the stag recovers.");
+        case EJ::Victory:return TEXT("Follow the daylight up the steps    •    I   Pack");
+        case EJ::Surface:return TEXT("Find the houses below the ridge    •    E   Ask for help");
+        case EJ::Settlement:return TEXT("Find shelter by the well    •    E   Speak again");
         default:return TEXT("");
     }
 }
@@ -66,18 +68,27 @@ void UDemoJourney::Interact()
         if(Save(State.Stage))Notify(TEXT("Conduit stored   /   Its Soul Strike rune sleeps until escape."));
         return;
     }
-    if(!State.Cache && !Combat() && Learned() && !Escaped() &&
-        FVector::Dist(W->GetActorLocation(),FVector(-1550,1450,252))<332)
+    if(!Combat() && Learned() && !Escaped())
     {
-        State.Cache=true;State.Gold+=6;State.Tonics++;State.Phials++;
-        if(Save(State.Stage))Notify(TEXT("An offering for the dead   /   Two draughts and six coins"));
-        return;
+        const auto Here=W->GetActorLocation();
+        if(!State.Cache && FVector::Dist2D(Here,FVector(-4500,2290,0))<252)
+        {
+            State.Cache=true;State.Gold+=6;State.Tonics++;
+            if(Save(State.Stage))Notify(TEXT("Six burial coins and a health draught. Someone still tends these lamps."));
+            return;
+        }
+        if(!State.Vault && FVector::Dist2D(Here,FVector(-2400,-2100,0))<245)
+        {
+            State.Vault=true;State.Phials++;
+            if(Save(State.Stage))Notify(TEXT("A vial of mana. Scratched into the lid    /    Follow the cold air up."));
+            return;
+        }
     }
     if(FVector::Dist2D(W->GetActorLocation(),Objective())>145){Notify(TEXT("Move closer to the marker"));return;}
     if(Escaped())
     {
         if(State.Stage==EJ::Surface && !Save(EJ::Settlement))return;
-        Notify(TEXT("Resident    /    You look half frozen. The lantern by the well is still burning."));
+        Notify(TEXT("Resident    /    Blood on your cuffs. Come in by the well. We can send help at dawn."));
         return;
     }
     if(State.Stage==EJ::Threshold && Save(EJ::Threshold))
@@ -89,11 +100,15 @@ void UDemoJourney::Interact()
     {
         RefreshAccess();
         Encounter();
-        Notify(TEXT("The Void    /    Reach through the dark. Let it strike."));
+        Notify(TEXT("A whisper    /    Hold out your hand. Let the dark in. Now, before it feeds."));
         return;
     }
-    if(State.Stage==EJ::Farm && Save(EJ::Request))Notify(TEXT("You lift a sack of grain from the byre."));
-    else if(State.Stage==EJ::Request && Save(EJ::Escort))Notify(TEXT("Traveller    /    Walk with me to the old wood. The track is unsafe."));
+    if(State.Stage==EJ::Farm && Save(EJ::Request))
+    {
+        Sack();
+        Notify(TEXT("Farmer    /    Last sack of rye. If I hurry, we can still make the mill by dusk."));
+    }
+    else if(State.Stage==EJ::Request && Save(EJ::Escort))Notify(TEXT("Neighbour    /    You carried mine last winter. My turn. We'll take the mill path."));
 }
 bool UDemoJourney::Input(AGroundsPC& PC,FKey Key)
 {
@@ -217,7 +232,7 @@ void UDemoJourney::Step(float Dt)
         R->Hits.RemoveAll([](const auto& N){return N.Time<=0;});
         if(C->Life>0 && !Escaped())Crypt(Dt);
         else if(Escaped())Surface(Dt);
-        if(State.Stage==EJ::Victory && !W->IsRolling() && FVector::Dist(W->GetActorLocation(),FVector(-1540,1164,252))<113)
+        if(State.Stage==EJ::Victory && !W->IsRolling() && FVector::Dist(W->GetActorLocation(),FVector(5520,0,252))<145)
         {
             if(Save(EJ::Surface))Travel();
         }
@@ -264,7 +279,7 @@ void UDemoJourney::Draw(AGroundsHUD& H,UCanvas& Screen)
         Box(-528,145,354,46,FLinearColor(.24f,.102f,.043f));
         Label(TEXT("Enter    •    Bind permanently"),L,168,1.2f,Paper);
         Label(TEXT("F12   Continue      /      F11   Manual record"),L,218,1,Paper);
-        Label(TEXT("v0.1.1   /   Temporary cast, clothing and scenes"),L,259,.9f,Gold,396);
+        Label(TEXT("The choice of bond lasts for this entire journey."),L,259,.9f,Gold,396);
     }
     else if(!StoryLocked() && !Dead && !Pack)
     {
@@ -326,19 +341,43 @@ void UDemoJourney::Draw(AGroundsHUD& H,UCanvas& Screen)
     }
     if(!HiddenTips && !Pack && !Dead && State.Stage>=EJ::Arrival && State.Stage<=EJ::Threshold)
     {
-        FString Tip=State.Stage==EJ::Arrival?TEXT("A cold whisper    /    Still alive? Good. Listen."):
+        FString Tip=State.Stage==EJ::Arrival?TEXT("Farmer    /    My ribs... I can't climb back. Where is that voice coming from?"):
             Combat()?TEXT("Gold warns of a strike. Dodge with Space. Stone blocks a bolt."):
-            !State.Cache?TEXT("Optional   /   Climb the west steps and search the altar with E."):
+            !State.Cache?TEXT("Explore the side chambers. Press E beside a tomb."):
             TEXT("Click ground to move. Aim through the arch. Tab opens the grimoire.");
         if(State.Stage==EJ::First || State.Stage==EJ::Seal || State.Stage==EJ::Gallery)
         {
             const FString Key=C->Keys[0].GetDisplayName(false).ToString();
-            Tip=State.Stage==EJ::Seal?Key+TEXT("   Seal from west   /   Optional   E at altar up west steps"):
+            Tip=State.Stage==EJ::Seal?Key+TEXT("   Aim at violet knot    /    Search side tombs with E"):
                 Key+TEXT("   Aim at an enemy and cast. Space dodges a gold warning.");
         }
+        auto Here=W->GetActorLocation();
+        if(State.Stage==EJ::Seal && Here.Y>1300)
+            Tip=State.Cache?TEXT("The ossuary    /    The offering is gone. Return to the hall."):TEXT("E   Search beside the tomb beyond the rows of urns");
+        if(State.Stage==EJ::Seal && Here.Y<-1300)
+            Tip=State.Vault?TEXT("The hidden vault    /    Return to the doors."):TEXT("E   Examine the inscribed tomb between the lamps");
         Box(-330,177,660,34,Ink);Label(Tip,0,194,1,Paper,630);
     }
     if(Dead){Box(-300,-75,600,150,Ink);Label(TEXT("You fell    /    Enter   Retry     Esc   Characters"),0,0,1.4f,Gold);}
+    if(State.Stage==EJ::Dawn)
+    {
+        // A chapter ornament over the remembered landscape. The sky is outside the ARPG view.
+        const float Veil=FMath::SmoothStep(0.f,1.4f,SceneTime)*(1-FMath::SmoothStep(11.f,13.6f,SceneTime));
+        const float Eclipse=FMath::SmoothStep(6.f,8.f,SceneTime)*(1-FMath::SmoothStep(10.3f,11.8f,SceneTime));
+        const FLinearColor Edge(.92f,.61f,.28f,Veil);
+        Box(-237,-125,474,1,Edge);
+        Label(TEXT("T H E   B L A C K   D A W N"),0,-90,1.75f,Edge);
+        Label(TEXT("Everlight     •     Fifteen years earlier"),0,-52,1.08f,FLinearColor(.96,.88,.76,Veil));
+        for(int i=0;i<96;++i)
+        {
+            const FVector2D N=FVector2D(0,-1).GetRotated(3.75*i);
+            const FVector2D M(X,Y-202*S);
+            const FVector2D A=M+N*(41*S);
+            const FVector2D B=M+N*((i%4?45:56)*S);
+            H.DrawLine(M.X,M.Y,A.X,A.Y,FLinearColor(.004,.003,.009,Eclipse),3.2f*S);
+            H.DrawLine(A.X,A.Y,B.X,B.Y,Edge,(1+Eclipse)*S);
+        }
+    }
     if(!Line.IsEmpty())
     {
         Box(-430,190,860,66,Ink);
@@ -346,6 +385,11 @@ void UDemoJourney::Draw(AGroundsHUD& H,UCanvas& Screen)
     }
     if(!Pack && !Dead && State.Stage>=EJ::Victory)
     {
+        if(Escaped() && !HiddenTips)
+        {
+            Box(-295,140,590,32,Ink);
+            Label(TEXT("Tab   Four slots open    /    Corruption awakened    /    Void Hunger active"),0,156,1,Gold,560);
+        }
         Box(-243,179,486,34,Ink);
         Label(!State.Claimed?TEXT("E   Unclaimed conduit"):TEXT("I   Pack    /    Q   Conduit    /    F10   Save"),0,196,1,Paper);
     }

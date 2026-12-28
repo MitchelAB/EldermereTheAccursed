@@ -1,4 +1,5 @@
 #include "Arcana.h"
+#include "BurialDress.h"
 #include "DemoJourney.h"
 #include "TrialRange.h"
 #include "Grounds.h"
@@ -164,6 +165,7 @@ void UArcana::Pose()
     {
         if(Body && Body->IsVisible())
         {
+            if(Hero()->Range && Hero()->Range->Story)BurialDress::Transfer(Body,Source);
             Body->SetVisibility(false);
             Source->SetVisibility(true,false);
         }
@@ -175,12 +177,19 @@ void UArcana::Pose()
         Body->SetupAttachment(Source);
         Body->SetSkinnedAssetAndUpdate(Source->GetSkeletalMeshAsset());
         Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        if(Hero()->Range && Hero()->Range->Story)
+        {
+            Body->SetCastShadow(false);
+            Body->SetRenderInMainPass(false);
+            Body->SetRenderInDepthPass(false);
+        }
         Body->RegisterComponent();
         Source->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
         for(int I=0;I<Source->GetNumMaterials();++I)Body->SetMaterial(I,Source->GetMaterial(I));
     }
     if(Source->IsVisible())
     {
+        if(Hero()->Range && Hero()->Range->Story)BurialDress::Transfer(Source,Body);
         Source->SetVisibility(false,false);
         Body->SetVisibility(true);
     }

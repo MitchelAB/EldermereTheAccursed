@@ -2,7 +2,7 @@ param([string]$Engine='F:/EpicGames/UE_5.9',[switch]$Editor,[string]$Name='Smoke
 $ErrorActionPreference='Stop'
 Set-Location (Split-Path $PSScriptRoot)
 $root=$PWD.Path
-$stage=if($Valemere){'ValemereBuild'}elseif($ActionPatch){'ActionBuild'}else{'StagedBuilds'}
+$stage=if($Valemere){'BriarhavenBuild'}elseif($ActionPatch){'ActionBuild'}else{'StagedBuilds'}
 $exe="$root/Saved/$stage/Windows/EldermereTheAccursed/Binaries/Win64/EldermereTheAccursed.exe"
 $arguments=@()
 if($Editor){

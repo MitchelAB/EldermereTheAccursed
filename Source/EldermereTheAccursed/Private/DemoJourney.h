@@ -40,6 +40,7 @@ struct FJourneyRecord
     UPROPERTY() int32 Tonics=0;
     UPROPERTY() int32 Phials=0;
     UPROPERTY() bool Cache=false;
+    UPROPERTY() bool Vault=false;
     UPROPERTY() bool Claimed=false;
     UPROPERTY() bool Equipped=false;
     UPROPERTY() int32 BoltMastery=0;
@@ -89,6 +90,9 @@ public:
     bool Load(bool Manual=false,bool Retry=false);
     void Travel();
     void Place();
+    void RoadDressing();
+    void Sack();
+    TWeakObjectPtr<AActor> Bundle;
     FVector Objective() const;
     FVector Floor(FVector Point) const;
     FString Task() const;
@@ -123,7 +127,13 @@ public:
     void Notify(FString Text){Notice=MoveTemp(Text);HintTime=4;}
     TWeakObjectPtr<ASkeletalMeshActor> FriendNPC,Robber;
     TWeakObjectPtr<ULevelSequencePlayer> Sequence;
-    TWeakObjectPtr<AActor> Sigil,Gate;
+    TWeakObjectPtr<AActor> Sigil,Gate,ExitDoor;
+    int Tour=0;
+    bool BenchTaken=false;
+    bool SeenWhisper=false;
+    bool SeenHall=false;
+    bool SeenRoad=false;
+    float ReviewTime=0;
     TWeakObjectPtr<APracticeUnit> Boss;
     TArray<TWeakObjectPtr<AActor>> Rubble;
     FVector Anchor=FVector::ZeroVector;

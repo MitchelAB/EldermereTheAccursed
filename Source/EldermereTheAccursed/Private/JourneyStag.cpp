@@ -2,6 +2,7 @@
 #include "TrialRange.h"
 #include "Grounds.h"
 #include "Engine/World.h"
+#include "Animation/AnimSequence.h"
 #include "Components/CapsuleComponent.h"
 
 using EJ=EJourney;
@@ -15,8 +16,9 @@ void UDemoJourney::Stag(float Dt)
         State.XP+=120;
         if(!Save(EJ::Victory))return;
         if(Gate.IsValid())Gate->Destroy();
+        if(ExitDoor.IsValid())ExitDoor->Destroy();
         Windup=Heat=0;
-        Notify(TEXT("Void Hunger awakened    /    Kills now restore mana. Press E to claim your conduit."));
+        Notify(TEXT("The Void    /    Feel that hunger? What dies now feeds you. Take the conduit."));
         R->Burst(Starter::Bolt,W->GetActorLocation());
         UE_LOG(LogTemp,Display,TEXT("JOURNEY victory patterns %d HP %.1f -> %.1f MP %.1f -> %.1f"),Pattern,Before,C->Life,Energy,C->Mana);
         return;
@@ -33,19 +35,20 @@ void UDemoJourney::Stag(float Dt)
     }
     if(Rest>0)
     {
-        Rest-=Dt;U->Recovery=FMath::Max(0.f,Rest-.6f);U->Motion(Dt,0);return;
+        Rest-=Dt;U->Recovery=FMath::Max(0.f,U->Recovery-Dt);U->Motion(Dt,0);return;
     }
     const int Type=Pattern%4;
     if(Windup<=0)
     {
+        if(U->Clips.Num()==8)U->Clips[2]=U->Clips[Type==0?7:3+Type];
         ChargeStart=U->GetActorLocation();
         auto D=(P-ChargeStart).GetSafeNormal2D();
         Danger=Type==0?ChargeStart+D*176:Type==2?ChargeStart:P;
         if(Type==1)
         {
             Danger=ChargeStart+D*FMath::Min(920.,FVector::Dist2D(P,ChargeStart)+165);
-            Danger.X=FMath::Clamp(Danger.X,220.,1860.);
-            Danger.Y=FMath::Clamp(Danger.Y,-1420.,1420.);
+            Danger.X=FMath::Clamp(Danger.X,1230.,3410.);
+            Danger.Y=FMath::Clamp(Danger.Y,-1040.,1040.);
             FHitResult Block;
             if(W->GetWorld()->SweepSingleByObjectType(Block,ChargeStart,Danger,FQuat::Identity,FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeSphere(65)))
                 Danger=Block.Location;
@@ -58,6 +61,7 @@ void UDemoJourney::Stag(float Dt)
     // Keep the full warning, but start the strike only one contact interval before damage.
     U->Tell=Windup<=.42f?FMath::Max(0.f,Windup):0.f;
     if(Type==1 && Windup<.32f)U->SetActorLocation(FMath::Lerp(ChargeStart,Danger,1.-FMath::Clamp(double(Windup/.32f),0.,1.)));
+    if(Windup<=0)U->Recovery=1.28f;
     U->Motion(Dt,0);
     if(Windup>0)return;
     U->Tell=0;

@@ -79,7 +79,7 @@ void AWalker::CalcCamera(float Dt,FMinimalViewInfo& Out)
         {
             Out.PostProcessBlendWeight=1;
             Out.PostProcessSettings.bOverride_SceneColorTint=true;
-            const float Light=FMath::SmoothStep(5.f,9.f,Story.SceneTime);
+            const float Light=FMath::SmoothStep(9.f,12.f,Story.SceneTime);
             Out.PostProcessSettings.SceneColorTint=FLinearColor(.19f,.15f,.27f)+FLinearColor(.85f,.75f,.58f)*Light;
         }
     }

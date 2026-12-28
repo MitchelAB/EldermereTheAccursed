@@ -1,5 +1,19 @@
 # Prototype asset register
 
+## v0.2 opening · 28 December 2026
+
+| Authorship and rights | Editable source | Runtime use |
+|---|---|---|
+| Original Codex project artwork, no external packs | [Briarhaven.blend](../Assets/Crypt02/Briarhaven.blend), [builder](../Scripts/CryptKit.py), FBX and Kit.json beside source | 19 pieces under /Game/Crypt02. Chamfered paving, coursed walls, broken supports, piers, arch, seal, grille, pall, niches, memorials, rubble, inset rings, roots, lanterns and steps. [Hand-authored plan](../Scripts/CryptMap.py) places them in L_BriarhavenCrypt. |
+| Original Codex project artwork | [Wayside.blend](../Assets/Road02/Wayside.blend), [builder](../Scripts/Road02.py), FBX and Kit.json beside source | Six /Game/Road02 pieces for grain, market, collapse and the rock cutaway. Both kits use the existing project Valemere mesh helpers and M_Pigment surface shader. No external photo textures. |
+| Original Codex project costumes, bespoke creature anatomy and animation | [People records](People02.md) and [stag and Tarn records](Stag02.md) | 60 articulated costume sections in four roles, shared wear shader, two creature meshes and dedicated stag clips. Epic's locally installed template supplies the hidden human animation driver. The body remains visible only in legacy practice. |
+
+For re-authoring run Blender 5.3 in background with `--python-exit-code 1 -P Scripts/CryptKit.py` then `Scripts/Road02.py` in a separate invocation. Use UE Python on Scripts/Road02Import.py before Scripts/CryptMap.py, with PythonScriptPlugin and EditorScriptingUtilities enabled. This rebuilds the generated map and replaces its tagged actors. Copy manual edits to the source plan first. No regeneration needed for play.
+
+The original Valemere landscape, building set, foliage, Tarn motion, Niagara and Cinder material continue under their existing project provenance. The new bolt uses that material with attached tapered trails. Engine primitive geometry is limited to effects and hidden collision in the crypt. No purchased or newly downloaded third-party art. Internal style reference inspected locally only and excluded from source delivery and cook.
+
+## Earlier development records
+
 Initial proof from archive baed84a. Project-authored Assets/ArcanePrototype/ArcanePrototype.blend, FBX/SM_ArcaneFloor.fbx and original stone surface, with Scripts/GenerateArcanePrototype.py and TextureArcanePrototype.py as historical source. Keep the original /Game/WarlockStory/Dev/ArcaneKit path for mesh and material dependencies. Authoring scripts are reference copies, not part of the build. Do not run legacy generators against the original project. No campaign actors in the new map.
 
 Traversal kit from baed84a includes project ArcaneKit paving, wall, ruined wall, altar, ogive, pillar, other modular FBX examples and their stone and iron surfaces. Scripts/DressGrounds.py creates the new trial dressing and masked copies Fade_M_Arcane* with a Sight parameter driving the engine's temporal dither. Weathered gothic blockout only. Scripts/RefreshNavigation.py discards generated Recast cache in this new trial map only.

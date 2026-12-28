@@ -2,7 +2,7 @@ param([string]$Name='Journey',[switch]$Capture,[switch]$Measure,[switch]$Light,[
 $ErrorActionPreference='Stop'
 Set-Location (Split-Path $PSScriptRoot)
 $root=$PWD.Path
-if(!$WindowsPackage){$WindowsPackage="$root/Saved/ValemereBuild/Windows"}
+if(!$WindowsPackage){$WindowsPackage="$root/Saved/BriarhavenBuild/Windows"}
 $exe=Join-Path $WindowsPackage 'EldermereTheAccursed/Binaries/Win64/EldermereTheAccursed.exe'
 if(!(Test-Path -LiteralPath $exe)){throw "Build both maps first"}
 if($Name -notmatch '^[a-zA-Z0-9_-]+$'){throw 'Use a simple log label'}
@@ -10,12 +10,13 @@ $dir="$root/Saved/Review/Route-$([guid]::NewGuid().ToString('N'))"
 [IO.Directory]::CreateDirectory($dir)|Out-Null
 $log="$root/Saved/Logs/$Name.log"
 $flags=@('/Game/Valemere/L_ValemereStudy','-EldermereDemo','-DemoCheck','-NoSplash','-NoSound','-Unattended','-RenderOffscreen','-windowed','-ForceRes',"-abslog=`"$log`"","-UserDir=`"$dir`"")
+if($Capture){$flags+='-CryptReview'}
 if($Capture -or $Measure){
  $quality=if($Light){'sg.PostProcessQuality 1,sg.ShadowQuality 1,sg.GlobalIlluminationQuality 1,sg.ReflectionQuality 1,sg.EffectsQuality 2,sg.AntiAliasingQuality 1,sg.TextureQuality 2,'}else{''}
  $flags+=@('-ResX=3440','-ResY=1440',"-ReviewDir=`"$dir`"","-ExecCmds=`"${quality}r.ScreenPercentage $Scale,r.DynamicRes.OperationMode 0,r.AntiAliasingMethod 4,r.VSync 0,r.MotionBlurQuality 0,t.MaxFPS 0`"")
  if(!$Capture){$flags=$flags | Where-Object {$_ -notlike '-ReviewDir=*'}}
 }else{
- $flags+=@('-NullRHI','-benchmark','-fps=40','-benchmarkseconds=240','-ResX=1720','-ResY=720')
+ $flags+=@('-NullRHI','-benchmark','-fps=40','-benchmarkseconds=400','-ResX=1720','-ResY=720')
 }
 if($FullHistory){$flags+='-FullHistory'}
 if($Recovery){$flags+='-DemoRecovery'}
@@ -43,7 +44,7 @@ if(!$p.WaitForExit($(if($Measure){1000}else{360000}))){throw "Timeout $($p.Id) i
 Select-String -Path $log -Pattern 'JOURNEY |SECTION ' | ForEach-Object Line
 if($p.ExitCode -ne 0 -or !(Select-String 'JOURNEY PASS' $log -Quiet) -or (Select-String 'JOURNEY FAIL|Fatal error:|Ensure condition failed|LogLinker: Warning:.*Failed to load|Error: .*Failed to find' $log -Quiet)){throw "Review $log (process exit $($p.ExitCode))"}
 # Inspect the records the game actually committed. Only inspect this new test root.
-$records=Join-Path $dir 'Saved/EldermereDemo/1'
+$records=Join-Path $dir 'Saved/EldermereDemo02/1'
 function Read-DemoRecords([string]$Stream){
     foreach($f in Get-ChildItem -LiteralPath (Join-Path $records $Stream) -Filter *.sav | Sort-Object Name){
         $data=Get-Content -LiteralPath $f.FullName -Raw
@@ -64,6 +65,7 @@ foreach($s in $auto){
     if($escaped -and (!$s.equipped -or ($s.loadout -join ',') -ne 'VoidBolt,SoulStrike,,')){throw 'Missing equipped rune'}
 }
 $wins=@($auto | Where-Object stage -eq 'Victory')
+if(!($auto | Where-Object {$_.vault -and $_.cache})){throw "Missed optional branches"}
 if($wins.Count -ne 2 -or $wins[0].claimed -or !$wins[1].claimed -or $wins[1].gold-$wins[0].gold -ne 15 -or $wins[0].xp -ne 205){throw 'Unexpected reward transaction'}
 if($Recovery){
     if(!(Select-String 'JOURNEY PASS manual timeline retry and two independent characters' $log -Quiet)){throw 'Missing timeline verification'}

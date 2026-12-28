@@ -16,8 +16,8 @@ if ($Package) {
     $maps='/Game/Prototype/L_ArcaneTestingGrounds'
     if($Valemere){
         if($ActionPatch){throw 'Valemere requires a fresh cook'}
-        $maps+='+/Game/Valemere/L_ValemereStudy'
-        $content+="-stagingdirectory=$PWD/Saved/ValemereBuild"
+        $maps+='+/Game/Valemere/L_ValemereStudy+/Game/Crypt02/L_BriarhavenCrypt'
+        $content+="-stagingdirectory=$PWD/Saved/BriarhavenBuild"
     }
     if($ActionPatch){
         # Only code changed since the full cook. Keep the existing packaged playtest intact.
