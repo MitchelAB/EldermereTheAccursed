@@ -1,5 +1,7 @@
 # Eldermere The Accursed
 
+- Follow [current two-track development review](Docs/DevelopmentReview023MP001.md): preserve v0.2.3 main and isolated dev/multiplayer-preview. Narrow private multiplayer technical preview authorised only on that branch, no main merge or campaign co-op. Prioritise actual owner and remote playtest evidence, targeted fixes within existing scope; v0.3 remains gated. Accumulate incoming feedback and submit one consolidated documentation commit and one Codex instruction when owner requests submission. Do not independently expand scope.
+
 - Owner requests [v0.2.3 cinematic, audio, world map and Accursed robes refinements](Docs/GameDesign/playable_demo_v0.2/PresentationAndWorldMap023.md): believable collapse/fall, revised first encounter storyboard, organic Sanguine Drain rush, full-screen world map with persistent discovery fog, guaranteed large-hood robes after first boss for both bonds. Implement now, preserve current gameplay and exploration. Full world map supersedes earlier deferred-map scope; robes supplement existing boss reward, not a new progression gate. Wider v0.3 gate remains.
 
 - Owner explicitly authorises [Valemere free exploration expansion](Docs/GameDesign/playable_demo_v0.2/ValemereExplorationExpansion.md) now: larger walkable countryside accessible after crypt escape, even without new gameplay content. Provisional initial 1 x 1 km terrain target, incremental and performance-gated. Preserve existing route and both approved bonds; no wider v0.3 gameplay or final regional geography approval.

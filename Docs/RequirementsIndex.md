@@ -1,5 +1,9 @@
 # Eldermere The Accursed · requirements index
 
+## Two-track implementation and acceptance register
+
+[Development review](DevelopmentReview023MP001.md) records verified implementation refs, reported automated evidence and pending acceptance. v0.2.3 presentation/map/robe requirements implemented, owner review, historic save migration/dressed death and isolated hitch investigation pending. Owner's narrow private two-player preview authorisation is limited to dev/multiplayer-preview (55fcad913e2889d14b53645c943da573d571f7c2); [technical evidence](https://github.com/MitchelAB/EldermereTheAccursed/blob/55fcad913e2889d14b53645c943da573d571f7c2/Docs/MultiplayerTechnical.md). Native Windows UPnP leased mapping, authenticated admission, server authority, independent resources/fog and isolated test profiles implemented; real router/LAN/WAN validation pending. No full campaign co-op, main merge or v0.3 implementation authorised. Preserve confirmed escape eligibility and all compatible design requirements.
+
 [v0.2.3](GameDesign/playable_demo_v0.2/PresentationAndWorldMap023.md) supersedes map deferral, preserves the conduit and adds an optional guaranteed hooded outfit after victory. The two awakening performances, arch collapse and Drain sound are presentation revisions. [Implementation and outstanding review](Playtest023.md).
 
 ## Latest v0.2.3 owner feedback

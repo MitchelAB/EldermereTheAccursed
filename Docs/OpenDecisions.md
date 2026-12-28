@@ -1,5 +1,9 @@
 # Open design decisions
 
+## Current acceptance gates
+
+See [consolidated review](DevelopmentReview023MP001.md). Owner visual/audio/interaction acceptance of v0.2.3, historical-save robe migration and dressed recovery, hitch diagnosis, real LAN/WAN/router preview validation and separate-machine performance remain open. Preview branch integration and campaign co-op are separate future decisions. v0.3 scope remains proposed; release gate requires owner go-ahead. Engine selection remains resolved as UE 5.9 C++ for current scope.
+
 ## v0.2 review gates
 
 Owner approved 6–10 area crypt, near-production visual target and introductory narrative development. Proposed eight-area arrangement is flexible; exact layout and assets remain implementation choices within scope. Owner reviews actual visual benchmark and story presentation; protected lore, permanent settlement identity, final voice performances and balance remain open. No new gameplay features authorised. See [v0.2 package](GameDesign/playable_demo_v0.2/README.md).

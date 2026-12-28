@@ -1,5 +1,9 @@
 # Eldermere The Accursed development roadmap
 
+## Current two-track review — 28 December 2026
+
+[Consolidated development review](DevelopmentReview023MP001.md): main v0.2.3 (d14906ef85c4e8c3bb95eda2c3176ad948d4a221) and isolated multiplayer v0.0.1 (55fcad913e2889d14b53645c943da573d571f7c2) verified at implementation baseline. Both ready for owner review; real LAN/WAN/UPnP pending. Priority: owner solo playtest and trusted remote preview validation, targeted 183 ms hitch diagnosis and remaining recovery checks; then v0.3 only on owner go-ahead. Do not merge preview into main; preserve archive and prior builds. Multiplayer exception applies only on dev/multiplayer-preview. No new scope authorised by review.
+
 **v0.2.3 • owner playtest** — [Windows build and verification](Playtest023.md). Both bonds reach the settlement. Review choreography, the fracture and landing, organic Drain audio, discovery, wardrobe and the isolated frame hitch. Keep wider v0.3 work on hold.
 
 ## Latest v0.2.3 owner feedback
@@ -44,7 +48,7 @@ Owner approved [Accelerated Playable Demo v0.1](GameDesign/playable_demo_v0.1/RE
 
 ## Implementation status
 
-See [build, launch and test evidence](Demo.md). **Latest demo build · M8 · Windows demo delivery and scoped acceptance**. See the scoped evidence and outstanding review items in the demo notes.
+See [build, launch and test evidence](Demo.md). **Historical M8 delivery; current review build v0.2.3**. See the scoped evidence and outstanding review items in the demo notes.
 
 ## Retained full introduction roadmap (future expansion)
 
