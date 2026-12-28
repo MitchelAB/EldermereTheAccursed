@@ -1,7 +1,8 @@
 # Eldermere The Accursed
 
-- Work on the Windows Unreal Engine 5.9 C++ ARPG in `main`. The owner has requested a minimal starting project while the new design package is prepared.
-- Use [the roadmap](Docs/Roadmap.md) for current scope. Preserve the original gothic dark fantasy identity. Confirm camera, movement, combat, progression and other design changes against the incoming ARPG handover before implementing them.
+- Keep `main` as the Windows Unreal Engine 5.9 C++ ARPG baseline. Review incoming designs separately from the isolated playable prototype.
+- Use [the roadmap](Docs/Roadmap.md) for current scope. Treat [Docs/GameDesign](Docs/GameDesign/) on `main` as the incoming design source. Read each revised package in full, compare it with the [requirements index](Docs/RequirementsIndex.md) and compatible archived designs, then record precedence, open decisions and evidence. Preserve the supplied files.
+- Follow [Magic Resource Revision v1.1](Docs/GameDesign/magic_resource_revision/README.md) for resources and introductory acquisition. Each bond learns exactly one dungeon spell. The three proposed starters and revised puzzles need approval. Keep practice grants separate. Design handovers do not authorise implementation, balancing or phase advancement.
 - Treat `archive/first-person` at `baed84a8920b0d2df394eca23cc3c3681b7e2a3f` as the preserved reference for earlier work. Leave the branch intact. Never merge the entire prototype into main.
 - Review approved GDD and content packages on that branch before migrating related content. Check for superseding ARPG decisions with the owner. Preserve licensed asset provenance, editable source, dependencies and tests when porting an asset or system.
 - Prioritise single-player playability. Keep authority and presentation separate. Prefer modular C++ gameplay code with designer-facing Blueprint settings. Use original or properly licensed assets.

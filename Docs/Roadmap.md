@@ -1,14 +1,13 @@
 # Eldermere The Accursed development roadmap
 
-## Current milestone
+## Current status
 
-Start the ARPG on a minimal Unreal Engine C++ project. Preserve the first-person prototype separately. The archived project remains the source of prior implementation, design packages, editable assets and historical test evidence.
+The Unreal Engine 5.9 C++ baseline remains on `main`. The solo ARPG prototype and Valemere exploration study remain separate. Terrain, architectural materials, vegetation, atmosphere and isometric readability retain priority within existing permissions. The first-person archive remains read-only.
 
-## Next milestone
+## Design integration
 
-1. Review the incoming ARPG design documents. Identify approved changes, retained requirements and open questions.
-2. Confirm the first playable camera, movement, targeting and combat loop before choosing a template or porting gameplay.
-3. Prototype the approved loop in a small test level. Evaluate resources, spell definitions, entity rules, save data, environmental art and effects for selective reuse.
-4. Bring across one system at a time with its dependencies and tests. Check camera readability and input behaviour in the new project. Document any changes to save compatibility before opening old profiles.
+1. **Reviewed.** [Magic Resource Revision v1.1](GameDesign/magic_resource_revision/README.md) supersedes conflicting resource and introductory rules. [The index](RequirementsIndex.md) records the one-learned-spell requirement and retained catalogues.
+2. **Awaiting design decisions.** Confirm the starter for each bond, revised tutorial routes and how a low-mana Sovereign can start Sanguine Drain if selected. Review subsequent packages from [Docs/GameDesign](GameDesign/) against the [open questions](OpenDecisions.md).
+3. **After explicit implementation approval.** Check acquisition before adapting tutorials. Verify one learned spell through escape, no other grants, no missing-spell gates and a viable route for every supported background and bond. Verify that later unlocks still obey affinities. Use the [resource acceptance guidance](GameDesign/magic_resource_revision/Integration.md) for the later magic milestone.
 
-No gameplay perspective, input scheme, release date or content migration is fixed by this baseline.
+Full combat and magic implementation, campaign construction, procedural dungeon generation, multiplayer implementation and Phase 2 Stage 7 remain on hold. Do not start another phase from this roadmap.
