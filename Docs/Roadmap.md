@@ -2,7 +2,7 @@
 
 ## Immediate owner corrections and proposed next milestone
 
-Apply [v0.2 playtest corrections](GameDesign/playable_demo_v0.2/PlaytestCorrections.md) now: restore narration, polish UI, held cursor movement/click feedback, dodge and complete opening cinematic animation pass. Preserve existing build and saves. [v0.3 Beyond the Crypt](GameDesign/playable_demo_v0.3/README.md) is proposed settlement/quest/progression planning; no new gameplay until owner go-ahead after v0.2 review.
+Apply [v0.2 playtest corrections](GameDesign/playable_demo_v0.2/PlaytestCorrections.md) now: restore narration, polish UI, held cursor movement/click feedback, dodge and complete opening cinematic animation pass; add [minimap and quest navigation](GameDesign/playable_demo_v0.2/QuestNavigation.md) for the existing introduction. Preserve existing build and saves. [v0.3 Beyond the Crypt](GameDesign/playable_demo_v0.3/README.md) is proposed settlement/quest/progression planning; no new gameplay until owner go-ahead after v0.2 review.
 
 ## Active milestone — v0.2 Visual, Narrative & Dungeon Overhaul
 

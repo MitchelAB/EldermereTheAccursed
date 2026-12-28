@@ -2,7 +2,7 @@
 
 ## Latest owner feedback
 
-[Active v0.2 corrections](GameDesign/playable_demo_v0.2/PlaytestCorrections.md) supersede missing narration and basic presentation/animation/input behaviour within existing route. [v0.3 plan](GameDesign/playable_demo_v0.3/README.md) is provisional, not implementation authorisation.
+[Active v0.2 corrections](GameDesign/playable_demo_v0.2/PlaytestCorrections.md) supersede missing narration and basic presentation/animation/input behaviour within existing route. [Minimap and quest navigation](GameDesign/playable_demo_v0.2/QuestNavigation.md) are now owner-requested; supersede earlier no-permanent-minimap guidance and improve the existing intro's quest markers/tracker. [v0.3 plan](GameDesign/playable_demo_v0.3/README.md) is provisional, not implementation authorisation.
 
 ## Active v0.2 amendment
 

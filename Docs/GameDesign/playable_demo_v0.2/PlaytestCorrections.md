@@ -14,5 +14,8 @@ Do not fix just the companion. JourneyOpening.cpp currently uses W->Jog and a ha
 ## UI
 Upgrade all existing visible interfaces to coherent original gothic presentation: main/character/save selection, HUD, spellbook, inventory, item/spell tooltips, boss bar, dialogue/subtitles, objectives, prompts, pause/settings, death and loading. Preserve approved horizontal resource bars; orb concepts not approved. Maintain actual slot restrictions, accessibility, scalable layouts, existing input and authoritative gameplay in C++. Prefer incremental reusable UMG where practical; no wholesale rewrite or new gameplay systems merely to fill menus. Provide actual packaged HUD/inventory/menu screenshots and interaction checks. No copied proprietary artwork. No paid assets without approval; document licenses.
 
+## Minimap and introductory quest navigation
+Follow [QuestNavigation.md](QuestNavigation.md) as an immediate owner-requested correction. Add minimap, visible quest points, persistent active objectives and completion feedback for the existing route. Earlier no-permanent-minimap rule superseded; preserve configurable HUD and other compatible requirements.
+
 ## Delivery
 Start corrections now, before new content expansion. Build separate versioned v0.2.x review package, preserve existing profiles/builds and archive. Run route/recovery/practice regressions, manual normal-audio and animation review, movement and UI interaction tests. Record captures/video where available, commands/results, performance and limitations; update development log and roadmap, commit to main. Owner visual and interactive acceptance remains open. New v0.3 gameplay requires separate go-ahead.
