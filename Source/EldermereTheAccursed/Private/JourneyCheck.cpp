@@ -120,6 +120,13 @@ void UDemoJourney::Check(float Dt)
     {Fail(TEXT("spell restriction"));return;}
     if(State.Stage==EJ::First && TestPhase==1)
     {
+        PC->Controls(*W,EKeys::J);PC->Controls(*W,EKeys::K);
+        if(!HiddenTips || !LessFlash || !C->Bind(0,EKeys::MiddleMouseButton) || C->Keys[0]!=EKeys::MiddleMouseButton || !C->Bind(0,EKeys::RightMouseButton))
+        {Fail(TEXT("readability and rebind"));return;}
+        PC->Controls(*W,EKeys::J);PC->Controls(*W,EKeys::K);
+    }
+    if(State.Stage==EJ::First && TestPhase==1)
+    {
         if(FParse::Param(FCommandLine::Get(),TEXT("DemoRecovery")))
         {
             C->Mana=0;

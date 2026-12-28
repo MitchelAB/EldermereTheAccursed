@@ -67,7 +67,7 @@ void UDemoJourney::Actors()
     };
     if(State.Stage==EJ::Farm || State.Stage==EJ::Request || State.Stage==EJ::Escort || Escaped())
     {
-        FVector P=Escaped()?FVector(800,416,0):FVector(-21,-228,0);
+        FVector P=Escaped()?FVector(865,367,0):FVector(39,-286,0);
         if(State.Stage==EJ::Escort)P=W->GetActorLocation()+FVector(-75,0,0);
         FriendNPC=Person(P,{.09f,.23f,.3f});
     }
@@ -118,7 +118,11 @@ void UDemoJourney::Opening(float Dt)
         const bool Moving=D.Size2D()>108;
         auto* Anim=Moving?W->Jog.Get():W->Idle.Get();
         if(M->AnimationData.AnimToPlay!=Anim)M->PlayAnimation(Anim,true);
-        if(Moving)Friend->SetActorLocationAndRotation(Floor(P+D.GetSafeNormal2D()*Dt*500),(D.Rotation()+FRotator(0,90,0)));
+        if(Moving)
+        {
+            // Limit catch-up motion to preserve a short gap behind the player.
+            Friend->SetActorLocationAndRotation(Floor(P+D.GetSafeNormal2D()*FMath::Min(D.Size2D()-100.,Dt*535.)),D.Rotation()+FRotator(0,90,0));
+        }
         if(FVector::Dist2D(W->GetActorLocation(),Objective())<125 && D.Size2D()<160 && !W->IsRolling())Scene(EJ::Ambush,9);
         return;
     }

@@ -68,6 +68,7 @@ void ATrialRange::Open(AWalker& Player)
         return Cost;
     };
     C->LifeCost=[this](int Id){return Id==Lance && C->Corruption>=High?BloodToll:0.f;};
+    // Campaign uses the shared spell presentation but never Select or ResetCourt.
     if(UDemoJourney::Enabled())
     {
         Story=GetGameInstance()->GetSubsystem<UDemoJourney>();

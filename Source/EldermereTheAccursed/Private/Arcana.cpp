@@ -47,7 +47,7 @@ void UArcana::LoadKeys()
 }
 bool UArcana::Bind(int32 Index,FKey Key)
 {
-    if(UDemoJourney::Enabled() && (Key==EKeys::E || Key==EKeys::I || Key==EKeys::H || Key==EKeys::M || Key==EKeys::J || Key==EKeys::K || Key==EKeys::Q || Key==EKeys::F || Key==EKeys::Enter || Key==EKeys::F12))return false;
+    if(UDemoJourney::Enabled() && (Key==EKeys::BackSpace || Key==EKeys::E || Key==EKeys::I || Key==EKeys::H || Key==EKeys::M || Key==EKeys::J || Key==EKeys::K || Key==EKeys::Q || Key==EKeys::F || Key==EKeys::Enter || Key==EKeys::F12))return false;
     if(!Keys.IsValidIndex(Index) || !Usable(Key))return false;
     const int32 Other=Keys.Find(Key);
     if(Other!=-1)Keys[Other]=Keys[Index];

@@ -69,7 +69,7 @@ bool AGroundsPC::Controls(AWalker& W,FKey Key)
         }
         return true;
     }
-    if(Key==EKeys::LeftMouseButton && Pointing && FMath::Abs(P.X)<250 && P.Y>=24 && P.Y<=96)
+    if((!W.Range || !W.Range->Story || W.Range->Story->Learned()) && Key==EKeys::LeftMouseButton && Pointing && FMath::Abs(P.X)<250 && P.Y>=24 && P.Y<=96)
     {
         Selected=FMath::Min(3,int((P.X+250)/100));
         bBook=true;
@@ -137,7 +137,7 @@ void AGroundsHUD::Bar(AGroundsPC& PC,AWalker& W)
         }
     }
     DrawRect(Ink,14,13,325*S,32*S);
-    DrawText(C.Profile+TEXT("    /    Tab  Spells    Esc  Pause"),Gold,25,13+8*S,GEngine->GetMediumFont(),S);
+    DrawText(C.Profile+(W.Range && W.Range->Story && !W.Range->Story->Learned()?TEXT("    /    Esc  Pause"):TEXT("    /    Tab  Spells    Esc  Pause")),Gold,25,13+8*S,GEngine->GetMediumFont(),S);
     Box(-348,10,696,98,Ink);
     Box(-348,108,696,1,Gold);
     Box(-240,86,233,8,FLinearColor(.12f,.04f,.04f));
@@ -185,6 +185,8 @@ void AGroundsHUD::Bar(AGroundsPC& PC,AWalker& W)
             else if(Hover->ActorHasTag("Remains"))Name=TEXT("Remains   /   Raise the Dead");
             else if(Hover->ActorHasTag("Ally"))Name=TEXT("Undead servant");
             else Name=TEXT("Hostile target");
+            if(W.Range && W.Range->Story && Hover->ActorHasTag("Remains"))Name=TEXT("Remains");
+            if(W.Range && W.Range->Story && W.Range->Story->Sigil.Get()==Hover)Name=TEXT("Unstable seal");
             if(C.Active<0){Box(-153,122,306,30,Ink);Label(Name,0,137,1,Gold,295);}
         }
         return;

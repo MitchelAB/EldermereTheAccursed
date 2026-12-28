@@ -7,4 +7,10 @@ if not exist "%EXE%" (
   pause
   exit /b 1
 )
-start "" "%EXE%" /Game/Valemere/L_ValemereStudy -EldermereDemo -UserDir="%CD%\Saved\DemoPlayer" -WindowedFullscreen -ResX=3440 -ResY=1440 -NoSplash -ExecCmds="r.DynamicRes.OperationMode 0,r.AntiAliasingMethod 4,r.ScreenPercentage 75,r.MotionBlurQuality 0,t.MaxFPS 120"
+set "QUALITY="
+set "PERCENT=75"
+if /i "%~1"=="light" (
+  set "QUALITY=sg.PostProcessQuality 1,sg.ShadowQuality 1,sg.GlobalIlluminationQuality 1,sg.ReflectionQuality 1,sg.EffectsQuality 2,sg.AntiAliasingQuality 1,sg.TextureQuality 2,"
+  set "PERCENT=58"
+)
+start "" "%EXE%" /Game/Valemere/L_ValemereStudy -EldermereDemo -UserDir="%CD%\Saved\DemoPlayer" -WindowedFullscreen -ResX=3440 -ResY=1440 -NoSplash -ExecCmds="%QUALITY%r.DynamicRes.OperationMode 0,r.AntiAliasingMethod 4,r.ScreenPercentage %PERCENT%,r.MotionBlurQuality 0,t.MaxFPS 120"

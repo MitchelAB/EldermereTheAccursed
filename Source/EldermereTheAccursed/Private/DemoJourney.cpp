@@ -25,7 +25,7 @@ FVector UDemoJourney::Objective() const
     {
         case EJ::Farm:return {-781,-773,0};
         case EJ::Request:return {-21,-228,0};
-        case EJ::Escort:return {-465,1230,0};
+        case EJ::Escort:return {-158,2240,0};
         case EJ::Flight:return {1300,100,0};
         case EJ::Seal:return {-60,0,0};
         case EJ::Gallery:return {685,0,0};
@@ -80,7 +80,7 @@ void UDemoJourney::Interact()
     }
     if(State.Stage==EJ::Threshold && Save(EJ::Threshold))
     {
-        State.Stage=EJ::Stag;
+        HintTime=0;State.Stage=EJ::Stag;
         Encounter();return;
     }
     if(State.Stage==EJ::Arrival && Save(EJ::First))
@@ -105,7 +105,28 @@ bool UDemoJourney::Input(AGroundsPC& PC,FKey Key)
     if(Key==EKeys::Escape)return false;
     if(State.Stage==EJ::Create)
     {
-        if(Key==EKeys::Up || Key==EKeys::Down){Slot=(Slot+(Key==EKeys::Up?1:3))%3+1;HintTime=0;}
+        if(Key==EKeys::LeftMouseButton)
+        {
+            float MX,MY;int SX,SY;PC.GetViewportSize(SX,SY);
+            const float Unit=FMath::Min(SX/1200.f,SY/760.f);
+            if(PC.GetMousePosition(MX,MY) && Unit>0)
+            {
+                float X=(MX-SX*.5f)/Unit,Y=(MY-SY*.5f)/Unit;
+                if(X>=-530 && X<=-170)
+                {
+                    if(Y>=145 && Y<=191)Begin();
+                    else if(Y>=196 && Y<=243)Load(X>-350);
+                    else if(Y>=-193 && Y<=-148)Slot=Slot%3+1;
+                    else if(Y>=-89 && Y<=-45)
+                    {
+                        if(X>-315)State.Cloth=(State.Cloth+1)%3;
+                        else State.Difficulty=(State.Difficulty+(X>-430?1:2))%3;
+                        Place();
+                    }
+                }
+            }
+        }
+        else if(Key==EKeys::Up || Key==EKeys::Down){Slot=(Slot+(Key==EKeys::Up?1:3))%3+1;HintTime=0;}
         else if(Key==EKeys::Left || Key==EKeys::Right)State.Difficulty=(State.Difficulty+(Key==EKeys::Left?2:1))%3;
         else if(Key==EKeys::Tab){State.Cloth=(State.Cloth+1)%3;Place();}
         else if(Key==EKeys::Enter)Begin();
@@ -234,10 +255,10 @@ void UDemoJourney::Draw(AGroundsHUD& H,UCanvas& Screen)
         Box(-267,-332,534,40,Ink);Label(Task(),0,-312,1.1f,Gold,504);
         FVector Delta=Objective()-W->GetActorLocation();
         auto Point=H.Project(Floor(Objective())+FVector(0,0,118));
-        if(Delta.Size2D()>4)
+        if(Delta.Size2D()>105)
         {
             float A=(Point.X-X)/S,B=(Point.Y-Y)/S;
-            float Div=FMath::Max3(1.f,FMath::Abs(A)/520,FMath::Abs(B)/211);
+            float Div=FMath::Max3(1.f,FMath::Abs(A)/520,FMath::Abs(B)/135);
             A/=Div;B/=Div;
             Box(A-29,B-14,58,27,Ink);
             Label(FString::Printf(TEXT("%.0f m"),Delta.Size2D()/100),A,B,1.03f,Gold);
@@ -309,5 +330,9 @@ void UDemoJourney::Draw(AGroundsHUD& H,UCanvas& Screen)
         Label(FString::Printf(TEXT("Mastery   •   Bolt %d    /    Soul %d    /    %s"),State.BoltMastery,State.SoulMastery,Won()?TEXT("Void Hunger"):TEXT("Passive dormant")),0,76,1,Paper);
         Label(TEXT("F10    Manual save in safety         I    Close"),0,130,1.14f,Gold);
     }
-    if(HintTime>0 || FailedSave){Box(-385,-269,770,36,Ink);Label(Notice,0,-251,1.1f,Paper);}
+    if(HintTime>0 || FailedSave)
+    {
+        float YNote=State.Stage==EJ::Stag?185.f:State.Stage==EJ::Create?338.f:-251.f;
+        Box(-385,YNote-18,770,36,Ink);Label(Notice,0,YNote,1.1f,Paper);
+    }
 }

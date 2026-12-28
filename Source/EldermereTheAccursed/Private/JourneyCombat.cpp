@@ -89,6 +89,12 @@ void UDemoJourney::OnSeal(AActor* Object)
 }
 void UDemoJourney::Encounter()
 {
+    if(State.Stage>=EJ::Arrival && State.Stage<=EJ::Victory && !R->ActorHasTag(TEXT("CryptBed")))
+    {
+        R->Tags.Add(TEXT("CryptBed"));
+        auto* Bed=CryptMesh(W,{0,0,-115},TEXT("/Engine/BasicShapes/Cube"),{210,210,.5},false);
+        Bed->GetStaticMeshComponent()->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/WarlockStory/Dev/ArcaneKit/M_ArcaneIron")));
+    }
     if(State.Stage>=EJ::Arrival && State.Stage<=EJ::Seal && !Gate.IsValid())Door(*this);
     if(State.Stage==EJ::Seal && !Sigil.IsValid())Seal(*this);
     const float Scale=.75f+.25f*State.Difficulty;

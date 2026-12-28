@@ -1,4 +1,4 @@
-param([string]$Name='Journey',[switch]$Capture,[switch]$Measure,[int]$Scale=75,[switch]$Recovery)
+param([string]$Name='Journey',[switch]$Capture,[switch]$Measure,[switch]$Light,[int]$Scale=75,[switch]$Recovery)
 $ErrorActionPreference='Stop'
 Set-Location (Split-Path $PSScriptRoot)
 $root=$PWD.Path
@@ -10,7 +10,8 @@ $dir="$root/Saved/Review/Route-$([guid]::NewGuid().ToString('N'))"
 $log="$root/Saved/Logs/$Name.log"
 $flags=@('/Game/Valemere/L_ValemereStudy','-EldermereDemo','-DemoCheck','-NoSplash','-NoSound','-Unattended','-RenderOffscreen','-windowed','-ForceRes',"-abslog=`"$log`"","-UserDir=`"$dir`"")
 if($Capture -or $Measure){
- $flags+=@('-ResX=3440','-ResY=1440',"-ReviewDir=`"$dir`"","-ExecCmds=`"r.ScreenPercentage $Scale,r.DynamicRes.OperationMode 0,r.AntiAliasingMethod 4,r.VSync 0,r.MotionBlurQuality 0,t.MaxFPS 0`"")
+ $quality=if($Light){'sg.PostProcessQuality 1,sg.ShadowQuality 1,sg.GlobalIlluminationQuality 1,sg.ReflectionQuality 1,sg.EffectsQuality 2,sg.AntiAliasingQuality 1,sg.TextureQuality 2,'}else{''}
+ $flags+=@('-ResX=3440','-ResY=1440',"-ReviewDir=`"$dir`"","-ExecCmds=`"${quality}r.ScreenPercentage $Scale,r.DynamicRes.OperationMode 0,r.AntiAliasingMethod 4,r.VSync 0,r.MotionBlurQuality 0,t.MaxFPS 0`"")
  if(!$Capture){$flags=$flags | Where-Object {$_ -notlike '-ReviewDir=*'}}
 }else{
  $flags+=@('-NullRHI','-benchmark','-fps=40','-benchmarkseconds=240','-ResX=1720','-ResY=720')
@@ -20,4 +21,32 @@ $p=Start-Process -WindowStyle Hidden -FilePath $exe -ArgumentList $flags -PassTh
 if(!$p.WaitForExit(360000)){throw "Timeout $($p.Id) inspect $log"}
 Select-String -Path $log -Pattern 'JOURNEY ' | ForEach-Object Line
 if($p.ExitCode -ne 0 -or !(Select-String 'JOURNEY PASS' $log -Quiet) -or (Select-String 'JOURNEY FAIL|Fatal error:|Ensure condition failed|LogLinker: Warning:.*Failed to load|Error: .*Failed to find' $log -Quiet)){throw "Review $log"}
-"PASS $Name, exit 0, isolated at $dir"
+# Inspect the records the game actually committed. Only inspect this new test root.
+$records=Join-Path $dir 'Saved/EldermereDemo/1'
+function Read-DemoRecords([string]$Stream){
+    foreach($f in Get-ChildItem -LiteralPath (Join-Path $records $Stream) -Filter *.sav | Sort-Object Name){
+        $data=Get-Content -LiteralPath $f.FullName -Raw
+        if($Recovery -and $data -eq 'bad record'){continue}
+        if($data -notmatch '^ELD1\|[A-F0-9]{8}\|'){throw "Unexpected save format $($f.Name)"}
+        ($data -split '\|',3)[2] | ConvertFrom-Json
+    }
+}
+$auto=@(Read-DemoRecords Auto)
+if(($auto.stage | Select-Object -Unique) -join ',' -ne 'Dawn,Farm,Request,Escort,Flight,Arrival,First,Seal,Gallery,Threshold,Victory,Surface,Settlement'){throw 'Incomplete checkpoint sequence'}
+foreach($s in $auto){
+    if($s.identity -ne $auto[0].identity -or $s.bond -ne 'UnboundVoid' -or $s.profession -ne 'Farmer' -or $s.difficulty -ne 1 -or $s.cloth -ne 1){throw 'Changed character identity'}
+    $early=$s.stage -in 'Dawn','Farm','Request','Escort','Flight','Arrival'
+    $escaped=$s.stage -in 'Surface','Settlement'
+    if($early -and $s.loadout.Count){throw 'Premature access'}
+    if(!$early -and !$escaped -and ($s.loadout -join ',') -ne 'VoidBolt,,,'){throw 'Intro slot leak'}
+    if(!$escaped -and $s.taint -ne 0){throw 'Early corruption'}
+    if($escaped -and (!$s.equipped -or ($s.loadout -join ',') -ne 'VoidBolt,SoulStrike,,')){throw 'Missing equipped rune'}
+}
+$wins=@($auto | Where-Object stage -eq 'Victory')
+if($wins.Count -ne 2 -or $wins[0].claimed -or !$wins[1].claimed -or $wins[1].gold-$wins[0].gold -ne 15 -or $wins[0].xp -ne 205){throw 'Unexpected reward transaction'}
+if($Recovery){
+    $manual=@(Read-DemoRecords Manual)
+    if($manual.Count -ne 1 -or $manual[0].stage -ne 'Threshold' -or $manual[0].claimed -or $manual[0].xp -ne 85 -or $manual[0].identity -ne $auto[0].identity){throw 'Manual snapshot contaminated'}
+    if(!(Test-Path "$records/Auto/*.pending") -or !(Test-Path "$records/../2/Auto/123.sav")){throw 'Missing preservation fixtures'}
+}
+"PASS $Name, exit 0, $($auto.Count) consistent autosaves, isolated at $dir"

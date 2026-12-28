@@ -2,7 +2,9 @@
 
 [Demo progress and launch guide](Docs/Demo.md) · [Approved scope](Docs/GameDesign/playable_demo_v0.1/README.md) · [Test evidence](Docs/DevelopmentLog.md) · [Asset provenance](Docs/AssetRegistry.md)
 
-The instructions below reproduce the two development environments. They use practice profiles. The single-player story follows separate rules.
+**Play the story** after building both maps below. Run [Scripts/Play Demo.cmd](Scripts/Play%20Demo.cmd) in the built Windows checkout. Type a name, press Enter and follow the byre marker. F12 resumes a selected character. For the reduced-load preset run `& './Scripts/Play Demo.cmd' light` in PowerShell. See [the controls and acceptance report](Docs/Demo.md) before testing.
+
+The remaining launch instructions reproduce the two development environments. They use practice profiles. The single-player story follows separate rules.
 
 ## Build from a fresh checkout
 
@@ -62,7 +64,7 @@ Expect 21 stops on the baseline trail and 29 on the extended walk, including 25 
 
 ## Practice scope and known issues
 
-These are development grants for three practice profiles with six distinct spells, four standard slots and a locked ultimate. Costs, cooldowns, passives, summon capacity and corruption are provisional. The [campaign rules](Docs/GameDesign) take precedence over historical notes here. In particular the range does not implement the fixed one-spell introduction, Sanguine Drain starter, new resource framework, passive and escape gates, or checkpoint transactions. No authored campaign, full inventory, complete spell catalogue, multiplayer or procedural dungeons. UE 5.9 is retained. Keep the first-person archive separate.
+These are development grants for three practice profiles with six distinct spells, four standard slots and a locked ultimate. Costs, cooldowns, passives, summon capacity and corruption are provisional. The [campaign rules](Docs/GameDesign) take precedence over historical notes here. In particular the range does not implement the fixed one-spell introduction, Sanguine Drain starter, new resource framework, passive and escape gates, or checkpoint transactions. The separate demo covers only the Farmer opening through first settlement. No full campaign, full inventory, complete spell catalogue, multiplayer or procedural dungeons. UE 5.9 is retained. Keep the first-person archive separate.
 
 - The character is a temporary mannequin. Combatants can crowd doorways. The servant gait, Shadow Lash visuals and approximate stone collision need refinement.
 - Buildings and trees can fade too early. Window outlines can persist during fades and the player can lose contrast on paving. The new steps use a smooth collision slope. Foot placement and lighting need visual review.

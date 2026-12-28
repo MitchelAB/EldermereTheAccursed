@@ -53,7 +53,7 @@ void AGroundsPC::MenuChoose(int Row)
         }
         if(Row==1 && R)R->ShowBars=!R->ShowBars;
         if(Row==2 && R)R->Numbers=!R->Numbers;
-        if(Row==3){SetMenu(false);bBook=true;}
+        if(Row==3){SetMenu(false);bBook=!R || !R->Story || R->Story->Learned();}
         if(Row==4){bOptions=false;Highlight=1;}
     }
     else if(Row==0)SetMenu(false);

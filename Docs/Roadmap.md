@@ -6,7 +6,7 @@ Owner approved [Accelerated Playable Demo v0.1](GameDesign/playable_demo_v0.1/RE
 
 ## Implementation status
 
-See [build, launch and test evidence](Demo.md). **Latest demo build · M7 · Valemere descent and first resident**. Next in sequence is M8.
+See [build, launch and test evidence](Demo.md). **Latest demo build · M8 · Windows demo delivery and scoped acceptance**. See the scoped evidence and outstanding review items in the demo notes.
 
 ## Retained full introduction roadmap (future expansion)
 

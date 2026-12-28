@@ -202,6 +202,7 @@ void AGroundsPC::BeginPlay()
     Super::BeginPlay();
     bShowMouseCursor=true;
     SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
+    // Dedicated demo driver only. Do not honour range automation switches.
     if(UDemoJourney::Enabled())return;
     bWalkTest=FParse::Param(FCommandLine::Get(),TEXT("WalkCheck"));
     bCastTest=FParse::Param(FCommandLine::Get(),TEXT("CastCheck"));
