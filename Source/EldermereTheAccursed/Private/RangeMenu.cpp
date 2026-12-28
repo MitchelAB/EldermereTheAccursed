@@ -9,8 +9,11 @@
 void AGroundsPC::SetMenu(bool Open)
 {
     if(Open==bMenu)return;
+    Following=false;
     SetPause(Open);
     bMenu=IsPaused();
+    if(auto* Hero=GetPawn<AWalker>(); Hero && Hero->Range && Hero->Range->Story)
+        Hero->Range->Story->PauseVoice(bMenu);
     bOptions=false;
     bQuitConfirm=false;
     Highlight=0;
@@ -65,6 +68,8 @@ void AGroundsPC::MenuChoose(int Row)
             if(Row==5)J.LessFlash=!J.LessFlash;
             if(Row==6)J.ReducedHUD=!J.ReducedHUD;
             if(Row==7)J.LargeText=!J.LargeText;
+            if(Row==8)J.ShowMap=!J.ShowMap;
+            if(Row==9)J.ShowTracker=!J.ShowTracker;
         }
         if(Row==MenuRows()-1){bOptions=false;Highlight=1;}
     }

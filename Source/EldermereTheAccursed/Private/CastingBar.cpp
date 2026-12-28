@@ -77,7 +77,7 @@ bool AGroundsPC::Controls(AWalker& W,FKey Key)
         }
         return true;
     }
-    if((!W.Range || !W.Range->Story || W.Range->Story->Learned()) && Key==EKeys::LeftMouseButton && Pointing && FMath::Abs(P.X)<250 && P.Y>=24 && P.Y<=96)
+    if(!Presentation && (!W.Range || !W.Range->Story || W.Range->Story->Learned()) && Key==EKeys::LeftMouseButton && Pointing && FMath::Abs(P.X)<250 && P.Y>=24 && P.Y<=96)
     {
         Selected=FMath::Min(3,int((P.X+250)/100));
         bBook=true;

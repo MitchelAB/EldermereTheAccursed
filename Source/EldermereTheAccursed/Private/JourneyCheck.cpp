@@ -95,7 +95,7 @@ static void CaptureJourney(UDemoJourney& Journey,float Dt)
     const bool Capture=FParse::Value(FCommandLine::Get(),TEXT("ReviewDir="),Dir);
     if(Capture)
     {
-        if(Journey.Age<.65f || (Step==EJourney::Ambush && Journey.SceneTime<5.83f) ||
+        if(Journey.Age<.65f || (Step==EJourney::Ambush && Journey.SceneTime<1.68f) ||
             (Step==EJourney::Fall && Journey.SceneTime<.78f) || (Step==EJourney::Dawn && Journey.SceneTime<3.3f) ||
             (Step==EJourney::Stag && !Journey.Dead && Journey.Windup<=0))return;
         int Id=int(Step);
@@ -118,7 +118,19 @@ static void CaptureJourney(UDemoJourney& Journey,float Dt)
         if(Step==EJourney::Victory && Here.X>4750)Id=32;
         if(Step==EJourney::Stag && Journey.Pattern>0 && Journey.Pattern<4)Id=32+Journey.Pattern;
         if(Step==EJourney::Surface && Journey.Checks==3)Id=20;
+        if(Step==EJourney::Ambush)
+        {
+            float At=Journey.SceneTime;
+            Id=At<2.57f?47:At<3.7f?48:At<5.36f?49:At<5.83f?50:At<7.9f?5:51;
+        }
+        if(Step==EJourney::Dawn && Journey.SceneTime>16.5f)Id=52;
+        if(Step==EJourney::Arrival && Journey.W->IsRolling())Id=53;
+        if(Step==EJourney::Arrival && !Journey.StoryLocked() && Here.Y< -1000 && !Journey.W->IsRolling())Id=54;
+        if(Step==EJourney::Escort && Here.Y>980)Id=55;
+        if(Step==EJourney::Request && !Journey.InteractText().IsEmpty())Id=56;
+        if(Step==EJourney::Seal && Journey.Tour==6)Id=57;
         if(Journey.Pack)Id=37;
+        if(Journey.Journal)Id=46;
         if(Journey.Dead)Id=44;
         if(Step==EJourney::Create && Journey.TestPhase>=10)Id=45;
         if(Step==EJourney::Surface && Journey.Checks==6)Id=21;
@@ -212,6 +224,9 @@ static bool ReviewPages(UDemoJourney& J,AGroundsPC& PC,float Dt)
             if(Step==3)
             {
                 if(!PC.bOptions){J.Fail(TEXT("UI settings"));return false;}
+                PC.MenuChoose(8);PC.MenuChoose(9);
+                if(J.ShowMap || J.ShowTracker){J.Fail(TEXT("map settings"));return false;}
+                PC.MenuChoose(8);PC.MenuChoose(9);
                 const bool Was=J.LessFlash;
                 PC.MenuChoose(5);
                 if(Was==J.LessFlash){J.Fail(TEXT("UI setting ignored"));return false;}
@@ -234,6 +249,20 @@ void UDemoJourney::Check(float Dt)
     auto* PC=Cast<AGroundsPC>(W->GetController());
     if(!PC)return;
     if(FailedSave){Fail(TEXT("write"));return;}
+    if(!StoryLocked() && !Dead && Age>1.5f)
+    {
+        static int Last=-1;
+        if(Last!=int(State.Stage))
+        {
+            Last=int(State.Stage);
+            UE_LOG(LogTemp,Display,TEXT("JOURNEY guide %d %s / %s path %d target %s"),Last,*Quest(),*ActionText(),GuidePath.Num(),*NextPoint.ToString());
+            if(ActionText().IsEmpty() || (State.Stage==EJ::Settlement && HasGuide)){Fail(TEXT("objective after transition"));return;}
+        }
+        if(State.Stage==EJ::Seal && Tour==0 && Known(-40,-35)){Fail(TEXT("premature vault"));return;}
+        if(State.Stage==EJ::Victory && (!Known(-75,36) || !Known(-40,-32))){Fail(TEXT("exploration restore"));return;}
+        if(State.Stage==EJ::Threshold && ManualCheckpoint && (!Known(-75,36) || Known(91,0)))
+        {Fail(TEXT("manual map rollback"));return;}
+    }
     if(ReviewPages(*this,*PC,Dt))return;
     if(State.Stage==EJ::Seal && FParse::Param(FCommandLine::Get(),TEXT("CryptReview")) && ReviewTime<2.75f &&
         FVector::Dist2D(W->GetActorLocation(),FVector(-4500,0,0))<62)
@@ -291,13 +320,26 @@ void UDemoJourney::Check(float Dt)
         else Fail(TEXT("unexpected character recovery state"));
         return;
     }
-    if(Recovery && State.Stage==EJ::Dawn && TestPhase==0 && Age>3)
+    if(Recovery && State.Stage==EJ::Dawn && TestPhase==0 && SceneTime>1.5f)
     {
         TestPhase=-1;
         if(!Load())Fail(TEXT("cinematic restore"));
         return;
     }
-    if(TestPhase==-1 && State.Stage==EJ::Farm)TestPhase=0;
+    if(TestPhase==-1 && State.Stage==EJ::Dawn && SceneTime>4)
+    {
+        TestPhase=-5;
+        PC->Controls(*W,EKeys::Escape);
+        FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(PC,[this,PC,Stamp=SceneTime](float)
+        {
+            if(!PC->IsPaused() || SceneTime!=Stamp){Fail(TEXT("Dawn clock pause"));return false;}
+            PC->Controls(*W,EKeys::Escape);
+            UE_LOG(LogTemp,Display,TEXT("JOURNEY narration pause and resume"));
+            return false;
+        }),.4f);
+        return;
+    }
+    if((TestPhase==-1 || TestPhase==-5) && State.Stage==EJ::Farm)TestPhase=0;
     if(Recovery && TestPhase==0 && State.Stage==EJ::Ambush && SceneTime>3)
     {
         TestPhase=-3;
@@ -335,8 +377,10 @@ void UDemoJourney::Check(float Dt)
         return;
     }
     if(StoryLocked())return;
-    if(Recovery && State.Stage==EJ::Farm && TestPhase==0)
+    static bool CheckedPause=false;
+    if(Recovery && !CheckedPause && State.Stage==EJ::Farm && TestPhase==0)
     {
+        CheckedPause=true;
         TestPhase=-2;
         PC->Controls(*W,EKeys::Escape);
         if(!PC->bMenu || !PC->IsPaused()){Fail(TEXT("demo pause"));return;}
@@ -353,6 +397,26 @@ void UDemoJourney::Check(float Dt)
         return;
     }
     if(TestPhase==-2)TestPhase=0;
+    if(State.Stage==EJ::Farm && FParse::Param(FCommandLine::Get(),TEXT("InterfaceReview")))
+    {
+        static bool Reviewed=false;
+        if(!Reviewed)
+        {
+            if(!Journal)
+            {
+                auto* Page=PC->Presentation.Get();
+                if(!Page || !Page->Covers(Page->Screen*.5+FVector2D(Page->Screen.X*.5-156*Page->Scale(Page->Screen),-307*Page->Scale(Page->Screen))))
+                {Fail(TEXT("minimap mouse capture"));return;}
+                PC->Controls(*W,EKeys::F);
+                if(!Journal)Fail(TEXT("journal open"));
+                TestClock=.75f;return;
+            }
+            PC->Controls(*W,EKeys::Escape);
+            if(Journal || PC->bMenu){Fail(TEXT("journal close"));return;}
+            Reviewed=true;
+            UE_LOG(LogTemp,Display,TEXT("JOURNEY journal and minimap hit test pass"));
+        }
+    }
     if(State.Stage==EJ::Arrival)
     {
         if(R->bVale || C->Life!=FallHP || !C->Slots.IsValidIndex(0) || W->GetActorLocation().Z<40){Fail(TEXT("arrival"));return;}
@@ -561,6 +625,13 @@ void UDemoJourney::Check(float Dt)
         return;
     }
     if(W->Walking() || W->IsRolling())return;
-    if(FVector::Dist2D(W->GetActorLocation(),Objective())>75)W->Route(Floor(Objective()));
+    if(FVector::Dist2D(W->GetActorLocation(),Objective())>75)
+    {
+        if(!HasGuide){Fail(TEXT("missing opening waypoint"));return;}
+        const FVector Goal=GuidePath.Last();
+        if(!PC->GroundOrder(*W,Goal,false) || !PC->Following || PC->GroundOrder(*W,Goal,true))
+        {Fail(TEXT("ground command or drag deadband"));return;}
+        PC->Following=false; // release retains the last valid destination
+    }
     else if(State.Stage==EJ::Farm || State.Stage==EJ::Request)PC->Controls(*W,EKeys::E);
 }

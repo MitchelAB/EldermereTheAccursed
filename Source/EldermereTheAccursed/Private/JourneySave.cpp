@@ -2,6 +2,7 @@
 #include "TrialRange.h"
 #include "Grounds.h"
 #include "JsonObjectConverter.h"
+#include "Misc/Base64.h"
 #include "Misc/FileHelper.h"
 #include "Kismet/GameplayStatics.h"
 #include "MoviePlayer.h"
@@ -24,6 +25,11 @@ namespace JourneyFiles
     }
     bool Valid(const FJourneyRecord& S)
     {
+        if(!S.Explored.IsEmpty())
+        {
+            TArray<uint8> Map;
+            if(!FBase64::Decode(S.Explored,Map) || Map.Num()!=UDemoJourney::MapBytes)return false;
+        }
         FGuid Id;
         if(!FGuid::Parse(S.Identity,Id) || !Id.IsValid() || S.Name.IsEmpty() || S.Name.Len()>18 ||
             S.Profession!=TEXT("Farmer") || S.Bond!=TEXT("UnboundVoid") || S.Difficulty<0 || S.Difficulty>2 ||
@@ -61,8 +67,12 @@ namespace JourneyFiles
         if(IFileManager::Get().FileSize(*Path)>65536 || !FFileHelper::LoadFileToString(Text,*Path)
             || !Text.Split(TEXT("|"),&Version,&Rest))return ERead::Invalid;
         if(Version!=TEXT("ELD1"))return ERead::Unsupported;
-        if(!Rest.Split(TEXT("|"),&Checksum,&Json) || Checksum!=FString::Printf(TEXT("%08X"),FCrc::StrCrc32(*Json))
-            || !FJsonObjectConverter::JsonObjectStringToUStruct(Json,&Out,0,0,true) || !Valid(Out))return ERead::Invalid;
+        if(!Rest.Split(TEXT("|"),&Checksum,&Json) || Checksum!=FString::Printf(TEXT("%08X"),FCrc::StrCrc32(*Json)))return ERead::Invalid;
+        TSharedPtr<FJsonObject> Object;
+        if(!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json),Object) || !Object.IsValid())return ERead::Invalid;
+        // Older ELD1 snapshots have no map. All gameplay fields remain strictly required.
+        if(!Object->HasField(TEXT("explored")))Object->SetStringField(TEXT("explored"),TEXT(""));
+        if(!FJsonObjectConverter::JsonObjectToUStruct(Object.ToSharedRef(),&Out,0,0,true) || !Valid(Out))return ERead::Invalid;
         return ERead::Good;
     }
 }
@@ -91,6 +101,7 @@ bool UDemoJourney::Save(EJourney Next,bool Manual)
     if(!W->HasAuthority() || Dead || Travelling || (Manual && (StoryLocked() || Combat() || Next!=State.Stage)))return false;
     FJourneyRecord S=State;
     S.Stage=Next;
+    if(Survey.Num()==MapBytes)S.Explored=FBase64::Encode(Survey);
     S.Position=W->GetActorLocation();
     S.HP=C->Life; S.MP=C->Mana; S.Taint=C->Corruption;
     if(Next==EJourney::Arrival && State.Stage==EJourney::Fall){S.HP=FMath::Clamp(FallHP,1.f,99.f);S.MP=100;S.Position=FVector(-6450,-1800,93);}
@@ -118,6 +129,7 @@ bool UDemoJourney::Save(EJourney Next,bool Manual)
         UE_LOG(LogTemp,Error,TEXT("JOURNEY save rejected stage %d"),int(Next));
         return false;
     }
+    ConfirmObjective(State.Stage,Next);
     State=S;
     ManualCheckpoint=Manual;
     FailedSave=false;ShownSlot=0;
@@ -145,6 +157,7 @@ bool UDemoJourney::Load(bool Manual,bool Retry)
         }
         ManualCheckpoint=Manual;
         if(Backup)LastIssue=TEXT("Recovered backup");
+        FeedbackTime=0;RiseOnArrival=false;
         State=S;
         UE_LOG(LogTemp,Display,TEXT("JOURNEY loaded %d backup %d retry %d"),int(S.Stage),Backup,Retry);
         if(Retry){State.HP=100;State.MP=100;}
@@ -163,10 +176,11 @@ void UDemoJourney::Begin()
     State.Name=State.Name.TrimStartAndEnd();
     if(State.Name.IsEmpty()){Notify(TEXT("Type a name first"));return;}
     State.Identity=FGuid::NewGuid().ToString();
-    if(Save(EJourney::Dawn))Scene(EJourney::Dawn,14);
+    if(Save(EJourney::Dawn))Scene(EJourney::Dawn,21);
 }
 void UDemoJourney::Travel()
 {
+    StopVoice();
     Travelling=true;
     const bool CryptMap=State.Stage>=EJourney::Arrival && !Escaped();
     // No world references on the loading thread and no minimum wait imposed on travel.
@@ -189,6 +203,7 @@ void UDemoJourney::Travel()
 }
 void UDemoJourney::Menu()
 {
+    FeedbackTime=0;
     State=FJourneyRecord{};
     HintTime=0;ShownSlot=0;ManualCheckpoint=false;
     Travel();

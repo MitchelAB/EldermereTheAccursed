@@ -1,4 +1,4 @@
-param([string]$Name='Journey',[switch]$Capture,[switch]$Measure,[switch]$Light,[int]$Scale=75,[switch]$Recovery,[switch]$FullHistory,[string]$WindowsPackage,[switch]$FixedCapture,[switch]$Interface,[int]$Width=3440,[int]$Height=1440)
+param([string]$Name='Journey',[switch]$Capture,[switch]$Sound,[switch]$Measure,[switch]$Light,[int]$Scale=75,[switch]$Recovery,[switch]$FullHistory,[string]$WindowsPackage,[switch]$FixedCapture,[switch]$Interface,[int]$Width=3440,[int]$Height=1440)
 $ErrorActionPreference='Stop'
 Set-Location (Split-Path $PSScriptRoot)
 $root=$PWD.Path
@@ -10,6 +10,7 @@ $dir="$root/Saved/Review/Route-$([guid]::NewGuid().ToString('N'))"
 [IO.Directory]::CreateDirectory($dir)|Out-Null
 $log="$root/Saved/Logs/$Name.log"
 $flags=@('/Game/Valemere/L_ValemereStudy','-EldermereDemo','-DemoCheck','-NoSplash','-NoSound','-Unattended','-RenderOffscreen','-windowed','-ForceRes',"-abslog=`"$log`"","-UserDir=`"$dir`"")
+if($Sound){$flags=$flags | Where-Object {$_ -ne '-NoSound'}}
 if($Capture -and $Measure){throw 'Capture and timing require separate runs'}
 if($FixedCapture){
     if(!$Capture){throw 'FixedCapture requires Capture'}
@@ -56,7 +57,7 @@ if($p.ExitCode -ne 0 -or !(Select-String 'JOURNEY PASS' $log -Quiet) -or (Select
 if($Capture){
     $expected=@(0..16)+@(20..37)
     if($Interface){
-        $expected+=@(38..43)
+        $expected+=@(38..43)+@(46..57)
         if($Recovery){$expected+=@(44,45)}
         if(!(Select-String -LiteralPath $log -Pattern 'JOURNEY UI PASS' -Quiet)){throw 'UI check failed'}
     }
@@ -76,6 +77,7 @@ function Read-DemoRecords([string]$Stream){
 $auto=@(Read-DemoRecords Auto)
 if(($auto.stage | Select-Object -Unique) -join ',' -ne 'Dawn,Farm,Request,Escort,Flight,Arrival,First,Seal,Gallery,Threshold,Victory,Surface,Settlement'){throw 'Incomplete checkpoint sequence'}
 foreach($s in $auto){
+    if([Convert]::FromBase64String($s.explored).Length -ne 15360){throw 'Exploration snapshot missing'}
     if($s.identity -ne $auto[0].identity -or $s.bond -ne 'UnboundVoid' -or $s.profession -ne 'Farmer' -or $s.difficulty -ne 1 -or $s.cloth -ne 1){throw 'Changed character identity'}
     $early=$s.stage -in 'Dawn','Farm','Request','Escort','Flight','Arrival'
     $escaped=$s.stage -in 'Surface','Settlement'

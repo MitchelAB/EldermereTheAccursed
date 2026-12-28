@@ -25,6 +25,8 @@ USTRUCT()
 struct FJourneyRecord
 {
     GENERATED_BODY()
+    // Optional in the original ELD1 format. No progression is inferred from this map.
+    UPROPERTY() FString Explored;
     UPROPERTY() FString Identity;
     UPROPERTY() FString Name;
     UPROPERTY() FString Profession=TEXT("Farmer");
@@ -103,8 +105,37 @@ public:
     void Opening(float Dt);
     void Begin();
     int Slot=1;
-    EJourney MarkerStage=EJourney::Create;
-    FVector Marker=FVector::ZeroVector;
+    bool RiseOnArrival=false;
+    FVector EscortStart=FVector::ZeroVector;
+    FString DawnCaption(float T);
+    void StopVoice();
+    void PauseVoice(bool Pause);
+    TWeakObjectPtr<class UAudioComponent> Narrator;
+    int VoiceIndex=-1;
+    bool ShowMap=true, ShowTracker=true, Journal=false;
+    void ResetGuide();
+    void UpdateGuide(float Dt);
+    void Chart();
+    bool Known(int North,int East) const;
+    bool CanChart(FVector Spot) const;
+    FString Area() const;
+    FString Quest() const;
+    FString ActionText() const;
+    FString InteractText() const;
+    FString Accomplished(EJourney Stage) const;
+    void ConfirmObjective(EJourney Previous,EJourney Next);
+    TArray<uint8> Survey;
+    TMap<int,bool> Terrain;
+    static constexpr int Cell=60;
+    static constexpr int MapBytes=3*256*160/8;
+    float SurveyDelay=0,PathDelay=0,FeedbackTime=0;
+    FString Feedback;
+    EJourney Guided=EJourney::Create;
+    FVector LastOrigin=FVector::ZeroVector,LastGoal=FVector::ZeroVector;
+    FVector GoalPoint=FVector::ZeroVector,NextPoint=FVector::ZeroVector;
+    TArray<FVector> GuidePath;
+    bool HasGuide=false,AtCorner=false,AwaitFriend=false;
+    float DistanceLeft=0;
     int ShownSlot=0;
     FString SlotSummary;
     FString DescribeSlot() const;

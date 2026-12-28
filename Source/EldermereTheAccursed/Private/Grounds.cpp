@@ -81,7 +81,7 @@ void AWalker::CalcCamera(float Dt,FMinimalViewInfo& Out)
         {
             Out.PostProcessBlendWeight=1;
             Out.PostProcessSettings.bOverride_SceneColorTint=true;
-            const float Light=FMath::SmoothStep(9.f,12.f,Story.SceneTime);
+            const float Light=FMath::SmoothStep(14.f,16.4f,Story.SceneTime);
             Out.PostProcessSettings.SceneColorTint=FLinearColor(.19f,.15f,.27f)+FLinearColor(.85f,.75f,.58f)*Light;
         }
     }
@@ -129,6 +129,12 @@ void AWalker::StopRoute()
 bool AWalker::Route(FVector Goal)
 {
     if(!HasAuthority() || IsRolling() || Goal.ContainsNaN())return false;
+    if(Range && Range->Story && !Range->bVale)
+    {
+        auto& J=*Range->Story;
+        if((J.State.Stage<=EJourney::Seal && Goal.X>=-1620) || (!J.Won() && Goal.X>=3550) ||
+            (J.State.Stage==EJourney::Stag && Goal.X<=1100))return false;
+    }
     auto* Nav=UNavigationSystemV1::GetCurrent(GetWorld());
     FNavLocation Ground;
     if(!Nav || !Nav->ProjectPointToNavigation(Goal,Ground,FVector(48,48,75))
@@ -198,13 +204,14 @@ void AWalker::Tick(float Dt)
             else AddMovementInput(Delta.GetSafeNormal2D(),FMath::Clamp(Distance/55.,.32,1.));
         }
     }
-    const bool Moving=IsRolling() || GetVelocity().Size2D()>8;
+    const bool PracticeRoll=IsRolling() && !(Range && Range->Story);
+    const bool Moving=PracticeRoll || GetVelocity().Size2D()>8;
     if(Moving!=bRunning && Idle && Jog)
     {
         bRunning=Moving;
         GetMesh()->PlayAnimation(Moving?Jog:Idle,true);
     }
-    if(bRunning)GetMesh()->SetPlayRate(IsRolling()?1.7f:FMath::Clamp(float(GetVelocity().Size2D())/415.f,.5f,1.35f));
+    if(bRunning)GetMesh()->SetPlayRate(PracticeRoll?1.7f:FMath::Clamp(float(GetVelocity().Size2D())/415.f,.5f,1.35f));
     ClearSight(Dt);
 }
 
@@ -263,8 +270,29 @@ void AGroundsPC::Note(const FString& Text)
     Message=Text;
     Until=GetWorld()->GetTimeSeconds()+2;
 }
+void AGroundsPC::FlushPressedKeys()
+{
+    Following=false;
+    Super::FlushPressedKeys();
+}
+bool AGroundsPC::GroundOrder(AWalker& W,FVector Goal,bool Drag)
+{
+    if(Drag && W.Walking() && FVector::DistSquared2D(W.Destination,Goal)<75*75)return false;
+    if(Drag && FVector::DistSquared2D(W.GetActorLocation(),Goal)<45*45)return false;
+    if(!W.Route(Goal))return false;
+    if(!Drag)
+    {
+        RunePoint=W.Destination;
+        RuneStart=GetWorld()->GetTimeSeconds();
+        Following=W.Range && W.Range->Story;
+        FollowDelay=.14f;
+    }
+    return true;
+}
+
 bool AGroundsPC::InputKey(const FInputKeyEventArgs& Args)
 {
+    if(Args.Key==EKeys::LeftMouseButton && Args.Event!=IE_Repeat)Following=false;
     if(auto* W=GetPawn<AWalker>(); W && (Args.Event==IE_Pressed || Args.Event==IE_DoubleClick))
     {
         if(Args.Event==IE_DoubleClick && bMenu)return true;
@@ -283,7 +311,7 @@ bool AGroundsPC::InputKey(const FInputKeyEventArgs& Args)
             {
                 if(!W->Dodge(Point))Note(TEXT("Dodge unavailable"));
             }
-            else if(!W->Route(Point))Note(TEXT("No clear path"));
+            else if(!GroundOrder(*W,Point,false))Note(TEXT("No clear path"));
             return true;
         }
     }
@@ -294,6 +322,19 @@ void AGroundsPC::PlayerTick(float Dt)
     Super::PlayerTick(Dt);
     if(auto* W=GetPawn<AWalker>())
     {
+        if(Following)
+        {
+            auto* J=W->Range?W->Range->Story.Get():nullptr;
+            if(!J || J->Dead || J->FailedSave || J->StoryLocked() || J->Pack || J->Journal || bMenu || bBook ||
+                !FApp::HasFocus())Following=false;
+            else if(!W->IsRolling() && (FollowDelay-=Dt)<=0)
+            {
+                FollowDelay=.14f;
+                FVector Where;
+                AActor* Target=nullptr;
+                if(Cursor(Where,Target))GroundOrder(*W,Where,true);
+            }
+        }
         if(bWalkTest)WalkTest(*W,Dt);
         if(bCastTest)CastTest(*W,Dt);
         if(bValeTest)ValeTest(*W,Dt);
@@ -305,6 +346,18 @@ void AGroundsHUD::DrawHUD()
     auto* PC=Cast<AGroundsPC>(PlayerOwner);
     auto* W=PC?PC->GetPawn<AWalker>():nullptr;
     if(!W || !Canvas)return;
+    const double Pulse=GetWorld()->GetTimeSeconds()-PC->RuneStart;
+    if(W->Range && W->Range->Story && !PC->bMenu && !PC->bBook && !W->Range->Story->StoryLocked() && Pulse<.56)
+    {
+        const auto Tint=FLinearColor(1,.71f,.31f,1-Pulse/.56);
+        const double Radius=24+(W->Range->Story->LessFlash?0:Pulse*58);
+        for(int I=0;I<32;++I)
+        {
+            auto P=[&](int N){return Project(PC->RunePoint+FVector(0,0,6)+FRotator(0,N*11.25,0).Vector()*(N%8?Radius:Radius+9));};
+            auto A=P(I),B=P(I+1);
+            if(A.Z>0 && B.Z>0)DrawLine(A.X,A.Y,B.X,B.Y,Tint,2);
+        }
+    }
     if(W->Walking())
     {
         FVector P=Project(W->Destination+FVector(0,0,5));

@@ -65,7 +65,11 @@ void UDemoJourney::Interact()
     if(Won() && !State.Claimed)
     {
         State.Claimed=true;State.Gold+=15;State.Tonics++;
-        if(Save(State.Stage))Notify(TEXT("Conduit stored   /   Its Soul Strike rune sleeps until escape."));
+        if(Save(State.Stage))
+        {
+            Feedback=TEXT("Burial conduit claimed");FeedbackTime=3;
+            Notify(Escaped()?TEXT("Conduit stored   /   Open your pack with I to equip it."):TEXT("Conduit stored   /   Its Soul Strike rune sleeps until escape."));
+        }
         return;
     }
     if(!Combat() && Learned() && !Escaped())
@@ -119,6 +123,11 @@ bool UDemoJourney::Input(AGroundsPC& PC,FKey Key)
     if(Key==EKeys::F1 || Key==EKeys::F2 || Key==EKeys::F3 || Key==EKeys::F4 || Key==EKeys::F5 ||
         Key==EKeys::F6 || Key==EKeys::F7 || Key==EKeys::F8 || Key==EKeys::F9)return true;
     if(Dead){if(Key==EKeys::Enter)Load(false,true);else if(Key==EKeys::Escape)Menu();return true;}
+    if(Journal)
+    {
+        if(Key==EKeys::Escape || Key==EKeys::F)Journal=false;
+        return true;
+    }
     if(Key==EKeys::Escape && Pack){Pack=false;return true;}
     if(Key==EKeys::Escape)return false;
     if(State.Stage==EJ::Create)
@@ -144,6 +153,7 @@ bool UDemoJourney::Input(AGroundsPC& PC,FKey Key)
     }
     if(!FailedSave && Key==EKeys::K){LessFlash=!LessFlash;Notify(LessFlash?TEXT("Reduced flashes"):TEXT("Normal effects"));return true;}
     if(StoryLocked() || Dead || FailedSave)return true;
+    if(Key==EKeys::F && !Pack){Journal=true;W->StopRoute();return true;}
     if(Key==EKeys::I){Pack=!Pack;W->StopRoute();return true;}
     if(Key==EKeys::F10)
     {
@@ -195,7 +205,7 @@ void UDemoJourney::Step(float Dt)
     if(Travelling || !W->HasAuthority())return;
     Age+=Dt;HintTime-=Dt;
     if(Diagnostics)FrameMs=FMath::Lerp(FrameMs,1000.f*Dt,FMath::Min(1.f,Dt*4));
-    if(C->Life<=0 && !Dead){Dead=true;Pack=false;
+    if(C->Life<=0 && !Dead){Dead=true;Journal=Pack=false;
         UE_LOG(LogTemp,Display,TEXT("JOURNEY death at stage %d"),int(State.Stage));
         if(auto* PC=Cast<AGroundsPC>(W->GetController())){PC->bBook=false;PC->Binding=-1;}
         W->StopRoute();C->Interrupt();Notify(TEXT("Defeated   /   Enter to retry or Esc for menu"));}
@@ -216,6 +226,7 @@ void UDemoJourney::Step(float Dt)
             if(Save(EJ::Surface))Travel();
         }
     }
+    if(!Travelling)UpdateGuide(Dt);
     if(IsCheck() && !Travelling)Check(Dt);
 }
 void UDemoJourney::Draw(AGroundsHUD& H,UCanvas& Screen)

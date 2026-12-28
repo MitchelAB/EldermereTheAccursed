@@ -10,7 +10,7 @@ class UDemoJourney;
 
 enum class EPageAction : uint8
 {
-    None, Key, Slot, Ability, Bind, Option, Character, Cloth, Difficulty, Continue, Manual, Begin, Settings, Close, Hud
+    None, Key, Slot, Ability, Bind, Option, Character, Cloth, Difficulty, Continue, Manual, Begin, Settings, Close, Hud, Waypoint
 };
 
 struct FPageTarget

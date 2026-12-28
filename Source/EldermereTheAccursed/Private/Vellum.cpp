@@ -33,7 +33,7 @@ FString Legend(FKey K)
 FString Icon(int Id){return Id==Starter::Bolt?TEXT("Void"):TEXT("Soul");}
 int Page(const AGroundsPC& P,const UDemoJourney& J)
 {
-    return J.Travelling?9:P.bMenu?(P.bOptions?7:P.bQuitConfirm?8:6):J.Dead?5:J.State.Stage==EJ::Create?1:J.StoryLocked()?2:J.Pack?3:P.bBook?4:0;
+    return J.Travelling?9:P.bMenu?(P.bOptions?7:P.bQuitConfirm?8:6):J.Dead?5:J.State.Stage==EJ::Create?1:J.StoryLocked()?2:J.Journal?10:J.Pack?3:P.bBook?4:0;
 }
 struct FPage
 {
@@ -117,21 +117,18 @@ struct FPage
         Image(Key,X,Y,W-8,W-8);
         Image("Socket",X,Y,W,W,Selected?FLinearColor(2,2,1.75):FLinearColor(.7f,.7f,.7f));
     }
-    void Orb(bool Life,float X)
+    void Resource(bool Life,float X)
     {
         const float F=FMath::Clamp(Life?C.Life/C.MaxLife:C.Mana/C.MaxMana,0.f,1.f);
-        Image("Glass",X,353,122,122);
-        if(F>0)
-        {
-            auto Rect=Geo(X,414-61*F,124,122*F);
-            Out.PushClip(FSlateClippingZone(Rect));
-            Image(Life?"Blood":"Azure",X,353,122,122);
-            Out.PopClip();
-        }
-        Image("Rim",X,353,175,175);
-        Box(X,356,93,27,Paint(0x070509,.63f));
-        Text(FString::Printf(TEXT("%d / %d"),FMath::CeilToInt(Life?C.Life:C.Mana),int(Life?C.MaxLife:C.MaxMana)),X,356,16,White,88);
-        Text(Life?TEXT("Life"):TEXT("Mana"),X,332,15,White,80,true);
+        float W=176*F;
+        Plate(X,361,199,74,false);
+        Box(X,371,181,24,Bronze);Box(X,371,179,22,Ink);
+        const auto Fill=Life?Paint(0x8c2533):Paint(0x214b86);
+        Box(X-88+W/2,371,W,19,Fill);
+        Box(X-88+W/2,363,W,2,Life?Paint(0xec8f74):Paint(0x85cbed));
+        Text(Life?TEXT("Life"):TEXT("Mana"),X,342,16,Gold,157,true);
+        Text(FString::Printf(TEXT("%d / %d"),FMath::CeilToInt(Life?C.Life:C.Mana),int(Life?C.MaxLife:C.MaxMana)),X,371,15,White,154);
+        Image("Line",X,392,134,10);
     }
     void Tip(FString Heading,FString Body){Tooltip=Heading;Detail=Body;}
     void Experience(float X,float Y,float Width)
@@ -142,16 +139,16 @@ struct FPage
     }
     void Bar()
     {
-        Hit(0,365,790,130,Action::None);
-        Plate(0,366,604,108,false);
+        Hit(0,365,918,130,Action::None);
+        Plate(0,366,500,108,false);
         Box(0,430,228,27,Ink);
         Experience(0,414,463);
         Text(FString::Printf(TEXT("Level %d    •    %d / 100 XP"),1+D.XP/100,D.XP%100),0,431,13,White,250);
         for(int Sign:{-1,1})
         {
             bool HP=Sign<0;
-            Orb(HP,Sign*317);
-            float X=Sign*426;
+            Resource(HP,Sign*351);
+            float X=Sign*493;
             const bool Hover=Hit(X,363,53,72,Action::Key,0,HP?EKeys::H:EKeys::M);
             Tile(HP?"Tonic":"Phial",X,356,53,Hover);
             Box(X,391,62,21,Ink);
@@ -321,7 +318,7 @@ struct FPage
         const bool Options=PC.bOptions,Quit=PC.bQuitConfirm;
         Box(0,0,Edge*2,901,Paint(0x04060b,.7f));
         const int Rows=PC.MenuRows();
-        const float H=Options?700:Quit?391:542,T=-H/2;
+        const float H=Options?796:Quit?391:542,T=-H/2;
         Plate(0,0,525,H);
         Image("Seal",0,T+48,76,76);
         Text(Quit?TEXT("Quit to desktop?"):Options?TEXT("Settings"):TEXT("Eldermere"),0,T+109,32,White,435,true);
@@ -337,7 +334,8 @@ struct FPage
               Flag(TEXT("Enemy health bars"),J.R->ShowBars),Flag(TEXT("Damage numbers"),J.R->Numbers),
               J.Learned()?TEXT("Spell bindings     /     Resume"):TEXT("Bindings unlock with Void Bolt"),
               Flag(TEXT("Context hints"),!J.HiddenTips),Flag(TEXT("Reduce flashes"),J.LessFlash),
-              Flag(TEXT("Minimal HUD"),J.ReducedHUD),Flag(TEXT("Large subtitles"),J.LargeText),TEXT("Back")};
+              Flag(TEXT("Minimal HUD"),J.ReducedHUD),Flag(TEXT("Large subtitles"),J.LargeText),
+              Flag(TEXT("Minimap"),J.ShowMap),Flag(TEXT("Quest tracker"),J.ShowTracker),TEXT("Back")};
         }
         for(int i=0;i<Rows;++i)
             Button(Labels[i],0,T+212+i*51,390,43,Action::Option,i,EKeys::Invalid,PC.Highlight==i);
@@ -387,7 +385,7 @@ struct FPage
         Box(0,-415,Edge*2,70,Ink);Box(0,415,Edge*2,70,Ink);
         if(D.Stage==EJ::Dawn)
         {
-            float Opacity=FMath::SmoothStep(0.f,1.4f,J.SceneTime)*(1-FMath::SmoothStep(11.f,13.6f,J.SceneTime));
+            float Opacity=FMath::SmoothStep(0.f,1.4f,J.SceneTime)*(1-FMath::SmoothStep(16.f,19.f,J.SceneTime));
             auto Tint=Gold;Tint.A=Opacity;
             Image("Seal",0,-180,144,144,Tint,J.LessFlash?0:J.SceneTime*.024f);
             Text(TEXT("The Black Dawn"),0,-52,43,Tint,720,true);
@@ -396,25 +394,195 @@ struct FPage
         }
         if(!J.Line.IsEmpty())Subtitle(J.Line,283);
     }
+    void Stroke(TArray<FVector2f> Points,FLinearColor Colour,float Width=1)
+    {
+        for(auto& V:Points)V=V*S+FVector2f(G.GetLocalSize()*.5);
+        FSlateDrawElement::MakeLines(Out,Layer++,G.ToPaintGeometry(),Points,ESlateDrawEffect::None,Colour,true,Width*S);
+    }
+    void Needle(float X,float Y,float Size,float Angle)
+    {
+        const FVector2f P(X,Y),F(FMath::Sin(Angle)*Size,-FMath::Cos(Angle)*Size),R(-F.Y*.61f,F.X*.61f);
+        TArray<FVector2f> Arrow{P+F,P-F+R,P-F*.48f,P-F-R,P+F};
+        Stroke(Arrow,Ink,5);Stroke(Arrow,White,2.6f);
+    }
+    void Diamond(float X,float Y,float Size)
+    {
+        TArray<FVector2f> Mark{{X,Y-Size},{X+Size*.78f,Y},{X,Y+Size},{X-Size*.78f,Y},{X,Y-Size}};
+        Stroke(Mark,Ink,5);Stroke(Mark,Pale,2);
+        Box(X,Y,4,4,Pale);
+    }
+    void Compass()
+    {
+        const float X=Edge-156,Y=-296,Radius=105,Scale=.069f;
+        const FVector Here=J.W->GetActorLocation();
+        const bool Outside=J.R->bVale;
+        const int A=FMath::RoundToInt(Here.X/J.Cell),B=FMath::RoundToInt(Here.Y/J.Cell);
+        Hit(X,Y,248,248,Action::None);
+        // Each span on the same layer uses the white brush, so Slate can batch the chart.
+        auto Band=[&](float CX,float CY,float Width,float Height,FLinearColor Colour)
+        {
+            if(Width>0)FSlateDrawElement::MakeBox(Out,Layer,Geo(CX,CY,Width,Height),FCoreStyle::Get().GetBrush("WhiteBrush"),ESlateDrawEffect::None,Colour);
+        };
+        for(int I=-55;I<=55;++I)
+            Band(X,Y+I*2,2*FMath::Sqrt(111.f*111-I*I*4),2.2f,Paint(0x0c1014,.96f));
+        ++Layer;
+        const FLinearColor Swatches[]={Ink,Paint(0x42524b),Paint(0x907557),Paint(0x585555),Paint(0x877469)};
+        for(int I=A-26;I<=A+26;++I)
+        {
+            float DY=(Here.X-I*J.Cell)*Scale;
+            if(FMath::Abs(DY)>=Radius)continue;
+            float Limit=FMath::Sqrt(Radius*Radius-DY*DY);
+            int Run=0;
+            float Start=-Limit;
+            for(int K=B-27;K<=B+27;++K)
+            {
+                float DX=((K-.5f)*J.Cell-Here.Y)*Scale;
+                if(DX< -Limit-J.Cell*Scale)continue;
+                int Colour=0;
+                if(DX<Limit && J.Known(I,K))
+                {
+                    // Same centreline and north spur as ValeTerrain.py, in metres.
+                    double N=I*J.Cell*.01,E=K*J.Cell*.01;
+                    bool Road=FMath::Abs(E-3.6*FMath::Sin(.26*N)-.13*N)<1.45 ||
+                        (E> -6 && FMath::Abs(N+3-1.55*FMath::Sin(.33*E))<1.05);
+                    Colour=Outside?(Road?2:1):(N>35.5 && N<44?4:3);
+                }
+                if(Colour!=Run)
+                {
+                    const float End=FMath::Clamp(DX,-Limit,Limit);
+                    if(Run)Band(X+(Start+End)*.5f,Y+DY,End-Start+.24f,J.Cell*Scale+.29f,Swatches[Run]);
+                    Run=Colour;Start=End;
+                }
+                if(DX>=Limit)break;
+            }
+        }
+        ++Layer;
+        auto Local=[&](FVector Pt){return FVector2f((Pt.Y-Here.Y)*Scale,(Here.X-Pt.X)*Scale);};
+        if(J.HasGuide)
+        {
+            FVector Start=Here;
+            for(int I=1;I<J.GuidePath.Num();++I)
+            {
+                auto End=J.GuidePath[I];
+                const int Steps=FMath::CeilToInt(FVector::Dist2D(Start,End)/112);
+                for(int K=1;K<=Steps;++K)
+                {
+                    auto Pt=FMath::Lerp(Start,End,double(K)/Steps);
+                    auto Dot=Local(Pt);
+                    if(Dot.Size()>92 || !J.Known(FMath::RoundToInt(Pt.X/J.Cell),FMath::RoundToInt(Pt.Y/J.Cell)))break;
+                    Band(X+Dot.X,Y+Dot.Y,2.6f,2.6f,Pale);
+                }
+                Start=End;
+            }
+            ++Layer;
+            auto P=Local(J.NextPoint);
+            if(P.Size()>93)P=P.GetSafeNormal()*93.f;
+            if(P.Size()<18)P=P.IsNearlyZero()?FVector2f(0,-18):P.GetSafeNormal()*18.f;
+            Diamond(X+P.X,Y+P.Y,8);
+        }
+        if(!Outside)
+        {
+            for(auto Place:{FVector(-6450,-1800,0),FVector(5520,0,160)})
+            {
+                auto P=Local(Place);
+                if(P.Size()<94 && P.Size()>15 && J.Known(FMath::RoundToInt(Place.X/J.Cell),FMath::RoundToInt(Place.Y/J.Cell)) &&
+                   (!J.HasGuide || FVector::Dist2D(Place,J.NextPoint)>200))
+                    Stroke({{X+P.X-5,Y+P.Y+6},{X+P.X-5,Y+P.Y-2},{X+P.X,Y+P.Y-7},{X+P.X+5,Y+P.Y-2},{X+P.X+5,Y+P.Y+6}},White,2);
+            }
+        }
+        Needle(X,Y,10,FMath::DegreesToRadians(float(J.W->GetActorRotation().Yaw)));
+        Image("Rim",X,Y,303,303);
+        Box(X,Y-109,27,22,Ink);Text(TEXT("N"),X,Y-109,17,Pale,23,true);
+        Box(X,Y+116,197,27,Ink);Text(J.Area(),X,Y+116,16,White,185,true);
+    }
+    void Ledger()
+    {
+        Box(0,0,Edge*2,902,Paint(0x030609,.54f));
+        Plate(0,0,596,688);
+        Image("Quill",0,-297,60,60);
+        Text(TEXT("Journal"),0,-240,33,White,455,true);
+        Image("Line",0,-207,407,15);
+        Text(J.Quest(),0,-169,23,Gold,510,true);
+        Text(J.ActionText(),0,-129,18,White,510);
+        Text(J.Won() && !D.Claimed?TEXT("E    Claim your conduit at any time"):J.Area(),0,-96,15,Moss,510);
+        Image("Line",0,-67,366,13);
+        Text(TEXT("YOUR JOURNEY"),0,-36,14,Gold);
+        int N=0;
+        if(D.Claimed){Text(TEXT("Claimed the burial conduit"),0,-2,17,White);++N;}
+        for(int I=int(D.Stage)-1;I>=int(EJ::Farm) && N<7;--I)
+        {
+            auto Entry=J.Accomplished(EJ(I));
+            if(!Entry.IsEmpty()){Text(Entry,0,-2+N*33,17,Soft,480);++N;}
+        }
+        if(!N)Text(TEXT("Your journey begins in Briarhaven."),0,22,17,Soft);
+        Image("Line",0,229,407,15);
+        Button(TEXT("F    Close journal"),0,278,227,42,Action::Key,0,EKeys::F);
+    }
+    void Guide()
+    {
+        if(J.ShowMap)Compass();
+        const bool Claim=J.Won() && !D.Claimed;
+        const float X=Edge-196,Y=J.ShowMap?-79:-357;
+        if(J.ShowTracker)
+        {
+            Plate(X,Y,350,141,false);
+            Text(J.Quest(),X,Y-46,20,Pale,326,true);
+            Image("Line",X,Y-25,221,10);
+            Text(J.ActionText(),X,Y-3,16,White,328);
+            FString Cue;
+            if(Claim)Cue=TEXT("E   Claim conduit   •   Optional");
+            else if(D.Stage==EJ::First || D.Stage==EJ::Seal || D.Stage==EJ::Gallery || D.Stage==EJ::Stag)
+                Cue=Legend(C.Keys[0])+TEXT("   Void Bolt");
+            else if(J.HasGuide && J.DistanceLeft>145)Cue=FString::Printf(TEXT("%.0f m along the path"),J.DistanceLeft/100);
+            else Cue=J.InteractText();
+            Text(Cue,X-60,Y+36,15,Moss,191);
+            Button(TEXT("F    Journal"),X+101,Y+37,113,33,Action::Key,0,EKeys::F);
+            Hit(X-73,Y+30,195,68,Action::None);
+            Hit(X,Y-24,350,87,Action::None);
+        }
+        if(J.FeedbackTime>0 && J.ShowTracker && D.Stage!=EJ::Stag)
+        {
+            Box(0,-379,448,49,Paint(0x071010,.92f));
+            Text(J.Feedback,0,-380,17,Moss,428);
+            Image("Line",0,-354,251,12);
+        }
+        auto Prompt=J.InteractText();
+        if(!Prompt.IsEmpty())Button(TEXT("E      ")+Prompt,0,111,303,42,Action::Key,0,EKeys::E,true);
+        if(!J.HasGuide || (!Prompt.IsEmpty() && !Claim && !Prompt.StartsWith(TEXT("Optional"))))return;
+        const bool NPC=D.Stage==EJ::Request || D.Stage==EJ::Surface;
+        const bool Hunt=D.Stage==EJ::First || D.Stage==EJ::Gallery;
+        FVector2D P;
+        if(!PC.ProjectWorldLocationToScreen(J.NextPoint+FVector(0,0,J.AtCorner?50:NPC?220:Hunt?188:117),P))return;
+        P=(P-UI.Screen*.5f)/UI.Scale(UI.Screen);
+        const double Clamp=FMath::Max3(1.,FMath::Abs(P.X)/FMath::Min(Edge-385.f,670.f),FMath::Abs(P.Y)/174);
+        P/=Clamp;
+        if(P.Size()<62)P.Y=-74;
+        if(Prompt.Len() && FMath::Abs(P.X)<180 && P.Y>60)P.X=190;
+        const bool TravelPin=!Hunt && D.Stage!=EJ::Seal;
+        const bool Hot=TravelPin && Hit(P.X,P.Y-7,122,51,Action::Waypoint,int(D.Stage));
+        Box(P.X,P.Y-19,122,24,Hot?Paint(0x644122):Paint(0x06080a,.89f));
+        FString Name=J.AtCorner?TEXT("Path"):D.Stage==EJ::Seal?TEXT("Violet seal"):NPC?TEXT("Speak"):Hunt?TEXT("Defeat"):D.Stage==EJ::Farm?TEXT("Grain"):D.Stage==EJ::Arrival?TEXT("Whisper"):D.Stage==EJ::Escort?TEXT("Mill path"):D.Stage==EJ::Flight?TEXT("Old arch"):D.Stage==EJ::Victory?TEXT("Daylight"):TEXT("Vigil");
+        if(Hot)Name=TEXT("Walk here");
+        else if(Clamp>1)Name+=FString::Printf(TEXT("  %.0f m"),J.DistanceLeft/100);
+        Text(Name,P.X,P.Y-19,14,Pale,102);
+        if(Clamp>1)Needle(P.X,P.Y+6,9,FMath::Atan2(P.X,-P.Y));
+        else Diamond(P.X,P.Y+6,10);
+    }
     void Objectives()
     {
         const bool Stag=D.Stage==EJ::Stag && J.Boss.IsValid();
         if(!J.ReducedHUD && !Stag)
         {
-            const float L=178-Edge,R=Edge-261;
+            const float L=178-Edge;
+            Hit(L,-385,302,84,Action::None);
             Plate(L,-385,302,84,false);
             Image("Seal",L-108,-386,65,65);
             Text(D.Name,L+32,-401,21,White,203,true);
             Text(TEXT("The Unbound Void"),L+32,-370,15,Gold,198);
             Button(TEXT("Esc    Menu"),L-90,-316,121,34,Action::Key,0,EKeys::Escape);
             if(J.Learned())Button(TEXT("Tab    Spells"),L+54,-316,143,34,Action::Key,0,EKeys::Tab);
-            Plate(R,-376,477,100,false);
-            Image("Line",R,-379,248,11);
-            Text(D.Stage<=EJ::Escort?TEXT("Briarhaven"):D.Stage==EJ::Flight?TEXT("The mill path"):J.Escaped()?TEXT("Valemere"):TEXT("Burial crypt"),R,-401,20,Gold,406,true);
-            FString Task=J.Task();
-            Task.RemoveFromStart(TEXT("Briarhaven    •    "));
-            Text(Task,R,-353,16,White,452);
         }
+        Guide();
         if(Stag)
         {
             float W=476*FMath::Clamp(J.Boss->Life/J.Boss->MaxLife,0.f,1.f);
@@ -429,42 +597,7 @@ struct FPage
             if(J.Windup>0 || J.Heat>0){Plate(0,-308,240,39,false);Text(Titles[J.Heat>0?3:J.Pattern%4],0,-308,17,Pale,214,true);}
         }
         auto Here=J.W->GetActorLocation();
-        const float Dist=FVector::Dist2D(J.Objective(),Here);
-        bool Claim=J.Won() && !D.Claimed;
-        FString Prompt;
-        if(!J.Combat() && !J.Escaped() && J.Learned() && !D.Cache && FVector::Dist2D(Here,FVector(-4500,2290,0))<252)Prompt=TEXT("Take the offering");
-        else if(!J.Combat() && !J.Escaped() && J.Learned() && !D.Vault && FVector::Dist2D(Here,FVector(-2400,-2100,0))<245)Prompt=TEXT("Examine the lid");
-        else if(Claim)Prompt=TEXT("Claim the conduit");
-        else if(Dist<=145 && !Stag)
-        {
-            switch(D.Stage)
-            {
-                case EJ::Farm:Prompt=TEXT("Lift the grain");break;
-                case EJ::Request:case EJ::Surface:case EJ::Settlement:Prompt=TEXT("Speak");break;
-                case EJ::Arrival:Prompt=TEXT("Listen to the whisper");break;
-                case EJ::Threshold:Prompt=TEXT("Face the stag");break;
-                default:break;
-            }
-        }
-        if(!Prompt.IsEmpty())Button(TEXT("E      ")+Prompt,0,121,272,42,Action::Key,0,EKeys::E,true);
-        else if(Dist>105 && !Stag && !J.ReducedHUD)
-        {
-            if(J.MarkerStage!=D.Stage)
-            {
-                J.MarkerStage=D.Stage;
-                J.Marker=J.Floor(J.Objective())+FVector(0,0,118);
-            }
-            FVector2D P;
-            if(PC.ProjectWorldLocationToScreen(J.Marker,P))
-            {
-                P=(P-UI.Screen*.5f)/UI.Scale(UI.Screen);
-                P/=FMath::Max3(1.,FMath::Abs(P.X)/550,FMath::Abs(P.Y)/146);
-                if(P.Size()<58)P.Y=-75;
-                Box(P.X,P.Y,65,26,Paint(0x080b0f,.88f));
-                Text(FString::Printf(TEXT("%.0f m"),Dist/100),P.X,P.Y,15,Pale,62);
-                Image("Line",P.X,P.Y+19,56,14);
-            }
-        }
+        const FString Prompt=J.InteractText();
         if(!J.ReducedHUD && !Stag && Prompt.IsEmpty() && J.Learned() && Tooltip.IsEmpty())
         {
             FVector Ground;
@@ -480,7 +613,7 @@ struct FPage
         if(!J.HiddenTips && !J.ReducedHUD && J.HintTime<=0 && C.Active<0 && Tooltip.IsEmpty())
         {
             FString TipText;
-            if(D.Stage<=EJ::Flight)TipText=TEXT("Click to walk    •    Wheel to zoom    •    Space to dodge    •    J to hide hints");
+            if(D.Stage<=EJ::Flight)TipText=TEXT("Click or hold to walk    •    Wheel to zoom    •    Space to dodge    •    J to hide hints");
             else if(D.Stage==EJ::Arrival)TipText=TEXT("My ribs... I can't climb back. Where is that voice coming from?");
             else if(D.Stage==EJ::Seal)TipText=Here.Y>1300?(D.Cache?TEXT("The offering is gone. Return to the hall."):TEXT("Search beyond the rows of urns.")):
                 Here.Y<-1300?(D.Vault?TEXT("Return to the doors."):TEXT("Examine the inscribed tomb between the lamps.")):Legend(C.Keys[0])+TEXT("    Aim at the violet seal. Explore the side tombs before leaving.");
@@ -527,7 +660,7 @@ void UVellum::NativeOnInitialized()
 {
     Super::NativeOnInitialized();
     SetVisibility(ESlateVisibility::HitTestInvisible);
-    for(const TCHAR* Name:{TEXT("Blood"),TEXT("Azure"),TEXT("Glass"),TEXT("Rim"),TEXT("Line"),TEXT("Corner"),TEXT("Hide"),TEXT("Seal"),TEXT("Socket"),TEXT("Void"),TEXT("Soul"),TEXT("Tonic"),TEXT("Phial"),TEXT("Bag"),TEXT("Dodge"),TEXT("Conduit"),TEXT("Stag"),TEXT("Lock"),TEXT("Coin"),TEXT("Quill")})
+    for(const TCHAR* Name:{TEXT("Rim"),TEXT("Line"),TEXT("Corner"),TEXT("Hide"),TEXT("Seal"),TEXT("Socket"),TEXT("Void"),TEXT("Soul"),TEXT("Tonic"),TEXT("Phial"),TEXT("Bag"),TEXT("Dodge"),TEXT("Conduit"),TEXT("Stag"),TEXT("Lock"),TEXT("Coin"),TEXT("Quill")})
     {
         auto* Texture=FImageUtils::ImportFileAsTexture2D(FPaths::ProjectContentDir()/TEXT("Vellum")/(FString(Name)+TEXT(".png")));
         if(!Texture){UE_LOG(LogTemp,Error,TEXT("Missing Vellum image %s"),Name);continue;}
@@ -555,6 +688,7 @@ int32 UVellum::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSlat
     else if(LastPage==3)Draw.Inventory();
     else if(LastPage==4)Draw.Grimoire();
     else if(LastPage==5)Draw.Death();
+    else if(LastPage==10)Draw.Ledger();
     else if(LastPage==9)
     {
         Draw.Box(0,0,Draw.Edge*2,906,Ink);
@@ -613,6 +747,13 @@ bool UVellum::Click(AGroundsPC& P,AWalker& Hero,FVector2D Pixel)
             }
             break;
         case Action::Bind:if(P.bBook)P.Binding=i;break;
+        case Action::Waypoint:
+            if(i==int(J.State.Stage) && J.HasGuide && !J.GuidePath.IsEmpty() && !J.StoryLocked())
+            {
+                if(!P.GroundOrder(Hero,J.AtCorner?J.NextPoint:J.GuidePath.Last(),false))P.Note(TEXT("Move closer on clear ground"));
+                P.Following=false;
+            }
+            break;
         case Action::Option:P.MenuChoose(i);break;
         default:break;
     }

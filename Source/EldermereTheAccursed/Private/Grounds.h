@@ -64,6 +64,12 @@ class AGroundsPC : public APlayerController
 public:
     virtual void BeginPlay() override;
     virtual void PlayerTick(float Dt) override;
+    virtual void FlushPressedKeys() override;
+    bool GroundOrder(AWalker& W,FVector Goal,bool Drag);
+    bool Following=false;
+    float FollowDelay=0;
+    double RuneStart=-1;
+    FVector RunePoint=FVector::ZeroVector;
     virtual bool InputKey(const FInputKeyEventArgs& Args) override;
     bool Cursor(FVector& Point, AActor*& Target) const;
     bool AtScreen(FVector2D Screen,FVector& Point,AActor*& Target) const;
@@ -91,7 +97,7 @@ public:
     void StartActionCheck();
     bool bMenu=false,bOptions=false,bQuitConfirm=false;
     int32 Highlight=0;
-    int32 MenuRows() const {return bQuitConfirm?2:(bOptions?(Presentation?9:5):4);}
+    int32 MenuRows() const {return bQuitConfirm?2:(bOptions?(Presentation?11:5):4);}
     float Scale() const;
     FVector2D Layout(FVector2D Pixel) const;
     int32 Check=0;
