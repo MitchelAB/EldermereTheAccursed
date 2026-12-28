@@ -16,7 +16,7 @@ Cast1 passed the moving instant, charged, sustained and ritual timing fixtures. 
 
 ## Stage 3 · Practice range
 
-Start **Scripts/Play.cmd** (native) or **Scripts/Play75.cmd** (75% TSR). Use the staged Windows Development build in this worktree. No editor or Blender window is required. Exit with Alt+F4. Both launchers use the dedicated Saved/SoloRange preferences folder. Each run starts at the practice gate with no campaign progression.
+For the combined Valemere package use the [direct launch command](../README.md#launch). For the standalone range build, start **Scripts/Play.cmd** (native) or **Scripts/Play75.cmd** (75% TSR). Use the staged Windows Development build in this worktree. No editor or Blender window is required. Exit with Alt+F4. Both launchers use the dedicated Saved/SoloRange preferences folder. Each run starts at the practice gate with no campaign progression.
 
 | Practice profile | Default right mouse | 1 | 2 | Passive |
 | --- | --- | --- | --- | --- |

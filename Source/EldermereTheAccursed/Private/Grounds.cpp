@@ -79,7 +79,12 @@ void AWalker::ClearSight(float Dt)
         if(!Part) continue;
         FVector Hit,Normal;
         float T;
-        const bool bOccluded=FMath::LineExtentBoxIntersection(Part->Bounds.GetBox(),Eye(),GetActorLocation(),FVector(68,68,102),Hit,Normal,T);
+        // The crypt includes projecting stairs and side columns. Its world AABB
+        // covers the approach even when the whole facade is behind the hero.
+        const bool bInFront=Part->GetOwner()->ActorHasTag(TEXT("Crypt")) &&
+            Part->GetComponentTransform().InverseTransformPosition(GetActorLocation()).X < -35 &&
+            Part->GetComponentTransform().InverseTransformPosition(Eye()).X < -35;
+        const bool bOccluded=!bInFront && FMath::LineExtentBoxIntersection(Part->Bounds.GetBox(),Eye(),GetActorLocation(),FVector(68,68,102),Hit,Normal,T);
         float& Alpha=Visibility[I];
         const float Next=FMath::FInterpConstantTo(Alpha,bOccluded?.075f:1.f,Dt,6.f);
         if(Next!=Alpha)
@@ -187,6 +192,7 @@ void AGroundsPC::BeginPlay()
     bWalkTest=FParse::Param(FCommandLine::Get(),TEXT("WalkCheck"));
     bCastTest=FParse::Param(FCommandLine::Get(),TEXT("CastCheck"));
     if(FParse::Param(FCommandLine::Get(),TEXT("ActionCheck")))StartActionCheck();
+    bValeTest=FParse::Param(FCommandLine::Get(),TEXT("ValeCheck"));
 }
 bool AGroundsPC::Cursor(FVector& Point,AActor*& Target) const
 {
@@ -255,6 +261,7 @@ void AGroundsPC::PlayerTick(float Dt)
     {
         if(bWalkTest)WalkTest(*W,Dt);
         if(bCastTest)CastTest(*W,Dt);
+        if(bValeTest)ValeTest(*W,Dt);
     }
 }
 void AGroundsHUD::DrawHUD()

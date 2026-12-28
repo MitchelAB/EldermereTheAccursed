@@ -1,6 +1,9 @@
 # Eldermere The Accursed
 
-- This is the UE 5.9 single-player review snapshot on dev/arpg-combat-range. Preserve main and archive/first-person. No new implementation is authorised by this snapshot. See README.md for build and test steps.
+- This is the UE 5.9 single-player review snapshot on dev/valemere-exploration. Preserve main and archive/first-person. No new implementation is authorised by this snapshot. See README.md for build and test steps.
+- Before visual work read [Art Direction v1.0](art_direction/README.md), inspect the internal approved environment (`art_direction/references/approved_environment.webp`, internal only) and consult [implementation notes](Docs/ArtDirection.md). This package supersedes conflicting earlier visuals. Keep the reference internal and out of builds. Prioritise painterly gothic terrain, architectural craft and navigable composition. Obtain visual approval before broader rollout.
+- Read [current design packages on main](https://github.com/MitchelAB/EldermereTheAccursed/tree/main/Docs/GameDesign) for Magic Resource Revision v1.1 and Introductory Dungeon v1.0. The bundled resource v1.0 and Q37 notes document an earlier design. The three confirmed campaign starters are Void Bolt, Shadow Lash and Sanguine Drain. Preserve practice grants and the UE 5.9 project pending architecture review.
+- Keep Valemere exploration and environment craft first. No detailed villages, campaign construction, procedural dungeons, multiplayer development or Phase 2 Stage 7.
 - Run at most two subagents concurrently across the entire team. Use GPT-6.3 Astra (`gpt-6.3-astra`) with `medium` reasoning effort for every subagent.
 - Use [the roadmap](Docs/Roadmap.md) for current scope. Preserve the original gothic dark fantasy identity. Follow Docs/RequirementsIndex.md and the approved conversion v1.0 in C:/WarlockStory_Handover/arpg_conversion. Use reversible, documented values for open tuning. Do not begin the campaign or Stage 7.
 - Treat `archive/first-person` at `baed84a8920b0d2df394eca23cc3c3681b7e2a3f` as the preserved reference for earlier work. Leave the branch intact. Never merge the entire prototype into main.

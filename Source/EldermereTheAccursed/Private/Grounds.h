@@ -69,7 +69,14 @@ public:
     void Note(const FString& Text);
     FString Message;
     double Until=0;
-    bool bWalkTest=false,bCastTest=false,bBook=false;
+    bool bWalkTest=false,bCastTest=false,bBook=false,bValeTest=false;
+    void ValeTest(AWalker& W,float Dt);
+    TArray<double> ValeTimes;
+    double ValeFrame=0;
+    bool bIssued=false;
+    float ElapseStable=0;
+    int Occluded=0;
+    float MinHeight=1.e6f,MaxHeight=-1.e6f;
     int32 Binding=-1,Selected=0;
     void CastTest(AWalker& W,float Dt);
     bool Controls(AWalker& W,FKey Key);

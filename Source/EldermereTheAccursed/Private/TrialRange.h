@@ -76,6 +76,8 @@ public:
     UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Cloth;
     TArray<FShot> Shots;
     int BondId=0,Deaths=0;
+    bool bVale=false;
+    FVector TrailStart;
     bool God=false,ShowBars=true,Numbers=false,Freeze=false;
     float Down=0;
     struct FNumber {FVector Point;float Damage;float Time;};

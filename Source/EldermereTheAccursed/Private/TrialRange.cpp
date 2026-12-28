@@ -15,6 +15,8 @@ ATrialRange::ATrialRange(){PrimaryActorTick.bCanEverTick=true;}
 void ATrialRange::Open(AWalker& Player)
 {
     Hero=&Player;
+    bVale=GetWorld()->GetMapName().EndsWith(TEXT("L_ValemereStudy"));
+    TrailStart=Hero->GetActorLocation();
     C=Hero->Arts;
     struct FEntry {const TCHAR* Title;const TCHAR* School;EAim Aim;FLinearColor Color;};
     static const FEntry Entries[]={
@@ -105,6 +107,11 @@ void ATrialRange::ResetCourt()
     C->Restore();
     Hero->StopRoute();
     Hero->DodgeLeft=0;
+    if(bVale)
+    {
+        Hero->SetActorLocation(TrailStart,false,nullptr,ETeleportType::TeleportPhysics);
+        return;
+    }
     Hero->SetActorLocation(FVector(-720,-260,93),false,nullptr,ETeleportType::TeleportPhysics);
     Unit({-770,-1010,0},0,true);
     Unit({1120,180,0});
