@@ -1,5 +1,7 @@
 # Eldermere The Accursed
 
+- Owner explicitly authorises [Valemere free exploration expansion](Docs/GameDesign/playable_demo_v0.2/ValemereExplorationExpansion.md) now: larger walkable countryside accessible after crypt escape, even without new gameplay content. Provisional initial 1 x 1 km terrain target, incremental and performance-gated. Preserve existing route and both approved bonds; no wider v0.3 gameplay or final regional geography approval.
+
 - Owner explicitly authorises [Crimson Sovereign / Sanguine Drain playtest](Docs/GameDesign/playable_demo_v0.2/CrimsonSovereignPlaytest.md) as a narrow v0.2.2 exception to the single-bond/no-new-feature hold. Retain Void and add Sovereign to the same Farmer/Briarhaven route, with approved one-starter mechanics and entity-specific puzzle, presentation and passive gates. All other scope restrictions and v0.3 gate remain.
 
 - Immediate owner playtest corrections: follow [v0.2 PlaytestCorrections](Docs/GameDesign/playable_demo_v0.2/PlaytestCorrections.md) for narration, UI, click/hold movement, dodge and all opening cinematic animations; also implement [minimap and introductory quest navigation](Docs/GameDesign/playable_demo_v0.2/QuestNavigation.md) now. [v0.3](Docs/GameDesign/playable_demo_v0.3/README.md) is planning only until owner releases expansion gate. Preserve wider holds.

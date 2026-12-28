@@ -1,5 +1,9 @@
 # v0.2 — owner playtest corrections (active)
 
+## Owner exploration expansion request
+
+Owner explicitly authorises [Valemere free exploration expansion](ValemereExplorationExpansion.md) now: larger walkable countryside accessible after crypt escape, even without new gameplay content. Provisional initial 1 x 1 km terrain target, incremental and performance-gated. Preserve existing route and both approved bonds; no wider v0.3 gameplay or final regional geography approval.
+
 ## v0.2.2 owner request
 
 Owner explicitly authorises [Crimson Sovereign / Sanguine Drain playtest](CrimsonSovereignPlaytest.md) as a narrow v0.2.2 exception to the single-bond/no-new-feature hold. Retain Void and add Sovereign to the same Farmer/Briarhaven route, with approved one-starter mechanics and entity-specific puzzle, presentation and passive gates. All other scope restrictions and v0.3 gate remain.
