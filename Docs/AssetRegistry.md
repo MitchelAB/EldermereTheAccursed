@@ -1,5 +1,11 @@
 # Prototype asset register
 
+## v0.2.1 · Navigation and motion
+
+The seven audio files under Assets/TitleAtmosphere and Content/WarlockStory/Campaign/Opening are unchanged copies from archive/first-person at baed84a8920b0d2df394eca23cc3c3681b7e2a3f. All Git blob hashes matched before packaging. The archive registry credits the owner's ChatGPT Sound selection A, Hearth / The Old Storyteller. BlackDawn-Hearth.wav is the original 21-second edit. A_DawnVoice0, A_DawnVoice1 and A_DawnVoice2 are the seven-second stereo 48 kHz PCM sources and corresponding Unreal Sound Waves. Only the Unreal assets are cooked. Microsoft George reference files were excluded. No voice was newly generated.
+
+[Motion02](Motion02.md) records the new original skeletal tracks. Compass, pin, trail, horizontal gauge fills and rune are original code-drawn shapes. The journal and minimap reuse the original quill, hide, rim and typography below. The earlier orb images are retained for provenance and unused by the active HUD.
+
 ## v0.2 UI · 28 December 2026
 
 - **Original project artwork** by Codex. [Vellum.py](../Scripts/Vellum.py) draws the 20 PNGs in [Content/Vellum](../Content/Vellum) from mathematical forms, layered noise, brush strokes and simulated stamped metal. These include the life, mana and empty orbs, brass rings, corner pieces, hide, seal, rules, sockets, two spell icons, supplies, equipment, dodge, inventory, lock, coin, quill and stag. No screenshot tracing, copied game layout or imported icon set. Editable procedural source is included. Regeneration used Python 3.13, NumPy 2.3.4 and Pillow 13.0.0. Authoring dependencies stay out of the shipped game.
