@@ -1,5 +1,7 @@
 # Eldermere The Accursed
 
+- Owner explicitly authorises [Crimson Sovereign / Sanguine Drain playtest](Docs/GameDesign/playable_demo_v0.2/CrimsonSovereignPlaytest.md) as a narrow v0.2.2 exception to the single-bond/no-new-feature hold. Retain Void and add Sovereign to the same Farmer/Briarhaven route, with approved one-starter mechanics and entity-specific puzzle, presentation and passive gates. All other scope restrictions and v0.3 gate remain.
+
 - Immediate owner playtest corrections: follow [v0.2 PlaytestCorrections](Docs/GameDesign/playable_demo_v0.2/PlaytestCorrections.md) for narration, UI, click/hold movement, dodge and all opening cinematic animations; also implement [minimap and introductory quest navigation](Docs/GameDesign/playable_demo_v0.2/QuestNavigation.md) now. [v0.3](Docs/GameDesign/playable_demo_v0.3/README.md) is planning only until owner releases expansion gate. Preserve wider holds.
 
 - Active owner-approved [Playable Demo v0.2 overhaul](Docs/GameDesign/playable_demo_v0.2/README.md): expand the crypt to 6–10 areas, near-production visual quality across the existing route, develop narrative/dialogue/contextual objectives, preserve combat and v0.1.1 stabilisation. Pause new gameplay features. Use verified free licensed/original/allowed Unreal assets only; no paid assets without approval. Earlier placeholder delivery and await-playtest gates are superseded within this scope. Preserve all wider holds.

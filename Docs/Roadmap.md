@@ -1,5 +1,9 @@
 # Eldermere The Accursed development roadmap
 
+## v0.2.2 owner request
+
+Owner explicitly authorises [Crimson Sovereign / Sanguine Drain playtest](GameDesign/playable_demo_v0.2/CrimsonSovereignPlaytest.md) as a narrow v0.2.2 exception to the single-bond/no-new-feature hold. Retain Void and add Sovereign to the same Farmer/Briarhaven route, with approved one-starter mechanics and entity-specific puzzle, presentation and passive gates. All other scope restrictions and v0.3 gate remain.
+
 ## v0.2.1 review build
 
 [Finding the way](Guide021.md) implements the active quest presentation, horizontal HUD, narration, movement and animation corrections. The packaged route, recovery and practice regressions passed. Next is an unaided owner playthrough, including foreground audio, held movement, cutscene timing and map clarity. No v0.3 work has started.

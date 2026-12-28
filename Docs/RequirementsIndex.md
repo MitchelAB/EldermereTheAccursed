@@ -1,5 +1,9 @@
 # Eldermere The Accursed · requirements index
 
+## v0.2.2 owner request
+
+Owner explicitly authorises [Crimson Sovereign / Sanguine Drain playtest](GameDesign/playable_demo_v0.2/CrimsonSovereignPlaytest.md) as a narrow v0.2.2 exception to the single-bond/no-new-feature hold. Retain Void and add Sovereign to the same Farmer/Briarhaven route, with approved one-starter mechanics and entity-specific puzzle, presentation and passive gates. All other scope restrictions and v0.3 gate remain.
+
 ## Latest owner feedback
 
 [Active v0.2 corrections](GameDesign/playable_demo_v0.2/PlaytestCorrections.md) supersede missing narration and basic presentation/animation/input behaviour within existing route. [Minimap and quest navigation](GameDesign/playable_demo_v0.2/QuestNavigation.md) are now owner-requested; supersede earlier no-permanent-minimap guidance and improve the existing intro's quest markers/tracker. [v0.3 plan](GameDesign/playable_demo_v0.3/README.md) is provisional, not implementation authorisation.

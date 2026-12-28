@@ -1,5 +1,9 @@
 # v0.2 — owner playtest corrections (active)
 
+## v0.2.2 owner request
+
+Owner explicitly authorises [Crimson Sovereign / Sanguine Drain playtest](CrimsonSovereignPlaytest.md) as a narrow v0.2.2 exception to the single-bond/no-new-feature hold. Retain Void and add Sovereign to the same Farmer/Briarhaven route, with approved one-starter mechanics and entity-specific puzzle, presentation and passive gates. All other scope restrictions and v0.3 gate remain.
+
 Owner reports basic UI, missing introductory voice, absent click animation and held-cursor movement, inadequate dodge animation, companion and attacker moving backwards, and all in-game cutscene animations needing correction. These are corrections to existing route, not permission for wider gameplay expansion. Preserve nine-area crypt, combat, progression, stability, prior builds and saves.
 
 ## Narration
