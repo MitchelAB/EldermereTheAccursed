@@ -217,3 +217,9 @@ $walk = @('-ValeCheck','-benchmark','-fps=35','-benchmarkseconds=100')
 ./Scripts/Smoke.ps1 -Valemere -Headless -Name D02Trail -Width 1720 -Height 720 -Extra $walk
 ./Scripts/Smoke.ps1 -Valemere -Headless -Name D02Details -Width 1720 -Height 720 -Extra ($walk + @('-ValeDetails'))
 ```
+
+## 28 December 2026 · v0.2 UI review
+
+Worked in the separate dev/demo-02 checkout from 9f8336e. 1fa509e adds original procedural interface art, the licensed heading font and provenance. adde741 adds the UMG presentation, controller integration, camera preview, travel card, isolated launcher and checks. The prior HUD had duplicated layout and pointer arithmetic. Moved screen panels to a native widget with shared hit rectangles. Retained world projection and practice presentation in the controller and HUD. This changes no combat or save rules.
+
+Authoring used the project-local Python packages in Saved/UIAuthor, then `python Scripts/Vellum.py`. Prepared the rig earlier in the v0.2 checkout. First editor compile flagged a Grounds.cpp include order issue, corrected before the full pass. The first packaged benchmark passed. The first full gallery missed the death frame despite successful gameplay checks. Fixed the capture guard and ran both resolutions again. [Build commands, measured results, capture evidence and limitations](Interface02.md). The seven earlier practice invocations were repeated with the UIV prefix. Staged with `./Scripts/Stage02.ps1 -InterfaceBuild -WindowsPackage .tools/Demo02/Saved/BriarhavenBuild/Windows` at the main checkout. No owner profile was opened or converted. Owner review is pending.

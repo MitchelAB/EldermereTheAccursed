@@ -2,6 +2,8 @@
 
 ## Active milestone — v0.2 Visual, Narrative & Dungeon Overhaul
 
+[Interface presentation pass](Interface02.md) adds a packaged UMG campaign view, an isolated UI launcher, rendered inventory and HUD benchmarks and input checks at ultrawide and 16:9. Review the menu, spell assignment, legibility, accessibility settings and frame pacing with the owner. This extends presentation only. The original campaign rules and content holds still apply.
+
 Owner completed introductory playtest and approved [v0.2](GameDesign/playable_demo_v0.2/README.md): dedicated 6–10 area crypt, near-production environment/character/effect quality, fully developed introductory context/dialogue, original and verified free licensed/allowed Unreal assets. Preserve v0.1.1 stabilisation and functional combat; pause new gameplay features. Follow [milestones and acceptance](GameDesign/playable_demo_v0.2/MilestonesAndAcceptance.md). [Windows review build, acceptance and limitations](Demo02.md). V2.1–V2.4 have a playable implementation with a nine-area crypt, a clothed cast, revised creatures, the [opening script](Opening02.md) and two optional branches. V2.5 has a packaged route, recovery checks and a 34-frame gallery. Visual and interactive owner review remains open. Check legibility of the optional routes, character movement, the staged ambush and collapse, stag telegraphs and the distinction between settlements. Keep further gameplay and Phase 2 Stage 7 on hold.
 
 ## Historical milestone — v0.1.1 owner playtest

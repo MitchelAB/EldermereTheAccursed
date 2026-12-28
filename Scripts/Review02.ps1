@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory)][string]$Native,
     [Parameter(Mandatory)][string]$TSR,
     [switch]$Interface,
+    [string]$StandardFrames,
     [string]$Output=(Join-Path (Split-Path $PSScriptRoot) 'Saved/Demo-0.2/Review')
 )
 $ErrorActionPreference='Stop'
@@ -48,10 +49,17 @@ $figures=foreach($key in $photos.Keys){
     $name="Journey$key.png"
     if(!(Test-Path -LiteralPath (Join-Path $Frames $name) -PathType Leaf)){throw "Missing $name"}
     $title=$photos[$key]
-    "<figure><a href='$name'><img loading='lazy' alt='$title' src='$name'></a><figcaption>$title</figcaption></figure>"
+    $other=if($StandardFrames -and (Test-Path -LiteralPath (Join-Path $StandardFrames $name) -PathType Leaf)){" &nbsp; <a href='HD-$name'>1920 × 1080</a>"}else{''}
+    "<figure><a href='$name'><img loading='lazy' alt='$title' src='$name'></a><figcaption>$title &nbsp; <a href='$name'>3440 × 1440</a>$other</figcaption></figure>"
 }
 [IO.Directory]::CreateDirectory($Output)|Out-Null
 foreach($key in $photos.Keys){Copy-Item -LiteralPath (Join-Path $Frames "Journey$key.png") -Destination $Output}
+if($StandardFrames){
+    foreach($key in $photos.Keys){
+        $source=Join-Path $StandardFrames "Journey$key.png"
+        if(Test-Path -LiteralPath $source -PathType Leaf){Copy-Item -LiteralPath $source -Destination (Join-Path $Output "HD-Journey$key.png")}
+    }
+}
 $label=if($Interface){'0.2 UI'}else{'0.2'}
 $file=if($Interface){'Play Demo 0.2 UI.cmd'}else{'Play Demo 0.2.cmd'}
 $intro=if($Interface){'The first frames compare the gameplay HUD, inventory and grimoire. Equipment, spell and settings changes are driven through the game controls. Review readability, contrast, navigation and motion. Visual approval is pending.'}else{'The first three views compare camera distances in the catacombs. Visual approval is pending.'}
@@ -61,10 +69,10 @@ $html=@"
 <style>body{background:#141719;color:#e3dacc;font:17px/1.55 'Segoe UI',sans-serif;max-width:1300px;margin:auto;padding:3vw}h1,h2{font:normal 2em Georgia,serif;color:#f6d5a0;margin-bottom:.4em}h1{font-size:clamp(36px,5vw,66px)}b,small,a,figcaption{color:#dbb57a}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:1.6em}figure{margin:0}figure:first-child{grid-column:1/-1}img{width:100%;border:1px solid #4d4034}small{letter-spacing:.19em}table{border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:.4em 1em;border-bottom:1px solid #464741;text-align:left}article{overflow:auto}p{max-width:85ch}</style>
 <small>WINDOWS &nbsp; / &nbsp; DEVELOPMENT &nbsp; / &nbsp; v$label</small><h1>Eldermere The Accursed</h1>
 <p>Open <b>Scripts → $file</b>. Type a name in an empty slot and press Enter. F12 continues the selected character. Esc pauses. F9 toggles local diagnostics.</p>
-<p>The Farmer travels from Briarhaven to a nine-area crypt. Two side chambers hold optional offerings. The first conversation after escape ends the demo. Visual approval is pending, especially character motion, the collapse and the reused village setting.</p>
+<p>The Farmer travels from Briarhaven to a nine-area crypt. Two side chambers hold optional offerings. The first conversation after escape ends the demo. Profiles for this installation are separate from the earlier releases.</p>
 <h2>Packaged route</h2><p>Each cell shows average FPS / mean frame time in ms / 95th percentile in ms. These are separate uncapped 3440 × 1440 runs. The launcher caps play at 120 FPS.</p>
 <article><table><tr><th>Section</th><th>Native</th><th>75% TSR</th></tr>$($rows -join '')</table></article>
-<h2>Visual review</h2><p>$intro Select any frame for the full image. These are in-engine captures at 75% TSR. The first fight includes notices from automated input checks.</p>
+<h2>Visual review</h2><p>$intro Select any frame for the full image. These are in-engine captures at 75% TSR. Some frames include notices from the input checks. Frame timings exclude the screenshot runs.</p>
 <section>$($figures -join '')</section></html>
 "@
 [IO.File]::WriteAllText((Join-Path $Output 'DemoReview.html'),$html)

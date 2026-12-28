@@ -1,8 +1,10 @@
-# Eldermere The Accursed · Playable Demo v0.2 · visual review
+# Eldermere The Accursed · Playable Demo v0.2 · interface review
+
+**Current Windows playtest** · [Play Demo 0.2 UI.cmd](Scripts/Play%20Demo%200.2%20UI.cmd) opens the redesigned menu in a separate installation. Choose an empty record, type a name and press Enter. I opens inventory, Tab opens the grimoire after the first spell, and Esc opens settings. See the [UI build and review guide](Docs/Interface02.md).
 
 [Demo progress and launch guide](Docs/Demo02.md) · [Approved scope](Docs/GameDesign/playable_demo_v0.2/README.md) · [Test evidence](Docs/DevelopmentLog.md) · [Asset provenance](Docs/AssetRegistry.md)
 
-**Windows v0.2** · Open [Play Demo 0.2.cmd](Scripts/Play%20Demo%200.2.cmd) after staging. Type a name, press Enter, collect the last rye sack and meet your neighbour. This is the Farmer and Unbound Void opening with a dedicated nine-area crypt. [Story and objectives](Docs/Opening02.md). Owner visual acceptance pending.
+**Earlier Windows v0.2 installation** · Open [Play Demo 0.2.cmd](Scripts/Play%20Demo%200.2.cmd) from its existing staged package. Type a name, press Enter, collect the last rye sack and meet your neighbour. This is the Farmer and Unbound Void opening with a dedicated nine-area crypt. [Story and objectives](Docs/Opening02.md). Owner visual acceptance pending.
 
 **Preserved v0.1.1 installation** · Open [Play Demo 0.1.1.cmd](Scripts/Play%20Demo%200.1.1.cmd) after [staging the versioned package](Docs/Stabilisation011.md). The first run uses new slots. Type a name, press Enter and follow the marker. F12 resumes. [Performance, recovery tests and remaining issues](Docs/Stabilisation011.md).
 
@@ -20,7 +22,7 @@ Set-Location EldermereVale
 $engine = 'F:/EpicGames/UE_5.9'
 ./Scripts/PrepareRig.ps1 -Engine $engine
 ./Scripts/Build.ps1 -Engine $engine -Package -Valemere
-./Scripts/Stage02.ps1 -WindowsPackage ./Saved/BriarhavenBuild/Windows
+./Scripts/Stage02.ps1 -InterfaceBuild -WindowsPackage ./Saved/BriarhavenBuild/Windows
 ```
 
 PrepareRig checks the installed mannequin and its dependencies under `Templates/TemplateResources/High/Characters/Content`. If it reports a missing asset, check the engine path and installed template content. Keep those Epic assets local. The project-authored C++, levels, material and Niagara assets, input and gameplay configuration are included. There are no separate gameplay Blueprint classes required. The committed maps and meshes are sufficient. Blender is optional for authoring. Keep the existing Unreal package paths, including WarlockStory content.
