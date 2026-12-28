@@ -15,6 +15,9 @@
 | All Blood spells extra HP at high corruption | Mana-consuming standards except Sanguine Drain; lethal only at extreme corruption |
 | Ultimate resource unresolved | Long individual cooldowns only |
 | Fusion generator recovery unresolved | Immediate upon participation, once, capped |
-| Crimson Sovereign intro two spells | Explicitly add Sanguine Drain; additional scope note pending, do not delete other content |
+| All prior multi-spell introductory grants | Exactly one learned spell per entity; recommended Void Bolt, Shadow Lash, Sanguine Drain; other spells after escape |
 
 All nonconflicting mechanics remain. No change to NPC cooldown-only design, lore, equipment, ARPG controls, approved art direction, or six fusion recipes.
+
+## Introductory scope amendment — v1.1
+Each entity learns exactly one spell during the introductory dungeon: Unbound Void — Void Bolt; Withered King — Shadow Lash; Crimson Sovereign — Sanguine Drain. All other spells unlock after dungeon escape through existing approved acquisition sources; exact levels/order remain open. No spells are removed from the catalogues. This supersedes all earlier multi-spell introductory grants, including Q35 and the earlier Q37 expansion. The specific starter selection is the recommended interpretation of the clarified scope; confirm before locking final tutorial content.

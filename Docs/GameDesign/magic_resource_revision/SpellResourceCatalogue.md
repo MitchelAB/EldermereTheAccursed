@@ -73,3 +73,6 @@ All 42 entries; preserve original catalogue effects and variants except explicit
 | Soul Sight | Utility | One-time mana cost; limited activation duration replaces sustained channel. |
 | Soul Fracture | Spender | Mana cost. |
 | Soul Convergence | Spender | Mana cost. |
+
+## Introductory scope amendment — v1.1
+Each entity learns exactly one spell during the introductory dungeon: Unbound Void — Void Bolt; Withered King — Shadow Lash; Crimson Sovereign — Sanguine Drain. All other spells unlock after dungeon escape through existing approved acquisition sources; exact levels/order remain open. No spells are removed from the catalogues. This supersedes all earlier multi-spell introductory grants, including Q35 and the earlier Q37 expansion. The specific starter selection is the recommended interpretation of the clarified scope; confirm before locking final tutorial content.

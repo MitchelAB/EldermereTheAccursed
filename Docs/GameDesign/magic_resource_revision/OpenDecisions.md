@@ -1,7 +1,8 @@
 # Open decisions / approval gates
 
-## Blocking only final introductory scope
-Q37: “Yes — add Sanguine Drain alongside Blood Lance and Soul Strike, lets remove the other abilities for now and its just the one ability entity”. Clarify whether this means (a) one initial equipped spell per entity, (b) one learned introductory spell per entity, (c) temporarily testing only one entity or (d) another scope. Do not remove any existing catalogue or entity, or permanently change other unlocks. Explicit addition of Sanguine Drain is recorded but final tutorial scope remains unresolved.
+## Introductory acquisition and tutorial adaptation
+Each entity learns exactly one spell during the introductory dungeon: Unbound Void — Void Bolt; Withered King — Shadow Lash; Crimson Sovereign — Sanguine Drain. All other spells unlock after dungeon escape through existing approved acquisition sources; exact levels/order remain open. No spells are removed from the catalogues. This supersedes all earlier multi-spell introductory grants, including Q35 and the earlier Q37 expansion. The specific starter selection is the recommended interpretation of the clarified scope; confirm before locking final tutorial content.
+- Redesign tutorial gates around the single available starter; do not require Gravity Pull, undead reanimation or Blood bridges before their spells are learned. Exact alternative routes/puzzles require approval. Provide sufficient mana and natural regeneration for Sanguine Drain to start; exact fallback and balance remain open.
 
 ## Balance and mechanics
 - Mana cap amount, time window, treatment of natural regeneration, recovery ordering and overflow, multi-hit and repeated-target eligibility, exact per-cast and per-hit values.
@@ -13,3 +14,6 @@ Q37: “Yes — add Sanguine Drain alongside Blood Lance and Soul Strike, lets r
 - Gravity mass/cost formulas, limits, collision damage and exclusive interactions. Passive/HP balance, no recursion in Soul Link. Save schema and migration policy.
 
 Use provisional configurable numbers only in explicitly authorised tests. No final numerical balancing inferred. Current priority remains terrain and environment art; no new content stage.
+
+## Introductory scope amendment — v1.1
+Each entity learns exactly one spell during the introductory dungeon: Unbound Void — Void Bolt; Withered King — Shadow Lash; Crimson Sovereign — Sanguine Drain. All other spells unlock after dungeon escape through existing approved acquisition sources; exact levels/order remain open. No spells are removed from the catalogues. This supersedes all earlier multi-spell introductory grants, including Q35 and the earlier Q37 expansion. The specific starter selection is the recommended interpretation of the clarified scope; confirm before locking final tutorial content.
