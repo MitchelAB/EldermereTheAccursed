@@ -31,3 +31,5 @@ These are dependencies for future work. No new phase has started. All [AT01–AT
 | 7 | Review navigation, cutaways, telegraphs, accessible controls, subtitles and visual settings. Record actual gameplay captures, hardware, settings and frame times against 3440 × 1440 at 60+ FPS. Include compile results, regressions, commands and limitations. | AT14–16 |
 
 Apply [resource acceptance guidance](GameDesign/magic_resource_revision/Integration.md) within its compatible scope. Record future private co-op eligibility on escape only. Keep tuning provisional and configurable in authorised tests only.
+
+[Earlier practice branch record](PracticeRoadmap.md).

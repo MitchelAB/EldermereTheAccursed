@@ -1,0 +1,54 @@
+diff --git a/Scripts/ValePaint.py b/Scripts/ValePaint.py
+index bcff679..cbdb93c 100644
+--- a/Scripts/ValePaint.py
++++ b/Scripts/ValePaint.py
+@@ -44,3 +44,4 @@ for key,x,y,z,yaw,s,_ in data['sites']:
+     foot=min(foot,max(wall.x,wall.y));
+-    stepTrack=min(stepTrack,length(float2((localXY.x+{(d+1.1)*s:.4f})*.55,localXY.y)));
++    float2 track=float2((localXY.x+{(d+1.1)*s:.4f})*.55,localXY.y);
++    trackSq=min(trackSq,dot(track,track));
+     }}""")
+@@ -51,4 +52,6 @@ float d=min(abs(p.y-y)*rsqrt(1+dx*dx),p.y>-6?abs(p.x+3-1.55*sin(.33*p.y))*1.35:2
+ float wet=B.Value(q*.33+a*.23);
+-float foot=99.,stepTrack=99.;
++// Compare squared distances and take one square root for the nearest door.
++float foot=99.,trackSq=99.*99.;
+ VERGES
++float stepTrack=sqrt(trackSq);
+ float broken=B.Value(q*.69+float2(.06,.04)*b);
+@@ -75,14 +78,19 @@ float2 uv=BrushUV.xy;
+ float stain=B.Value(q*.83+a*.24);
+-float wood=(idx==6||idx==7||idx==10||idx==24)?1:0;
+-float streaks=B.Value(float2(uv.x*31.,uv.y*1.54)+.74*b);
+-float stripe=B.Value(float2(uv.x*2.7,uv.y*38.)+a);
+-base*=lerp(1.,.48+.74*streaks+.34*stripe,wood);
+-if(idx==8)base*=.36+.46*stain+.32*c;
+-if(idx==4||idx==5||idx==25) {
+-  base=lerp(base,float3(.052,.052,.046),.43);
+-  float aging=B.Value(q*1.66+float2(.14,.38)*stain);
+-  float moss=smoothstep(.56,.84,aging*.35+stain*.36+b*.17+c*.12);
+-  base=lerp(base,float3(.078,.088,.047),moss*.81);
+-  base*=.47+.43*streaks+.31*stain+.19*c;
++// Pigment is constant per face. Skip four-corner noise outside its users.
++bool wood=idx==6||idx==7||idx==10||idx==24;
++bool masonry=idx==4||idx==5||idx==25;
++[branch] if(wood||masonry) {
++  float streaks=B.Value(float2(uv.x*31.,uv.y*1.54)+.74*b);
++  [branch] if(wood) {
++    float stripe=B.Value(float2(uv.x*2.7,uv.y*38.)+a);
++    base*=.48+.74*streaks+.34*stripe;
++  } else {
++    base=lerp(base,float3(.052,.052,.046),.43);
++    float aging=B.Value(q*1.66+float2(.14,.38)*stain);
++    float moss=smoothstep(.56,.84,aging*.35+stain*.36+b*.17+c*.12);
++    base=lerp(base,float3(.078,.088,.047),moss*.81);
++    base*=.47+.43*streaks+.31*stain+.19*c;
++  }
+ }
++if(idx==8)base*=.36+.46*stain+.32*c;
+ if(idx==19||idx==18)base*=.64+.25*b;
+@@ -90,3 +98,3 @@ if(idx==3||idx==18||idx==19||idx==4||idx==5)
+     base=lerp(base,float3(.094,.102,.049),.75*smoothstep(.68,.88,stain*.52+b*.48));
+-if(idx==19||idx==3||idx==18){
++[branch] if(idx==19||idx==3||idx==18){
+     float fracture=1.-smoothstep(.005,.039,abs(.49-B.Value(q*3.2+.14*b)));

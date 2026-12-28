@@ -1,0 +1,78 @@
+# Prototype asset register
+
+Initial proof from archive baed84a. Project-authored Assets/ArcanePrototype/ArcanePrototype.blend, FBX/SM_ArcaneFloor.fbx and original stone surface, with Scripts/GenerateArcanePrototype.py and TextureArcanePrototype.py as historical source. Keep the original /Game/WarlockStory/Dev/ArcaneKit path for mesh and material dependencies. Authoring scripts are reference copies, not part of the build. Do not run legacy generators against the original project. No campaign actors in the new map.
+
+Traversal kit from baed84a includes project ArcaneKit paving, wall, ruined wall, altar, ogive, pillar, other modular FBX examples and their stone and iron surfaces. Scripts/DressGrounds.py creates the new trial dressing and masked copies Fade_M_Arcane* with a Sight parameter driving the engine's temporal dither. Weathered gothic blockout only. Scripts/RefreshNavigation.py discards generated Recast cache in this new trial map only.
+
+The visible temporary player uses SKM_Manny_Simple and unarmed animations from the owner's local UE 5.9 TemplateResources/High/Characters installation. Scripts/PrepareRig.ps1 copies and verifies 26 template dependencies under Content/Characters, ignored from Git. Keep under Epic terms. Run this script before a fresh build or cook. No purchased assets. The mannequin is a motion and scale reference, pending bespoke character art.
+
+## Three bonds
+
+Selected from the owner's baed84a archive, keeping dependency paths intact. Assets/TarnBeastMotion and Assets/BeastRevision provide the Blender source, FBX, generators and pose studies for the four animated beast sequences. Assets/GraveServant/Ossuary provides the articulated servant and build script. The range animates these original pieces in C++ with provisional gait, windup and knee placement. Includes GraveBone, GraveShadow and WornGraveBone material dependencies.
+
+The six schools use selected NS_Vigil and M_Vigil Niagara packages under Dev/Effects/Niagara. The corresponding shader studies and authoring references are in Scripts/AccursedVigil.py, AuthorVoidStudy.py and BuildFlightEffects.py. These archived scripts are reference material and should not be executed against production content. No campaign blueprints or map dependencies. The ArcaneKit target and debris use simple interaction proxies. No new third-party art.
+
+## Valemere study · original development kit
+
+Generated locally with Blender 5.3.1 from Scripts/Valemere.py. Editable library in Assets/Valemere/Valemere.blend, metre-scale FBX files and deterministic Layout.json beside it. All 16 meshes were imported into Content/Valemere as SM_* with M_Pigment or M_Track. No reference pixels, purchased assets, external textures or new licences. Internal reference rights remain unverified. See ArtDirection.md. The inherited mannequin and combat assets retain their existing provenance.
+
+| Mesh | Source triangles | Placed | Dimensions in metres (X × Y × Z) |
+|---|---:|---:|---|
+| Fold | 158080 | 1 | 152.00 × 130.00 × 38.15 |
+| Cartway | 84746 | 1 | 72.66 × 36.87 × 12.86 |
+| Hall | 13973 | 2 | 8.21 × 6.65 × 8.86 |
+| Byre | 11970 | 3 | 6.63 × 5.58 × 7.51 |
+| Crypt | 6686 | 1 | 3.29 × 10.55 × 6.31 |
+| Ruin | 5062 | 1 | 2.68 × 10.53 × 4.50 |
+| Thorn0 | 3315 | 22 | 8.42 × 8.22 × 6.09 |
+| Thorn1 | 3315 | 14 | 7.60 × 9.91 × 6.82 |
+| Fir | 5785 | 258 | 4.96 × 4.82 × 8.89 |
+| Bramble | 442 | 250 | 1.29 × 1.20 × 1.43 |
+| Sedge | 56 | 1390 | 1.15 × 1.06 × 0.48 |
+| Crag | 1144 | 44 | 3.18 × 2.76 × 2.52 |
+| Hurdle | 72 | 9 | 3.14 × 0.20 × 1.72 |
+| Beacon | 326 | 7 | 1.13 × 0.42 × 3.41 |
+| Well | 890 | 1 | 2.20 × 2.75 × 3.35 |
+| Casks | 510 | 4 | 0.74 × 2.16 × 1.16 |
+
+### Valemere roadside study · 28 December 2026
+
+Original project geometry. No new third-party dependencies. All six static meshes use the existing M_Pigment material in `Content/Valemere/Roadside` with the shared Valemere palette. Counts below are exported triangles.
+
+| Mesh | Triangles | Source under Assets/Valemere | Use |
+| --- | ---: | --- | --- |
+| SM_Handcart | 4,054 | Roadside/Roadside.blend | Cart beside casks |
+| SM_Waypost | 389 | Roadside/Roadside.blend | Unlettered timber at junction |
+| SM_BrokenWheel | 1,002 | Roadside/Roadside.blend | Wheel by ruined wall |
+| SM_LaneVerges | 5,112 | Banks/Banks.blend | Approach banks |
+| SM_CryptVerges | 5,056 | Banks/Banks.blend | Upper trail banks |
+| SM_WoodlandRoots | 10,892 | Banks/Banks.blend | Woodland spur |
+
+Each source directory also holds the matching FBX files. Roadside/Kit.json and Ground.json describe reusable props and ground contacts. Banks/Banks.json records the terrain-specific groups. Use ValeRoadside.py and ValeBanks.py to rebuild the sources. SVG plates in the report show projected mesh faces without in-game lighting.
+
+### Valemere workyards and fitted crypt · 28 December 2026
+
+Original hand-authored procedural geometry in Assets/Valemere. Workyard/Workyard.blend and Threshold/Threshold.blend are editable. Each folder includes a Kit.json and matching FBXs. The UE imports are in the corresponding subdirectories of Content/Valemere and use the existing M_Pigment. No new external material, rights or licences.
+
+| Mesh | Triangles | Generator | Purpose |
+| --- | ---: | --- | --- |
+| SM_Woodpile | 2,484 | ValeWorkyard.py | Split logs with bark and end grain on skids |
+| SM_ChoppingBlock | 790 | ValeWorkyard.py | Stump, embedded axe and chips |
+| SM_RainTub | 2,171 | ValeWorkyard.py | Staves, hoops, water and dipper |
+| SM_HillsideCrypt | 13,215 | ValeThreshold.py | Valemere.blend crypt with new stair courses and foundations |
+
+The map uses the fitted crypt in place of one 6,686-triangle SM_Crypt. The original source and mesh remain intact. Net increase of 11,974 exported triangles before culling, excluding hidden collision. No new lights.
+
+### Well court and southern footpath · 28 December 2026
+
+Original procedural Blender meshes. No new external assets or licences. Under Assets/Valemere each folder holds the named editable library, matching FBXs and Kit.json. UE imports use the equivalent folder under Content/Valemere with the existing M_Pigment material.
+
+| Mesh | Triangles | Library | Generator |
+| --- | ---: | --- | --- |
+| SM_WindlassWell | 8,414 | Wellhouse/Wellhouse.blend | ValeWell.py |
+| SM_CrookedLantern | 1,935 | Wellhouse/Wellhouse.blend | ValeWell.py |
+| SM_WovenHurdle | 5,456 | Wattle/Wattle.blend | ValeWattle.py |
+| SM_WellFlags | 4,535 | Green/Green.blend | ValeGreenStones.py |
+| SM_ByreWalk | 2,353 | Green/Green.blend | ValeGreenStones.py |
+
+One original Well, one Beacon and one Hurdle were exchanged in the study only. Their source meshes remain intact. Net increase of 21,405 exported triangles before culling. The terrain-specific paving groups use world coordinates and have collision and shadow casting disabled. No additional lights.

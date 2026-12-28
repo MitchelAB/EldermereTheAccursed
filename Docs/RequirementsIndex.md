@@ -85,3 +85,5 @@ Exactly [six recipes](GameDesign/magic_resource_revision/Integration.md) remain.
 Approved overlaps consume both original instances once with no extra cost or chaining. Average contributing strength and corruption separately. Preserve ownership, responsibility, eligible passives, kill credit and individual spellbook and save discovery without duplicate credit. Only Oblivion’s Remains pairs a generator with a spender. Credit the eligible Void Bolt owner immediately at fusion activation within the shared limit. Later fusion hits cannot generate that reward again.
 
 The [integration instructions](GameDesign/magic_resource_revision/CodexPrompt.md) and proposed implementation guidance do not advance development scope. No runtime behaviour or performance result is implied by this index.
+
+[Earlier practice branch record](PracticeRequirementsIndex.md).

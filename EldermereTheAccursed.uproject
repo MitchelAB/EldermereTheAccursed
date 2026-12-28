@@ -3,6 +3,7 @@
   "EngineAssociation": "5.9",
   "Category": "Games",
   "Description": "Eldermere The Accursed - ARPG foundation.",
+  "Plugins": [ { "Name": "Niagara", "Enabled": true } ],
   "Modules": [
     {
       "Name": "EldermereTheAccursed",

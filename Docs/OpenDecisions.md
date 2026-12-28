@@ -37,3 +37,5 @@ Dungeon Q174 reopens engine and project architecture selection. No alternative h
 - Keep costs, cooldown lengths, passive balance, fusion coefficients, discovery persistence details and save migration open. Use configurable provisional values only in explicitly authorised tests.
 
 These decisions do not block documentation review or the existing Valemere study. [The roadmap](Roadmap.md) records the separate implementation hold.
+
+[Earlier practice branch record](PracticeOpenDecisions.md).
