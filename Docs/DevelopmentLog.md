@@ -172,3 +172,7 @@ Added DemoJourney, JourneyOpening, JourneySave, JourneyCheck, the demo scripts, 
 ## 28 December 2026 · M3 · Single-slot Void Bolt and crypt combat
 
 JourneyCombat, opening, HUD, spell impacts and check driver now enforce starter access. Initial M3 test incorrectly expected one usable slot at the farm. Fixed that assertion. Both M3B and M3Mana (-Recovery) passed on the code-only Windows refresh. Verified dodge before acquisition, practice selection isolation, one usable slot, wall rejection, miss without credit, creature kill and XP. Isolated depleted-mana test finished at 24 MP with the provisional cap. Full death and backup tests follow later. See [demo notes](Demo.md) for launch steps, scope and limitations.
+
+## 28 December 2026 · M4 · Crypt seal and combat gallery
+
+Updated JourneyCombat, DemoJourney, JourneyCheck and SpellEffects. Rebuilt and staged the code-only package. ./Scripts/DemoTest.ps1 -Name M4 passed. The walk reached the elevated altar and persisted its loot, missed and retried the non-enemy seal, crossed the gate, defeated two foes and committed the gallery checkpoint at 85 XP. No direct save edits or practice grants. See [demo notes](Demo.md) for launch steps, scope and limitations.

@@ -25,3 +25,7 @@ The same exterior represents two different places. The opening uses a transient 
 ### M3 · Single-slot Void Bolt and crypt combat
 
 At the landing press E to hear the first whisper and learn Void Bolt. Aim at the creature and use right mouse. Press Tab to rebind. The crypt uses the stone range layout with practice controls and targets disabled. Void Bolt is free, limited by cast speed only. Successful enemy hits grant mana. Natural regeneration provisionally shares a rolling one-second budget with hit and kill grants. Costs, pace and recovery remain configurable. Enter retries after defeat.
+
+### M4 · Crypt seal and combat gallery
+
+Search the raised western altar with E after the first encounter. Aim at the violet seal in the arch. Its physical gate stays shut until a Void Bolt impact. The two gallery guardians use different health and size tuning on the same temporary beast rig. The west landing is optional. No dedicated burial art, final sound mix or additional rooms yet.

@@ -48,9 +48,60 @@ void UDemoJourney::RefreshAccess()
     };
 }
 
+static AStaticMeshActor* CryptMesh(AWalker* W,FVector At,const TCHAR* Path,FVector Size,bool Block=false)
+{
+    auto* Actor=W->GetWorld()->SpawnActor<AStaticMeshActor>(At,FRotator::ZeroRotator);
+    auto* Mesh=Actor->GetStaticMeshComponent();
+    Mesh->SetMobility(EComponentMobility::Movable);
+    Mesh->SetCanEverAffectNavigation(false);
+    Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,Path));
+    Mesh->SetCollisionEnabled(Block?ECollisionEnabled::QueryOnly:ECollisionEnabled::NoCollision);
+    Mesh->SetCollisionResponseToAllChannels(ECR_Ignore);
+    Mesh->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);
+    Mesh->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
+    Mesh->SetWorldScale3D(Size);
+    return Actor;
+}
+static void Door(UDemoJourney& Journey)
+{
+    auto* A=CryptMesh(Journey.W,{0,0,124},TEXT("/Engine/BasicShapes/Cube"),{.36,2.64,2.48},true);
+    A->GetStaticMeshComponent()->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/WarlockStory/Dev/ArcaneKit/M_ArcaneIron")));
+    Journey.Gate=A;
+}
+static void Seal(UDemoJourney& Journey)
+{
+    auto* SealActor=CryptMesh(Journey.W,{-60,0,100},TEXT("/Engine/BasicShapes/Sphere"),{.32,1.1,1.1},true);
+    auto* M=SealActor->GetStaticMeshComponent();
+    auto* Glow=UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Prototype/M_Cinder")),SealActor);
+    Glow->SetVectorParameterValue(TEXT("Tint"),FLinearColor(.42,.09,.82));
+    Glow->SetScalarParameterValue(TEXT("Glow"),2);
+    M->SetMaterial(0,Glow);
+    SealActor->Tags.Add(TEXT("Selectable"));
+    Journey.Sigil=SealActor;
+}
+void UDemoJourney::OnSeal(AActor* Object)
+{
+    if(!Object || Object!=Sigil.Get() || State.Stage!=EJ::Seal || W->GetActorLocation().X>=0)return;
+    if(!Save(EJ::Gallery))return;
+    Sigil->Destroy();Gate->Destroy();
+    Notify(TEXT("The Void    /    The seal yields. Keep stone between you and their claws."));
+    Encounter();
+}
 void UDemoJourney::Encounter()
 {
+    if(State.Stage>=EJ::Arrival && State.Stage<=EJ::Seal && !Gate.IsValid())Door(*this);
+    if(State.Stage==EJ::Seal && !Sigil.IsValid())Seal(*this);
     const float Scale=.75f+.25f*State.Difficulty;
+    if(State.Stage==EJ::Gallery)
+    {
+        for(int I=0;I<2;++I)
+        {
+            auto* Foe=R->Unit(I?FVector(1030,330,0):FVector(640,-365,0));
+            Foe->Life=Foe->MaxLife=R->BeastLife*Scale*(I?1.1f:.62f);
+            Foe->Power=R->BeastPower*Scale*(I?.85f:.62f);
+            if(I)Foe->SetActorScale3D(FVector(1.18));
+        }
+    }
     if(State.Stage==EJ::First)
     {
         auto* U=R->Unit({-798,-972,0});
@@ -60,10 +111,16 @@ void UDemoJourney::Encounter()
 }
 void UDemoJourney::Crypt(float Dt)
 {
+    if(State.Stage==EJ::Gallery && !Combat())
+    {
+        State.XP+=60;
+        if(Save(EJ::Threshold))Notify(TEXT("The gallery falls silent. A heavy tread echoes beyond."));
+        return;
+    }
     if(State.Stage==EJ::First && !Combat())
     {
         State.XP+=25;
-        if(Save(EJ::Seal))Notify(TEXT("The creature falls. You feel a pull towards the arch."));
+        if(Save(EJ::Seal)){Encounter();Notify(TEXT("The Void    /    A fracture. Strike it with your bolt."));}
         return;
     }
 }

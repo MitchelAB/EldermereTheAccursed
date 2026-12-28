@@ -27,6 +27,9 @@ FVector UDemoJourney::Objective() const
         case EJ::Request:return {-21,-228,0};
         case EJ::Escort:return {-465,1230,0};
         case EJ::Flight:return {1300,100,0};
+        case EJ::Seal:return {-60,0,0};
+        case EJ::Gallery:return {685,0,0};
+        case EJ::Threshold:return {1090,0,0};
         default:return W->GetActorLocation();
     }
 }
@@ -40,13 +43,22 @@ FString UDemoJourney::Task() const
         case EJ::Flight:return TEXT("Run! Cross the clearing towards the ruined arch");
         case EJ::Arrival:return TEXT("A whisper in the burial crypt   /   Listen   [E]");
         case EJ::First:return TEXT("Aim at the beast   /   Cast Void Bolt   /   Space to evade");
-        case EJ::Seal:return TEXT("Tutorial opponent defeated   /   Seal chamber");
+        case EJ::Seal:return TEXT("Strike the violet seal with Void Bolt");
+        case EJ::Gallery:return TEXT("Through the arch   /   Defeat both guardians");
+        case EJ::Threshold:return TEXT("Gallery clear   /   The heart of the crypt awaits");
         default:return TEXT("");
     }
 }
 void UDemoJourney::Interact()
 {
     if(StoryLocked() || Dead || W->IsRolling() || FailedSave)return;
+    if(!State.Cache && !Combat() && Learned() && !Escaped() &&
+        FVector::Dist(W->GetActorLocation(),FVector(-1550,1450,252))<332)
+    {
+        State.Cache=true;State.Gold+=6;State.Tonics++;State.Phials++;
+        if(Save(State.Stage))Notify(TEXT("An offering for the dead   /   Two draughts and six coins"));
+        return;
+    }
     if(FVector::Dist2D(W->GetActorLocation(),Objective())>145){Notify(TEXT("Move closer to the marker"));return;}
     if(State.Stage==EJ::Arrival && Save(EJ::First))
     {
@@ -158,6 +170,14 @@ void UDemoJourney::Draw(AGroundsHUD& H,UCanvas& Screen)
         }
         if(!HiddenTips && State.Stage<=EJ::Flight)
             Label(TEXT("Click   Move     /     Wheel   Zoom     /     Space   Dodge     /     J   Hide hints"),0,222,.94f,Paper);
+    }
+    if(!HiddenTips && !Dead && State.Stage>=EJ::Arrival && State.Stage<=EJ::Threshold)
+    {
+        FString Tip=State.Stage==EJ::Arrival?TEXT("A cold whisper    /    Still alive? Good. Listen."):
+            Combat()?TEXT("Gold warns of a strike. Dodge with Space. Stone blocks a bolt."):
+            !State.Cache?TEXT("Optional   /   Climb the west steps and search the altar with E."):
+            TEXT("Click ground to move. Aim through the arch. Tab opens the grimoire.");
+        Box(-330,177,660,34,Ink);Label(Tip,0,194,1,Paper,630);
     }
     if(Dead){Box(-300,-75,600,150,Ink);Label(TEXT("You fell    /    Enter   Retry     Esc   Characters"),0,0,1.4f,Gold);}
     if(!Line.IsEmpty())

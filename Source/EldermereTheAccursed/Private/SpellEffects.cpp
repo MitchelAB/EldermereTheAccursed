@@ -175,6 +175,7 @@ void ATrialRange::Volley(float Dt)
             auto* Direct=Cast<APracticeUnit>(Hit.GetActor());
             const float Power=C->Library[Id].Power;
             if(Direct && Direct->ActorHasTag("Enemy"))Strike(Id,*Direct,Power);
+            if(Story && Id==Bolt && !Direct && Contact)Story->OnSeal(Hit.GetActor());
             Burst(Id,S.P,S.Dir);
             if(C->Corruption>=High && Contact)
             {

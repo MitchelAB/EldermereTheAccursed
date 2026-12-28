@@ -82,7 +82,33 @@ void UDemoJourney::Check(float Dt)
     if(State.Stage==EJ::Seal)
     {
         if(!State.BoltMastery || State.XP!=25 || C->Mana<HitMana){Fail(TEXT("kill accounting"));return;}
-        Finish(TEXT("starter combat"));return;
+        if(Combat() || !Sigil.IsValid()){Fail(TEXT("seal state"));return;}
+        if(!State.Cache)
+        {
+            FVector Altar(-1540,1164,162);
+            if(W->Walking())return;
+            if(FVector::Dist2D(W->GetActorLocation(),Altar)>60)W->Route(Altar);
+            else PC->Controls(*W,EKeys::E);
+            return;
+        }
+        if(W->Walking())return;
+        if(FVector::Dist2D(W->GetActorLocation(),FVector(-470,0,0))>65){W->Route({-470,0,0});return;}
+        if(TestPhase<5)
+        {
+            if(C->Start(0,{{-300,610,0},nullptr}))TestPhase=5;
+            return;
+        }
+        if(State.Gold!=6 || !Gate.IsValid()){Fail(TEXT("seal retry"));return;}
+        C->Start(0,{Sigil->GetActorLocation(),Sigil.Get()});return;
+    }
+    if(State.Stage==EJ::Threshold)
+    {
+        if(State.XP!=85 || Sigil.IsValid() || Gate.IsValid() || !State.Cache){Fail(TEXT("gallery"));return;}
+        Finish(TEXT("seal, optional cache and gallery"));return;
+    }
+    if(State.Stage==EJ::Gallery && W->GetActorLocation().X<245)
+    {
+        if(!W->Walking())W->Route({325,0,0});return;
     }
     if(Combat())
     {

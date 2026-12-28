@@ -6,7 +6,7 @@ Owner approved [Accelerated Playable Demo v0.1](GameDesign/playable_demo_v0.1/RE
 
 ## Implementation status
 
-See [build, launch and test evidence](Demo.md). **Latest demo build · M3 · Single-slot Void Bolt and crypt combat**. Next in sequence is M4.
+See [build, launch and test evidence](Demo.md). **Latest demo build · M4 · Crypt seal and combat gallery**. Next in sequence is M5.
 
 ## Retained full introduction roadmap (future expansion)
 
