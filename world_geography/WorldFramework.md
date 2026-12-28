@@ -1,4 +1,0 @@
-# Eldermere World Geography Framework v1.0
-Three surviving monarchies in uneasy peace, one fallen kingdom; four large story-gated regions within a larger unexplored world. The Black Dawn occurred exactly 15 years before the campaign and primarily damaged settlements and civilisation; its true cause remains unknown. Shared gothic medieval foundations with distinct regional identities. Monarchs face religious and political challenges. One capital per surviving kingdom, surrounding towns and villages. Permanent regional climates, atmospheric dynamic weather, dynamic day/night. Established roads, guarded crossings, natural and fortified borders. Humans only intelligent mortal race. Preserve approved exploration, reputation, dynamic events, and map discovery rules.
-
-The date follows the later [Black Dawn and Ancient Mythology framework](../black_dawn_mythology/BlackDawnFramework.md).

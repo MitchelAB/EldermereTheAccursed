@@ -1,2 +1,0 @@
-# Open decisions
-Exact regional dimensions, coordinates, coastlines, settlement names/locations, river courses, road alignments, border crossing locations, gateway discovery/destination/combat rules, shrine relationship, teleport choreography, cross-region co-op and streaming policy, rulers and faction identities, exact climate values, quest sequences, Black Dawn truth, missing population fate, antagonist and endings. No numerical sizes or performance results are approved. Proposed visuals and architecture are not final requirements.
