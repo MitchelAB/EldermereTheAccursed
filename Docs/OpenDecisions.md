@@ -1,19 +1,32 @@
 # Open design decisions
 
-## Introductory dungeon
+Read the [dungeon decision register](GameDesign/introductory_dungeon/DecisionRegister.md) with its [open decisions](GameDesign/introductory_dungeon/OpenDecisions.md), the [remaining resource questions](GameDesign/magic_resource_revision/OpenDecisions.md) and the [requirements index](RequirementsIndex.md). Use the framework name with each question number.
 
-Q37's **one learned spell per entity** is settled. The [v1.1 decision record](GameDesign/magic_resource_revision/OpenDecisions.md) explicitly describes the three names as recommendations, even where the same paragraph lists them beside the approved rule.
+## Architecture review required
 
-| Decision requiring confirmation | Constraint to preserve |
+Dungeon Q174 reopens engine and project architecture selection. No alternative has been selected. Preserve the UE 5.9 project, template, assets, worktrees and archive. A separate options review should compare the baseline and alternatives on isometric gameplay, workflow, tooling, asset reuse and provenance, performance, accessibility, future co-op, migration effort and risk. Obtain explicit approval before changing architecture, engine, template or version. Q175–176 apply conditionally if Unreal stays. The approved real-time Awakening uses the gameplay camera. Sequencer is the Unreal-specific production choice.
+
+## Decisions closed by the introductory framework
+
+- Resource Q37's recommended names are now fixed by dungeon Q13–15. The [starter and puzzle table](RequirementsIndex.md#what-changes-at-each-milestone) replaces earlier multi-spell requirements. A puzzle target does not automatically qualify as an enemy for mana recovery.
+- Q17 requires eventual natural recovery from zero mana. Keep Sanguine Drain's initial investment. No free fallback, additional spell or melee attack.
+- Q77 and Q186 settle one phase per introductory boss. Q78–79 second-phase answers are inapplicable. Q87 needs a named health bar only. This leaves later encounters unaffected.
+- Q92 and Q158 separate permanent passive activation at boss victory from the Q166 escape unlocks. Q104–106 require escape and level eligibility for a limited second-spell choice. Q123–126 settle temporary rune access and removal.
+- Q139–146 replace the fixed three-slot assumption and entrance-only respawn. The initial fall reduces health. Defeat recovery restores full resources. Victory does not refill them.
+
+## Decisions still needed
+
+| Area | Outstanding detail |
 |---|---|
-| Final starters | Review Void Bolt for the Unbound Void, Shadow Lash for the Withered King and Sanguine Drain for the Crimson Sovereign. Do not lock the tutorial to these choices yet. |
-| Replacement puzzles and routes | Retire assumptions that pulling a stone, raising an undead servant or forming a blood bridge is required before escape. Keep entity-specific instruction and ensure each assigned dungeon can be completed with the one learned spell. No replacement mechanic is approved here. |
-| Sovereign sustain | If Drain is selected, ensure starting mana and natural regeneration allow the initial investment and recovery from low mana. Decide the fallback at zero mana, channel interruption, refunds, reversal and exact costs. Do not assume a free cast or a second spell. |
-| Progression after escape | Determine levels, order, mastery, slot availability and exact acquisition assignments using existing approved sources. Keep affinity restrictions. A later unlock is independent of its practice-range availability. |
+| Progression | Level for the second permanent spell, limited eligible choices per bond, the wider 42-spell acquisition matrix, prerequisites, skill costs, mastery tiers, respec costs, book retention, duplicate item value and conduit/rune specifics. |
+| Starting spells and puzzles | Target eligibility, completion events, retries and recovery timing. No repeatable mana, XP or reward farming. Drain investment, tick behaviour, cancellation, interruption, refunds and post-escape reversal tuning remain open. |
+| Encounters and terrain | Shared dimensions, room count, art, hazards, checkpoint locations and safe channel windows. Boss names, appearance, attack and recovery timings, difficulty scaling, brood limits, starting health, consumables, loot and reward quantities. |
+| Story and presentation | Village plans, profession activities, character assets, exact dialogue, choreography and onward travel. Preserve protected Black Dawn, curse and entity revelations for approved story design. |
+| UI and persistence | Bindings, camera tuning, HUD, spellbook, accessibility details, manual save UI, maximum slot count, additional autosave cadence, supported schema mappings, recovery beyond safe preservation and later campaign death penalties. |
 
 ## Resource and implementation questions
 
-- Define the shared recovery limit, time window, ordering, overflow, repeated-target and multi-hit eligibility, natural regeneration treatment and fusion credit amount. A common ledger is proposed engineering guidance.
+- Define the shared recovery limit, time window, ordering, overflow, repeated-target and multi-hit eligibility, natural regeneration treatment and fusion credit amount. Dungeon Q182 requires a shared ledger. Its implementation remains open.
 - Resolve Withering Touch's curse, area, duration, reapplication, mastery and corruption risks. Instant ground targeting remains a working interpretation. Assume no baseline damage or healing.
 - Determine Essence Devour's net recovery, Blood HP amounts and thresholds, insufficient nonlethal payment behaviour, Blood Sentinel upkeep and exact summon costs. No upkeep for Raise the Dead and Grave Guardian is already settled.
 - Resolve summon capacity, commands, travel and save persistence, eligible corpses, mastery triggers and ultimate interactions. Define Soul Harvest ownership, Soul Sight activation and duration, Gravity formulas and limits, and safeguards against recursive Soul Link damage.

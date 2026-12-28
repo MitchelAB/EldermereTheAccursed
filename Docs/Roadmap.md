@@ -1,13 +1,25 @@
 # Eldermere The Accursed development roadmap
 
-## Current status
+## Current scope
 
-The Unreal Engine 5.9 C++ baseline remains on `main`. The solo ARPG prototype and Valemere exploration study remain separate. Terrain, architectural materials, vegetation, atmosphere and isometric readability retain priority within existing permissions. The first-person archive remains read-only.
+Documentation integrated on `main` for [Magic Resource Revision v1.1](GameDesign/magic_resource_revision/README.md) and [Introductory Dungeon & Spell Acquisition v1.0](GameDesign/introductory_dungeon/README.md). Consult the [requirements index](RequirementsIndex.md) and [open decisions](OpenDecisions.md). Preserve the supplied specifications and review later changes against the numbered decisions. Require explicit amendments for conflicts.
 
-## Design integration
+**Next decision — engine and project architecture (Q174).** Preserve the existing UE 5.9 C++ baseline pending a separate review and explicit approval. The modular C++, Blueprint and Unreal data asset preferences in Q175–176 are conditional. No engine change, version change, template replacement, architectural rewrite or migration is authorised.
 
-1. **Reviewed.** [Magic Resource Revision v1.1](GameDesign/magic_resource_revision/README.md) supersedes conflicting resource and introductory rules. [The index](RequirementsIndex.md) records the one-learned-spell requirement and retained catalogues.
-2. **Awaiting design decisions.** Confirm the starter for each bond, revised tutorial routes and how a low-mana Sovereign can start Sanguine Drain if selected. Review subsequent packages from [Docs/GameDesign](GameDesign/) against the [open questions](OpenDecisions.md).
-3. **After explicit implementation approval.** Check acquisition before adapting tutorials. Verify one learned spell through escape, no other grants, no missing-spell gates and a viable route for every supported background and bond. Verify that later unlocks still obey affinities. Use the [resource acceptance guidance](GameDesign/magic_resource_revision/Integration.md) for the later magic milestone.
+Keep the existing isolated Valemere study focused on terrain, materials, vegetation, atmosphere and isometric readability. Its practice kits, walk tests and crypt exterior do not demonstrate campaign progression. Keep the first-person archive read-only. Full campaign, combat and magic implementation, procedural dungeons, multiplayer and Phase 2 Stage 7 remain on hold.
 
-Full combat and magic implementation, campaign construction, procedural dungeon generation, multiplayer implementation and Phase 2 Stage 7 remain on hold. Do not start another phase from this roadmap.
+## Conditional sequence after architecture decision and implementation approval
+
+These are dependencies for future work. No new phase has started. All [AT01–AT16](GameDesign/introductory_dungeon/AcceptanceTests.md) remain unexecuted for this framework.
+
+| Order | Work and required evidence | Future criteria |
+|---|---|---|
+| 1 | Audit reusable systems and provenance. Define stable profession, bond, environment and campaign identities. Separate authoritative transitions from presentation. Isolate fixtures and profiles. | AT13, AT16 |
+| 2 | Start **Farmer → Briarhaven → Unbound Void**. Prove permanent binding, Black Dawn, playable task and escort, gameplay-camera Awakening, controlled flight and accidental fall. Block out the shared handcrafted route, optional rooms and arena before art refinement. | AT01–03, AT06 |
+| 3 | Verify zero spells before the grant, Void Bolt in one slot afterwards, resource limits, combat teaching, seal and recoverable retries. Check every acquisition path for premature access. | AT03–06 |
+| 4 | Prove the single-phase stag encounter, atomic victory with passive and reward entitlement, then separate surface escape. Test slot, corruption and eligibility transitions, the later level requirement and independent equipment access. | AT07–10 |
+| 5 | Verify milestones, rollback, full-resource retry, unclaimed rewards, safe manual snapshots, combat quit, interrupted writes, backup recovery and unsupported saves. Complete the representative route end to end. | AT08–13 |
+| 6 | Expand to every bond and environmental variant. Test real puzzles, Drain recovery from zero, all nine boss pairings and automated routing and progression for all 21 combinations. Complete representative gameplay covering every entity and variant. | AT01–13 |
+| 7 | Review navigation, cutaways, telegraphs, accessible controls, subtitles and visual settings. Record actual gameplay captures, hardware, settings and frame times against 3440 × 1440 at 60+ FPS. Include compile results, regressions, commands and limitations. | AT14–16 |
+
+Apply [resource acceptance guidance](GameDesign/magic_resource_revision/Integration.md) within its compatible scope. Record future private co-op eligibility on escape only. Keep tuning provisional and configurable in authorised tests only.

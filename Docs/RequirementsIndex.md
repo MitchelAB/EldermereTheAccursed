@@ -6,32 +6,69 @@ Review incoming frameworks on `main` under [GameDesign](GameDesign/). Record the
 
 | Source | Governs |
 |---|---|
-| [Magic Resource Revision v1.1](GameDesign/magic_resource_revision/README.md) · `864fac10dad9d484f51fed69864674aa96f18145` | Resources and introductory acquisition. Use the [framework](GameDesign/magic_resource_revision/ResourceFramework.md), [spell catalogue](GameDesign/magic_resource_revision/SpellResourceCatalogue.md) and [supersession register](GameDesign/magic_resource_revision/SupersessionRegister.md) together. |
-| ARPG Conversion Framework v1.0 and Art Direction v1.0 | Retain solo-first isometric play, click movement, adjustable zoom, cursor dodge, moving casts and the painterly gothic environment benchmark. Target 3440 × 1440 at 60 FPS or higher. These handovers remain separate from the seven-file revision. |
+| [Introductory Dungeon & Spell Acquisition v1.0](GameDesign/introductory_dungeon/README.md) · `5097657a9287d1e1b52c1cc0b83fdbf576cea9cb` | [Q1–213](GameDesign/introductory_dungeon/DecisionRegister.md) govern the opening, learning, recovery and review gates. Apply only the [explicit supersessions](GameDesign/introductory_dungeon/SupersessionRegister.md). Preserve compatible campaign rules. |
+| [Magic Resource Revision v1.1](GameDesign/magic_resource_revision/README.md) · `864fac10dad9d484f51fed69864674aa96f18145` | Resource roles, recovery, catalogues and the single learned starter. Dungeon Q13–15 confirm the former recommendations. Use the [framework](GameDesign/magic_resource_revision/ResourceFramework.md), [spell catalogue](GameDesign/magic_resource_revision/SpellResourceCatalogue.md) and [supersession register](GameDesign/magic_resource_revision/SupersessionRegister.md) together. |
+| ARPG Conversion Framework v1.0 and Art Direction v1.0 | Retain solo-first isometric play, click movement, adjustable zoom, cursor dodge, moving casts and the painterly gothic environment benchmark. Target 3440 × 1440 at 60 FPS or higher. Keep the approved internal art benchmark and existing accessibility commitments. |
 | `archive/first-person` · `baed84a8920b0d2df394eca23cc3c3681b7e2a3f` | Consult `Docs/GameDesign.md`, `ancient_entities/` and `magic_system/` for retained lore, bonds, spell effects, restrictions, variations and progression. Earlier hand slots, introductory grants and incompatible resource rules are historical. Do not merge the archive. |
 
-## Approved acquisition rule
+## Opening and route selection
 
-Each permanently bound character learns **exactly one spell during the introductory dungeon**. Counting learned spells is independent of how many slots are equipped. All other spells become learnable only after escape through existing approved acquisition sources. Escape does not grant the remaining catalogue automatically.
+Question numbers below refer to the dungeon framework. The [consolidated sequence](GameDesign/introductory_dungeon/IntroductoryFramework.md) and the eight original sections remain authoritative. [Open decisions](OpenDecisions.md) identify details awaiting design.
 
-This resolves Q37 and supersedes Q35's universal introductory Soul Strike, the earlier Q37 addition of Sanguine Drain alongside Blood Lance and Soul Strike, and all other multi-spell introductions. Soul Strike remains a spender available to all three bonds later. Practice kits, past tests and the involuntary Awakening manifestation do not establish learned campaign spells.
+**[A · Q1–12](GameDesign/introductory_dungeon/PlayerIntroduction.md)** — Profession determines narrative and starting location only. Every profession supports every permanent bond, giving 21 combinations. At creation show playstyle, affinities, passive and starter without revealing story secrets. Keep customisation and difficulty. The player knows the bond while the protagonist discovers it gradually.
 
-| Permanent bond | Retained schools | Recommended starter pending confirmation | Archived prerequisite to revisit |
+| Professions | Village | Environment | Introductory boss |
 |---|---|---|---|
-| The Unbound Void | Void, Gravity, Soul | Void Bolt | Moving a blocking stone with Gravitational Pull |
-| The Withered King | Necromancy, Shadow, Soul | Shadow Lash | Raising a servant to open a passage |
-| The Crimson Sovereign | Blood, Gravity, Soul | Sanguine Drain | Creating a blood bridge |
+| Farmer, Woodcutter, Carpenter | Briarhaven | Ancient burial crypt | Corrupted stag |
+| Blacksmith, Miner | Stonebrook | Abandoned mountain fortress | Corrupted ram |
+| Herbalist, Fisherman | Mistwood | Partially submerged settlement | Corrupted giant wetland spider |
 
-No route may require an unlearned spell. Keep the existing profession and village assignments. Obtain approval before committing to starter choices or replacement puzzles. See [tutorial dependencies](OpenDecisions.md).
+Play the separate Black Dawn history immediately after creation. Retain the catastrophe in Everlight exactly 15 years earlier and protect unresolved revelations. A playable profession task leads to an NPC request and escort outside the village. Retain the robbery, companion's death, threat and involuntary lethal manifestation without surviving witnesses. Preserve the bond-specific manifestations. No QTE or deliberate cast. Keep the normal isometric gameplay camera for real-time in-game cinematics, including Awakening and the short accidental fall. Restore control for the flight between them. First direct entity communication follows the fall.
+
+## What changes at each milestone
+
+**[B · Q13–27](GameDesign/introductory_dungeon/StartingSpells.md)** confirms the three choices formerly recommended under **resource Q37**. No starter selection at creation and no automatic Soul Strike. Soul Strike remains a later spender for all bonds. The secondary school Shadow remains valid for the King's starter.
+
+| Bond | Primary | Secondary | Only starter | Required puzzle concept | Permanent passive after boss |
+|---|---|---|---|---|---|
+| The Unbound Void | Void | Gravity, Soul | Void Bolt | Strike an unstable magical seal | Void Hunger |
+| The Withered King | Necromancy | Shadow, Soul | Shadow Lash | Disrupt a supernatural binding | Death's Servant |
+| The Crimson Sovereign | Blood | Gravity, Soul | Sanguine Drain | Drain a living or magically sustained organism | Forbidden Vitality |
+
+| Confirmed state | Access and persistence |
+|---|---|
+| Creation through dungeon entry | Zero learned spells. Enter in profession clothing with reduced health and full mana. Movement, interaction and dodge are available before the grant. No attacks. |
+| Entity grants the starter | Save exactly one learned spell and one functional standard slot. Earn eligible XP, levels, points, mastery and limited loot. Gear may grant stats. Block every other spell source, including equipment and practice grants. No ultimate or corruption before escape. No passive before confirmed boss defeat. |
+| Boss defeated · Q90–94, Q158–160, Q187 | Commit permanent victory, immediate passive activation and reward entitlement together, exactly once. Include XP, limited rewards and a compatible conduit. Preserve unclaimed rewards on reload. No automatic refill, extra spell, corruption or extra slots. Announce the passive through voice, subtle effects and HUD. |
+| Surface exit crossed · Q95–103, Q166–167, Q188 | In a separate atomic transition save escape, four functional standard slots, corruption, eligibility for later acquisition and future private co-op eligibility. No retroactive corruption, automatic spell or ultimate. Preserve completion on revisits. |
+| After escape | An eligible equipped conduit can supply temporary access before the second permanent spell. Permanent acquisition still requires the configured level, eligibility and a limited choice. A level reached inside does not bypass escape. |
+
+## Tutorial and encounters
+
+**[C · Q28–47](GameDesign/introductory_dungeon/TutorialCombat.md)** — Use contextual voiced guidance with subtitles, dismissible prompts and mandatory learning events. Start with one predictable enemy after the grant, then telegraphed defence, positioning, line of sight and mixed groups. Keep selected difficulty. No automatic grants, healing or difficulty reduction. Teach Drain investment, channel contact, cancellation, interruption, recovery and repositioning. Natural regeneration must eventually fund another cast from zero under the shared recovery rules. No free cast or melee fallback.
+
+**[D · Q48–71](GameDesign/introductory_dungeon/DungeonDesign.md)** — One handcrafted layout and shared objectives across three variants. Use landmarks, vertical paths, cutaways, readable hazards and optional hidden rooms. Mistwood has walkable shallows and impassable deep water. Require no swimming, destruction or unavailable powers for progression or rewards. Define explicit puzzle targets and completion events separately from ordinary enemy hits. Restore a valid target for unlimited safe retries without farming mana, XP or loot. Save completed puzzles and routes. Keep the Gravity stone, reanimation and blood bridge for later eligible play.
+
+**[E · Q72–103](GameDesign/introductory_dungeon/BossEncounters.md)** — One continuous phase per beast in a shared arena structure. Retain stag sweeps and charges, ram slams and falling debris, spider webs, venom and limited brood. No mandatory enemy or boss may resist or be immune to a starter. All nine starter/boss pairings must work without timed damage checks, enrage or puzzle gates. Preserve attack recovery and safe channel opportunities. Seal the arena until resolution while retaining pause and quit. Q77/Q186 rule out Q78–79 second-phase triggers and transitions. Q87 keeps a named health bar without a phase indicator. Keep optional exploration before a short playable escape with no second boss, required collapse or timer. Wider boss design is unchanged.
+
+## Knowledge, equipment and recovery
+
+**[F · Q104–138](GameDesign/introductory_dungeon/SpellAcquisition.md)** — Offer a spender alongside eligible utility or offensive options. Validate progression, affinity, source, prerequisites and slots at gameplay authority. Keep skill investments, independently learned spells, equipment access and mastery distinct. Retain books, single-use scrolls, selected artefacts, authored story/entity grants and eligible enemy rewards. Incompatible items never teach forbidden spells. Prevent duplicate learning. Track eligible mastery by stable spell ID without changing roles or granting spells. Runes share standard slots. Reassign outside combat only. On unequip or specialist/shrine respec, clear assignments only when the last valid source is gone. Preserve the bond, independent knowledge and mastery. Explain progression without exposing undiscovered secrets.
+
+**[G · Q139–173](GameDesign/introductory_dungeon/SaveAndRecovery.md)** — Multiple independent characters retain identity, profession, bond and difficulty. Keep separate safe manual records outside combat and scripted sequences alongside each latest autosave. Save the starter, mandatory puzzles and routes, safe pre-boss checkpoint, victory and escape. On defeat restore the latest valid safe checkpoint with full health and mana and no extra introductory penalties. Roll back unsaved inventory, consumption, loot sources, enemies, XP, levels, points and mastery together. Reset unfinished fights including boss health, arena and transient effects. Confirmed victory persists without respawn. Earlier manual records restore a single snapshot without merging later rewards.
+
+Allow full solo pause, combat quit to safe recovery and death-screen retry or main menu. Resume unfinished cinematics safely without repeating completed mandatory events. Use stable IDs, versioned and validated records, recoverable backups and supported migrations only. Preserve invalid, incompatible and future files. Explain failures without silently granting powers. Keep development profiles separate.
+
+**[H · Q174–213](GameDesign/introductory_dungeon/TechnicalRequirements.md)** — Engine and project architecture are open for separate review. Preserve UE 5.9 and both worktrees. If retained, prefer modular C++, Blueprints and data assets. Regardless of engine, keep validated progression independent of presentation, gated fixtures and stable definitions. The [roadmap](Roadmap.md) maps future evidence to [AT01–AT16](GameDesign/introductory_dungeon/AcceptanceTests.md).
 
 ## Approved resource rules
 
-- Any four eligible standard spells may occupy the configurable slots. No generator is compulsory. Keep one separate ultimate slot. Runes cannot bypass affinity. Mastery cannot change resource roles. Preserve movement, voluntary cancellation and spell-specific targeting.
+- After escape, any four eligible standard spells may occupy the configurable slots. No generator is compulsory. Keep one separate ultimate slot. Runes cannot bypass affinity. Mastery cannot change resource roles. Preserve movement, voluntary cancellation and spell-specific targeting.
 - Mana regenerates more slowly in combat. Generators have no individual cooldown beyond casting speed. Void Bolt and Shadow Lash generate on successful enemy hits. Withering Touch generates per successfully cursed enemy in an area, capped per cast. Sanguine Drain invests mana, then restores mana and health during successful channel contact. Misses grant nothing.
-- One maximum recovery rate covers generator, curse, channel, harvest, kill, passive, eligible summon and fusion mana gains. Health recovery remains distinct. Treatment of natural regeneration within the limit is open.
+- One shared mana recovery ledger and maximum rate cover generator, curse, channel, harvest, kill, passive, eligible summon and fusion mana gains. Health recovery remains distinct. Treatment of natural regeneration within the limit is open.
 - Retain all fixed spender, utility, summoning and recovery classifications in the [42-row catalogue](GameDesign/magic_resource_revision/SpellResourceCatalogue.md). Bone Spear and Blood Lance spend mana. Essence Devour consumes mana while recovering more from affected enemies. Gravity costs vary with strength and mass. Preserve size, mass and strength checks.
 - Raise the Dead and Grave Guardian each charge once with no upkeep. Retain corpse rules, capacity and persistence until dismissal or destruction. Undead generate mana only with selected upgrades. Blood Sentinel remains temporary and costs mana to summon.
-- Mana-consuming Blood standards charge additional HP at high corruption except Sanguine Drain. Only extreme corruption permits lethal casting costs. Reversal and uncontrolled effect damage remain separate risks. Preserve delayed healing from Sovereign’s Tribute.
+- Once corruption is enabled, mana-consuming Blood standards charge additional HP at high corruption except Sanguine Drain. Only extreme corruption permits lethal casting costs. Reversal and uncontrolled effect damage remain separate risks. Preserve delayed healing from Sovereign’s Tribute.
 - Soul Harvest costs no mana, has no cooldown and permits one harvest per eligible defeated enemy. Soul Sight pays once for a limited activation. Soul Ward and Soul Link each use mana and their own cooldown. Retain variants and corruption risks.
 - All nine exclusive ultimates use individual long cooldowns without mana or a new meter. Preserve unlock requirements and permanent passives. Void Hunger's mana gains share the cap. Death’s Servant retains its undead bonuses and Forbidden Vitality retains eligible Blood healing.
 
