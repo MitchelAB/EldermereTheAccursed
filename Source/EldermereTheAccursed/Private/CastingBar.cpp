@@ -1,3 +1,4 @@
+#include "Vellum.h"
 #include "DemoJourney.h"
 #include "Arcana.h"
 #include "TrialRange.h"
@@ -20,6 +21,12 @@ FVector2D AGroundsPC::Layout(FVector2D Pixel) const
 bool AGroundsPC::Controls(AWalker& W,FKey Key)
 {
     UArcana& C=*W.Arts;
+    if(Presentation && W.Range && W.Range->Story && Binding<0)
+    {
+        float MX,MY;
+        if(Key==EKeys::LeftMouseButton && GetMousePosition(MX,MY) && Presentation->Click(*this,W,{MX,MY}))return true;
+        if(Presentation->Keyboard(*this,W,Key))return true;
+    }
     if(W.Range && W.Range->Story && !bMenu && W.Range->Story->Input(*this,Key))return true;
     if(bMenu || (Key==EKeys::Escape && !bBook && Binding<0 && C.Active<0))return MenuKey(W,Key);
     if(Key==EKeys::Escape && Binding>=0){Binding=-1;return true;}
@@ -113,13 +120,19 @@ void AGroundsHUD::Bar(AGroundsPC& PC,AWalker& W)
         auto& R=*W.Range;
         if(R.ShowBars)for(auto& U:R.Units)
         {
-            if(U->IsHidden())continue;
+            if(U->IsHidden() || (R.Story && U.Get()==R.Story->Boss.Get()))continue;
             const FVector PT=Project(U->GetActorLocation()+FVector(0,0,U->Life>0?120:12));
             if(PT.Z<=0)continue;
             if(U->Life<=0)
             {
                 if(R.BondId==1)DrawText(TEXT("Remains"),Gold,PT.X-22*S,PT.Y,GEngine->GetMediumFont(),S);
                 continue;
+            }
+            if(R.Story)
+            {
+                DrawRect(FLinearColor(.37f,.23f,.09f),PT.X-34*S,PT.Y-S,68*S,9*S);
+                DrawLine(PT.X-40*S,PT.Y+3*S,PT.X-32*S,PT.Y+3*S,Gold,S);
+                DrawLine(PT.X+32*S,PT.Y+3*S,PT.X+40*S,PT.Y+3*S,Gold,S);
             }
             DrawRect(Ink,PT.X-32*S,PT.Y,64*S,7*S);
             DrawRect(U->Tell>0?Gold:U->Load?FLinearColor(.27f,.76f,.55f):FLinearColor(.74f,.09f,.07f),PT.X-30*S,PT.Y+2*S,60*S*U->Life/U->MaxLife,3*S);
@@ -137,6 +150,7 @@ void AGroundsHUD::Bar(AGroundsPC& PC,AWalker& W)
         if(C.Life<=0)Label(TEXT("Defeated    /    Returning to the court"),0,235,1.45f,Gold,540);
         }
     }
+    if(PC.Presentation)return;
     DrawRect(Ink,14,13,325*S,32*S);
     DrawText(C.Profile+(W.Range && W.Range->Story && !W.Range->Story->Learned()?TEXT("    /    Esc  Pause"):TEXT("    /    Tab  Spells    Esc  Pause")),Gold,25,13+8*S,GEngine->GetMediumFont(),S);
     Box(-348,10,696,98,Ink);

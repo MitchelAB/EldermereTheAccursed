@@ -71,6 +71,8 @@ public:
     void Note(const FString& Text);
     FString Message;
     double Until=0;
+    UPROPERTY(EditDefaultsOnly,Category="UI") TSubclassOf<class UVellum> PresentationClass;
+    UPROPERTY(Transient) TObjectPtr<class UVellum> Presentation;
     bool bWalkTest=false,bCastTest=false,bBook=false,bValeTest=false;
     void ValeTest(AWalker& W,float Dt);
     TArray<double> ValeTimes;
@@ -89,7 +91,7 @@ public:
     void StartActionCheck();
     bool bMenu=false,bOptions=false,bQuitConfirm=false;
     int32 Highlight=0;
-    int32 MenuRows() const {return bQuitConfirm?2:(bOptions?5:4);}
+    int32 MenuRows() const {return bQuitConfirm?2:(bOptions?(Presentation?9:5):4);}
     float Scale() const;
     FVector2D Layout(FVector2D Pixel) const;
     int32 Check=0;

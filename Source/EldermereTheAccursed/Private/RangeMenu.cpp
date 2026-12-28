@@ -58,7 +58,15 @@ void AGroundsPC::MenuChoose(int Row)
             if(R && R->Story && !R->Story->Learned())return;
             SetMenu(false);bBook=true;
         }
-        if(Row==4){bOptions=false;Highlight=1;}
+        if(Presentation && R && R->Story)
+        {
+            auto& J=*R->Story;
+            if(Row==4)J.HiddenTips=!J.HiddenTips;
+            if(Row==5)J.LessFlash=!J.LessFlash;
+            if(Row==6)J.ReducedHUD=!J.ReducedHUD;
+            if(Row==7)J.LargeText=!J.LargeText;
+        }
+        if(Row==MenuRows()-1){bOptions=false;Highlight=1;}
     }
     else if(Row==0)SetMenu(false);
     else if(Row==1)bOptions=true;

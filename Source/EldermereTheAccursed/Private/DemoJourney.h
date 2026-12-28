@@ -70,6 +70,8 @@ public:
     bool IsCheck() const;
     bool LessFlash=false;
     bool HiddenTips=false;
+    bool ReducedHUD=false;
+    bool LargeText=false;
     FJourneyRecord State;
     ATrialRange* R=nullptr;
     AWalker* W=nullptr;
@@ -129,7 +131,7 @@ public:
     TWeakObjectPtr<ULevelSequencePlayer> Sequence;
     TWeakObjectPtr<AActor> Sigil,Gate,ExitDoor;
     int Tour=0;
-    bool BenchTaken=false;
+    bool BenchTaken=false,PackReview=false;
     bool SeenWhisper=false;
     bool SeenHall=false;
     bool SeenRoad=false;

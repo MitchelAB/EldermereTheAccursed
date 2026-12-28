@@ -1,5 +1,6 @@
 #include "DemoJourney.h"
 #include "Grounds.h"
+#include "Vellum.h"
 #include "TrialRange.h"
 #include "Engine/World.h"
 #include "UnrealClient.h"
@@ -96,7 +97,7 @@ static void CaptureJourney(UDemoJourney& Journey,float Dt)
     {
         if(Journey.Age<.65f || (Step==EJourney::Ambush && Journey.SceneTime<5.83f) ||
             (Step==EJourney::Fall && Journey.SceneTime<.78f) || (Step==EJourney::Dawn && Journey.SceneTime<3.3f) ||
-            (Step==EJourney::Stag && Journey.Windup<=0))return;
+            (Step==EJourney::Stag && !Journey.Dead && Journey.Windup<=0))return;
         int Id=int(Step);
         const auto Here=Journey.W->GetActorLocation();
         if(Step==EJourney::Arrival && Here.Y>-350)Id=22;
@@ -117,10 +118,13 @@ static void CaptureJourney(UDemoJourney& Journey,float Dt)
         if(Step==EJourney::Victory && Here.X>4750)Id=32;
         if(Step==EJourney::Stag && Journey.Pattern>0 && Journey.Pattern<4)Id=32+Journey.Pattern;
         if(Step==EJourney::Surface && Journey.Checks==3)Id=20;
+        if(Journey.Pack)Id=37;
+        if(Journey.Dead)Id=44;
+        if(Step==EJourney::Create && Journey.TestPhase>=10)Id=45;
         if(Step==EJourney::Surface && Journey.Checks==6)Id=21;
         if(!Saved.Contains(Id) && !FScreenshotRequest::IsScreenshotRequested())
         {
-            FScreenshotRequest::RequestScreenshot(Dir/FString::Printf(TEXT("Journey%02d.png"),Id),false,false);
+            FScreenshotRequest::RequestScreenshot(Dir/FString::Printf(TEXT("Journey%02d.png"),Id),true,false);
             Saved.Add(Id);
         }
         return;
@@ -141,12 +145,96 @@ static void CaptureJourney(UDemoJourney& Journey,float Dt)
         UE_LOG(LogTemp,Display,TEXT("JOURNEY perf %dx%d scale %.0f AA %.0f shadow %.0f texture %.0f effects %.0f frames %d FPS %.2f mean %.2f p95 %.2f p99 %.2f worst %.2f ms late %d"),Size.X,Size.Y,Var(TEXT("r.ScreenPercentage")),Var(TEXT("r.AntiAliasingMethod")),Var(TEXT("sg.ShadowQuality")),Var(TEXT("sg.TextureQuality")),Var(TEXT("sg.EffectsQuality")),N,1000*N/Sum,Sum/N,Frames[int(N*.95)],Frames[int(N*.99)],Frames.Last(),Late);
     }
 }
+// Isolated packaged UI proof. Click the live widget's actual rectangles, without moving the desktop pointer.
+static bool ReviewPages(UDemoJourney& J,AGroundsPC& PC,float Dt)
+{
+    static int Phase=0;
+    static float Elapsed=0;
+    if(Phase>=17 || J.State.Stage!=EJourney::Surface || J.TestPhase!=8 || J.Age<2)return false;
+    FString Dir;
+    if(!FParse::Param(FCommandLine::Get(),TEXT("InterfaceReview")) || !FParse::Value(FCommandLine::Get(),TEXT("ReviewDir="),Dir))return false;
+    Elapsed+=Dt;
+    if(Elapsed<.53f || FScreenshotRequest::IsScreenshotRequested())return true;
+    Elapsed=0;
+    auto* UI=PC.Presentation.Get();
+    if(!UI || UI->Screen.GetMin()<=0){J.Fail(TEXT("no UMG view"));return true;}
+    auto Point=[&](EPageAction Action,int Index,FKey Key=EKeys::Invalid)
+    {
+        for(auto& T:UI->Targets)if(T.Action==Action && T.Index==Index && T.Key==Key)
+            return UI->Screen*.5+T.Bounds.GetCenter()*UVellum::Scale(UI->Screen);
+        J.Fail(TEXT("missing widget target"));
+        return FVector2D::ZeroVector;
+    };
+    auto Click=[&](EPageAction A,int Index,FKey K=EKeys::Invalid)
+    {
+        const auto Pos=Point(A,Index,K);
+        if(!UI->Click(PC,*J.W,Pos))J.Fail(TEXT("missed widget target"));
+    };
+    auto Shot=[&](int Id){FScreenshotRequest::RequestScreenshot(Dir/FString::Printf(TEXT("Journey%02d.png"),Id),true,false);};
+    auto Press=[&](FKey K){PC.Controls(*J.W,K);};
+    using A=EPageAction;
+    switch(Phase++)
+    {
+    case 0: Click(A::Key,0,EKeys::I);break;
+    case 1: if(!J.Pack || !J.State.Equipped){J.Fail(TEXT("open inventory"));break;}
+        UI->ReviewPointer=Point(A::Key,0,EKeys::Q);break;
+    case 2: Shot(38);break;
+    case 3: Click(A::Key,0,EKeys::Q);UI->ReviewPointer.Reset();break;
+    case 4: if(J.State.Equipped || J.C->Allowed(Starter::Soul)){J.Fail(TEXT("UI revocation"));break;}
+        Shot(39);break;
+    case 5: Click(A::Key,0,EKeys::Q);break;
+    case 6: if(!J.State.Equipped || !J.C->Allowed(Starter::Soul)){J.Fail(TEXT("UI equipment"));break;}
+        Click(A::Key,0,EKeys::I);break;
+    case 7: Click(A::Slot,3);break;
+    case 8: if(!PC.bBook || PC.Selected!=3){J.Fail(TEXT("UI slot"));break;}
+        UI->ReviewPointer=Point(A::Ability,1);break;
+    case 9: Click(A::Ability,1);break;
+    case 10: if(J.C->Slots[3]!=Starter::Soul || J.C->Slots[1]!=-1){J.Fail(TEXT("UI assignment"));break;}
+        Shot(40);break;
+    case 11: UI->ReviewPointer.Reset();Click(A::Slot,1);break;
+    case 12: Click(A::Ability,1);break;
+    case 13: if(J.C->Slots[1]!=Starter::Soul || J.C->Slots[3]!=-1){J.Fail(TEXT("UI restore"));break;}
+        Click(A::Bind,0);break;
+    case 14: if(PC.Binding!=0){J.Fail(TEXT("UI bind"));break;}Shot(41);break;
+    case 15: Press(EKeys::Escape);Press(EKeys::Tab);
+        if(PC.Binding>=0 || PC.bBook)J.Fail(TEXT("UI close"));
+        break;
+    case 16:
+        Press(EKeys::Escape);
+        if(!PC.IsPaused()){J.Fail(TEXT("UI pause"));break;}
+        FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(&PC,[&PC,&J,Dir,Step=0,Stamp=J.Clock](float) mutable
+        {
+            if(!PC.IsPaused() || J.Clock!=Stamp){J.Fail(TEXT("UI paused clock"));return false;}
+            if(FScreenshotRequest::IsScreenshotRequested())return true;
+            if(Step==0 || Step==2)
+                FScreenshotRequest::RequestScreenshot(Dir/(Step?TEXT("Journey43.png"):TEXT("Journey42.png")),true,false);
+            if(Step==1){PC.Controls(*J.W,EKeys::Down);PC.Controls(*J.W,EKeys::Enter);}
+            if(Step==3)
+            {
+                if(!PC.bOptions){J.Fail(TEXT("UI settings"));return false;}
+                const bool Was=J.LessFlash;
+                PC.MenuChoose(5);
+                if(Was==J.LessFlash){J.Fail(TEXT("UI setting ignored"));return false;}
+                PC.MenuChoose(5);
+                PC.Controls(*J.W,EKeys::Escape);PC.Controls(*J.W,EKeys::Escape);
+                if(PC.IsPaused())J.Fail(TEXT("UI resume"));
+                else UE_LOG(LogTemp,Display,TEXT("JOURNEY UI PASS inventory tooltip equipment assignment binding settings and resume"));
+                return false;
+            }
+            ++Step;return true;
+        }),.45f);
+        break;
+    }
+    return true;
+}
+
 void UDemoJourney::Check(float Dt)
 {
     using EJ=EJourney;
     auto* PC=Cast<AGroundsPC>(W->GetController());
     if(!PC)return;
     if(FailedSave){Fail(TEXT("write"));return;}
+    if(ReviewPages(*this,*PC,Dt))return;
     if(State.Stage==EJ::Seal && FParse::Param(FCommandLine::Get(),TEXT("CryptReview")) && ReviewTime<2.75f &&
         FVector::Dist2D(W->GetActorLocation(),FVector(-4500,0,0))<62)
     {
@@ -226,6 +314,12 @@ void UDemoJourney::Check(float Dt)
     if(TestPhase==-4 && State.Stage==EJ::Arrival)TestPhase=0;
     if(Dead)
     {
+        if(FParse::Param(FCommandLine::Get(),TEXT("InterfaceReview")))
+        {
+            static float DeathAge=0;
+            DeathAge+=Dt;
+            if(DeathAge<1)return;
+        }
         if(!Recovery || Checks!=1){Fail(TEXT("unexpected death"));return;}
         UE_LOG(LogTemp,Display,TEXT("JOURNEY defeat retry"));Checks=2;PC->Controls(*W,EKeys::Enter);return;
     }
@@ -406,6 +500,11 @@ void UDemoJourney::Check(float Dt)
             int Gold=State.Gold;PC->Controls(*W,EKeys::E);
             PC->Controls(*W,EKeys::Q);
             if(!State.Claimed || Gold!=State.Gold || !State.Equipped || C->Allowed(Starter::Soul)){Fail(TEXT("reward"));return;}
+        }
+        if(FParse::Param(FCommandLine::Get(),TEXT("CryptReview")) && !PackReview)
+        {
+            if(!Pack){PC->Controls(*W,EKeys::I);TestClock=.67f;return;}
+            PC->Controls(*W,EKeys::I);PackReview=true;
         }
         if(!W->Walking() && !W->Route(Objective()))Fail(TEXT("ascent path"));
         return;

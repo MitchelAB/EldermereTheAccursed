@@ -1,10 +1,11 @@
-param([switch]$Fresh,[switch]$Light,[switch]$Native,[switch]$FullHistory)
+param([switch]$Fresh,[switch]$Light,[switch]$Native,[switch]$FullHistory,[switch]$InterfaceBuild)
 $ErrorActionPreference='Stop'
 if($Light -and $Native){throw 'Select either -Light or -Native.'}
 $root=Split-Path $PSScriptRoot
-$build=Join-Path $root 'Saved/Demo-0.2'
+$target=if($InterfaceBuild){'Saved/Demo-0.2-UI'}else{'Saved/Demo-0.2'}
+$build=Join-Path $root $target
 $exe=Join-Path $build 'Windows/EldermereTheAccursed/Binaries/Win64/EldermereTheAccursed.exe'
-if(!(Test-Path -LiteralPath $exe -PathType Leaf)){throw "Missing v0.2 package at $exe. See Docs/Demo02.md."}
+if(!(Test-Path -LiteralPath $exe -PathType Leaf)){throw "Missing v0.2 package at $exe. See Docs/Interface02.md."}
 $profiles=Join-Path $build 'Profiles'
 [IO.Directory]::CreateDirectory($profiles) | Out-Null
 # Sort by creation time rather than last write. Loading an older profile must not change the default.

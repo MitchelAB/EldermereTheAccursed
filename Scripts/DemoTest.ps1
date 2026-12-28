@@ -1,4 +1,4 @@
-param([string]$Name='Journey',[switch]$Capture,[switch]$Measure,[switch]$Light,[int]$Scale=75,[switch]$Recovery,[switch]$FullHistory,[string]$WindowsPackage,[switch]$FixedCapture)
+param([string]$Name='Journey',[switch]$Capture,[switch]$Measure,[switch]$Light,[int]$Scale=75,[switch]$Recovery,[switch]$FullHistory,[string]$WindowsPackage,[switch]$FixedCapture,[switch]$Interface,[int]$Width=3440,[int]$Height=1440)
 $ErrorActionPreference='Stop'
 Set-Location (Split-Path $PSScriptRoot)
 $root=$PWD.Path
@@ -16,10 +16,14 @@ if($FixedCapture){
     # A repeatable 25 ms simulation step for the gallery only. Never publish this run as measured performance.
     $flags+=@('-benchmark','-fps=40','-benchmarkseconds=400')
 }
+if($Interface){
+    if(!$Capture){throw 'Interface review requires Capture'}
+    $flags+='-InterfaceReview'
+}
 if($Capture){$flags+='-CryptReview'}
 if($Capture -or $Measure){
  $quality=if($Light){'sg.PostProcessQuality 1,sg.ShadowQuality 1,sg.GlobalIlluminationQuality 1,sg.ReflectionQuality 1,sg.EffectsQuality 2,sg.AntiAliasingQuality 1,sg.TextureQuality 2,'}else{''}
- $flags+=@('-ResX=3440','-ResY=1440',"-ReviewDir=`"$dir`"","-ExecCmds=`"${quality}r.ScreenPercentage $Scale,r.DynamicRes.OperationMode 0,r.AntiAliasingMethod 4,r.VSync 0,r.MotionBlurQuality 0,t.MaxFPS 0`"")
+ $flags+=@("-ResX=$Width","-ResY=$Height","-ReviewDir=`"$dir`"","-ExecCmds=`"${quality}r.ScreenPercentage $Scale,r.DynamicRes.OperationMode 0,r.AntiAliasingMethod 4,r.VSync 0,r.MotionBlurQuality 0,t.MaxFPS 0`"")
  if(!$Capture){$flags=$flags | Where-Object {$_ -notlike '-ReviewDir=*'}}
 }else{
  $flags+=@('-NullRHI','-benchmark','-fps=40','-benchmarkseconds=400','-ResX=1720','-ResY=720')
@@ -50,7 +54,12 @@ if(!$p.WaitForExit($(if($Measure){1000}else{360000}))){throw "Timeout $($p.Id) i
 Select-String -Path $log -Pattern 'JOURNEY |SECTION ' | ForEach-Object Line
 if($p.ExitCode -ne 0 -or !(Select-String 'JOURNEY PASS' $log -Quiet) -or (Select-String 'JOURNEY FAIL|Fatal error:|Ensure condition failed|LogLinker: Warning:.*Failed to load|Error: .*Failed to find' $log -Quiet)){throw "Review $log (process exit $($p.ExitCode))"}
 if($Capture){
-    $expected=@(0..16)+@(20..36)
+    $expected=@(0..16)+@(20..37)
+    if($Interface){
+        $expected+=@(38..43)
+        if($Recovery){$expected+=@(44,45)}
+        if(!(Select-String -LiteralPath $log -Pattern 'JOURNEY UI PASS' -Quiet)){throw 'UI check failed'}
+    }
     $missing=@($expected|Where-Object {!(Test-Path -LiteralPath (Join-Path $dir ('Journey{0:D2}.png' -f $_)))})
     if($missing){throw "Missing review frames $missing in $dir"}
 }

@@ -1,4 +1,5 @@
 #include "Grounds.h"
+#include "Vellum.h"
 #include "DemoJourney.h"
 #include "Arcana.h"
 #include "TrialRange.h"
@@ -75,6 +76,7 @@ void AWalker::CalcCamera(float Dt,FMinimalViewInfo& Out)
     if(Range && Range->Story && Range->Story->StoryLocked())
     {
         auto& Story=*Range->Story;
+        if(Story.State.Stage==EJourney::Create)Out.FOV=49;
         if(Story.State.Stage==EJourney::Dawn)
         {
             Out.PostProcessBlendWeight=1;
@@ -212,7 +214,15 @@ void AGroundsPC::BeginPlay()
     bShowMouseCursor=true;
     SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
     // Dedicated demo driver only. Do not honour range automation switches.
-    if(UDemoJourney::Enabled())return;
+    if(UDemoJourney::Enabled())
+    {
+        if(IsLocalController() && FApp::CanEverRender())
+        {
+            Presentation=CreateWidget<UVellum>(this,PresentationClass?PresentationClass.Get():UVellum::StaticClass());
+            if(Presentation)Presentation->AddToViewport();
+        }
+        return;
+    }
     bWalkTest=FParse::Param(FCommandLine::Get(),TEXT("WalkCheck"));
     bCastTest=FParse::Param(FCommandLine::Get(),TEXT("CastCheck"));
     if(FParse::Param(FCommandLine::Get(),TEXT("ActionCheck")))StartActionCheck();
@@ -225,6 +235,7 @@ bool AGroundsPC::Cursor(FVector& Point,AActor*& Target) const
 }
 bool AGroundsPC::Covers(FVector2D Screen) const
 {
+    if(Presentation)return bMenu || bBook || Presentation->Covers(Screen);
     auto Local=Layout(Screen);
     int W,H;
     GetViewportSize(W,H);
@@ -302,6 +313,7 @@ void AGroundsHUD::DrawHUD()
     auto* Story=W->Range?W->Range->Story.Get():nullptr;
     if(!Story || (!Story->StoryLocked() && !Story->Dead))Bar(*PC,*W);
     if(Story && !PC->bMenu && !PC->bBook)Story->Draw(*this,*Canvas);
+    if(PC->Presentation)return;
     if(!PC->bMenu && PC->Until>GetWorld()->GetTimeSeconds())DrawText(PC->Message,FLinearColor::White,28,22+36*PC->Scale(),GEngine->GetMediumFont(),PC->Scale());
     if(PC->bMenu)PausePanel(*PC,*W);
 }

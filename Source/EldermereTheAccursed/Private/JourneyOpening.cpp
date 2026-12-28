@@ -64,6 +64,7 @@ void UDemoJourney::Place()
     W->StopRoute();
     W->SetActorLocation(Floor(P)+FVector(0,0,93),false,nullptr,ETeleportType::TeleportPhysics);
     W->Arm=W->DesiredArm=State.Stage==EJ::Create?860:1540;
+    if(State.Stage==EJ::Create)W->GetMesh()->SetRelativeRotation(FRotator(0,W->Angle.Yaw+90,0));
     static const FLinearColor Dyes[]={{.22f,.105f,.045f},{.12f,.21f,.16f},{.24f,.065f,.06f}};
     R->Cloth->SetVectorParameterValue(TEXT("Tint"),Dyes[State.Cloth]);
 }
@@ -96,6 +97,7 @@ void UDemoJourney::Scene(EJourney Stage,float Duration)
 {
     W->StopRoute();C->Interrupt();Pack=false;
     if(auto* PC=Cast<AGroundsPC>(W->GetController())){PC->bBook=false;PC->Binding=-1;}
+    if(Stage==EJ::Dawn)W->GetMesh()->SetRelativeRotation(FRotator(0,-90,0));
     State.Stage=Stage;SceneTime=0;SceneEnd=Duration;
     W->DesiredArm=Stage==EJ::Dawn?2050:1040;
     Anchor=W->GetActorLocation();

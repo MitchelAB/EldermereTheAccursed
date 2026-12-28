@@ -4,6 +4,10 @@
 #include "JsonObjectConverter.h"
 #include "Misc/FileHelper.h"
 #include "Kismet/GameplayStatics.h"
+#include "MoviePlayer.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Text/STextBlock.h"
+#include "Styling/CoreStyle.h"
 
 namespace JourneyFiles
 {
@@ -165,6 +169,22 @@ void UDemoJourney::Travel()
 {
     Travelling=true;
     const bool CryptMap=State.Stage>=EJourney::Arrival && !Escaped();
+    // No world references on the loading thread and no minimum wait imposed on travel.
+    if(!GIsEditor && FApp::CanEverRender() && IsMoviePlayerEnabled() && GetMoviePlayer())
+    {
+        FLoadingScreenAttributes Loading;
+        Loading.bAutoCompleteWhenLoadingCompletes=true;
+        const FString Name=CryptMap?TEXT("Burial crypt"):Escaped()?TEXT("Valemere"):TEXT("Briarhaven");
+        Loading.WidgetLoadingScreen=SNew(SBorder)
+            .BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(.005f,.008f,.012f))
+            .HAlign(HAlign_Center).VAlign(VAlign_Center)
+            [
+                SNew(STextBlock).Text(FText::FromString(TEXT("E L D E R M E R E\\n\\n")+Name+TEXT("    •    Loading")))
+                .Font(FCoreStyle::GetDefaultFontStyle("Regular",21)).Justification(ETextJustify::Center)
+                .ColorAndOpacity(FLinearColor(.89f,.67f,.32f))
+            ];
+        GetMoviePlayer()->SetupLoadingScreen(Loading);
+    }
     UGameplayStatics::OpenLevel(W,CryptMap?TEXT("/Game/Crypt02/L_BriarhavenCrypt"):TEXT("/Game/Valemere/L_ValemereStudy"));
 }
 void UDemoJourney::Menu()

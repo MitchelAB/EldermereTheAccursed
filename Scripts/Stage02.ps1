@@ -1,8 +1,9 @@
 # Copy a verified three-map package out of an isolated build checkout.
-param([Parameter(Mandatory=$true)][string]$WindowsPackage)
+param([Parameter(Mandatory=$true)][string]$WindowsPackage,[switch]$InterfaceBuild)
 $ErrorActionPreference='Stop'
 $source=(Resolve-Path -LiteralPath $WindowsPackage).Path
-$dest=Join-Path (Split-Path $PSScriptRoot) 'Saved/Demo-0.2'
+$target=if($InterfaceBuild){'Saved/Demo-0.2-UI'}else{'Saved/Demo-0.2'}
+$dest=Join-Path (Split-Path $PSScriptRoot) $target
 if(Test-Path -LiteralPath $dest){throw "Existing release preserved at $dest"}
 $binary='EldermereTheAccursed/Binaries/Win64/EldermereTheAccursed.exe'
 if(!(Test-Path -LiteralPath (Join-Path $source $binary)) -or !(Test-Path "$source/EldermereTheAccursed/Content/Paks/*.pak")){throw 'Expected the staged Windows folder'}
