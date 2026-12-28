@@ -1,5 +1,7 @@
 # Playable Demo v0.1 · Windows Development
 
+For the separate current release use the [v0.1.1 playtest guide and measurements](Stabilisation011.md). The following evidence and launcher describe the preserved M8 baseline.
+
 The [approved contract](GameDesign/playable_demo_v0.1/DemoScope.md) authorises the Farmer of Briarhaven with the Unbound Void only. This is a prototype. Keep the other combinations, final village identity, production art and voice, multiplayer, Stage 7 and later campaign work outside this build.
 
 ## Build and regressions

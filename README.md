@@ -1,8 +1,10 @@
-# Eldermere The Accursed · Playable Demo v0.1
+# Eldermere The Accursed · Playable Demo v0.1.1
 
 [Demo progress and launch guide](Docs/Demo.md) · [Approved scope](Docs/GameDesign/playable_demo_v0.1/README.md) · [Test evidence](Docs/DevelopmentLog.md) · [Asset provenance](Docs/AssetRegistry.md)
 
-**Play the story** after building both maps below. Run [Scripts/Play Demo.cmd](Scripts/Play%20Demo.cmd) in the built Windows checkout. Type a name, press Enter and follow the byre marker. F12 resumes a selected character. For the reduced-load preset run `& './Scripts/Play Demo.cmd' light` in PowerShell. See [the controls and acceptance report](Docs/Demo.md) before testing.
+**Current Windows playtest** · Open [Play Demo 0.1.1.cmd](Scripts/Play%20Demo%200.1.1.cmd) after [staging the versioned package](Docs/Stabilisation011.md). The first run uses new slots. Type a name, press Enter and follow the marker. F12 resumes. [Performance, recovery tests and remaining issues](Docs/Stabilisation011.md).
+
+**Original M8 installation** after building both maps below. Run [Scripts/Play Demo.cmd](Scripts/Play%20Demo.cmd) in the built Windows checkout. Type a name, press Enter and follow the byre marker. F12 resumes a selected character. For the reduced-load preset run `& './Scripts/Play Demo.cmd' light` in PowerShell. See [the controls and acceptance report](Docs/Demo.md) before testing.
 
 The remaining launch instructions reproduce the two development environments. They use practice profiles. The single-player story follows separate rules.
 

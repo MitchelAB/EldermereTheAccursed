@@ -1,4 +1,4 @@
-param([string]$Name='Journey',[switch]$Capture,[switch]$Measure,[switch]$Light,[int]$Scale=75,[switch]$Recovery,[switch]$GpuTrace,[switch]$FullHistory,[string]$WindowsPackage)
+param([string]$Name='Journey',[switch]$Capture,[switch]$Measure,[switch]$Light,[int]$Scale=75,[switch]$Recovery,[switch]$FullHistory,[string]$WindowsPackage)
 $ErrorActionPreference='Stop'
 Set-Location (Split-Path $PSScriptRoot)
 $root=$PWD.Path
@@ -18,7 +18,6 @@ if($Capture -or $Measure){
  $flags+=@('-NullRHI','-benchmark','-fps=40','-benchmarkseconds=240','-ResX=1720','-ResY=720')
 }
 if($FullHistory){$flags+='-FullHistory'}
-if($Measure -and $GpuTrace){$flags+=@('-csvGpuStats','-csvCaptureFrames=420')}
 if($Recovery){$flags+='-DemoRecovery'}
 $p=Start-Process -WindowStyle Hidden -FilePath $exe -ArgumentList $flags -PassThru
 # Keep the process handle alive across timed waits so Windows can return the exit status.

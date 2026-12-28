@@ -1,6 +1,10 @@
 # Eldermere The Accursed development roadmap
 
-## Active milestone — Playable Demo v0.1
+## Current milestone — v0.1.1 owner playtest
+
+[Stabilisation evidence and launch](Stabilisation011.md) covers the same eight M8 sections. Keep the first-person archive, M8 installation and normal profiles separate. No additional content is authorised. Await human playtest feedback on navigation, visual clarity, combat and recovery.
+
+## Approved baseline — Playable Demo v0.1
 
 Owner approved [Accelerated Playable Demo v0.1](GameDesign/playable_demo_v0.1/README.md) on 28 December 2026. Engine review resolved: retain Unreal Engine 5.9 C++. Full merge of dev/valemere-exploration into main authorised, to be performed by Codex with [merge safeguards](GameDesign/playable_demo_v0.1/ArchitectureAndMerge.md). Implementation authorised for complete character creation/opening → Farmer/Briarhaven/Unbound Void → crypt → stag → surface escape → first provisional settlement. Follow [milestones M1–M8](GameDesign/playable_demo_v0.1/DevelopmentMilestones.md) and [demo acceptance criteria](GameDesign/playable_demo_v0.1/AcceptanceTests.md). No implementation or merge completed by this documentation update. Produce playable builds at meaningful milestones. Other combinations, wider campaign/combat/magic, procedural dungeons, actual multiplayer and Phase 2 Stage 7 remain on hold. Archive read-only. Use provisional configurable values, labelled placeholders and existing assets within scope.
 
