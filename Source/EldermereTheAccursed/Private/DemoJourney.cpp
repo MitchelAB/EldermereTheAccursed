@@ -31,6 +31,7 @@ FVector UDemoJourney::Objective() const
         case EJ::Gallery:return {685,0,0};
         case EJ::Threshold:return {1090,0,0};
         case EJ::Victory:return {-1540,1164,162};
+        case EJ::Surface:case EJ::Settlement:return {800,416,0};
         default:return W->GetActorLocation();
     }
 }
@@ -49,7 +50,8 @@ FString UDemoJourney::Task() const
         case EJ::Threshold:return TEXT("Approach the east vigil   /   Challenge the stag   [E]");
         case EJ::Stag:return TEXT("Keep clear of gold marks. Strike during recovery.");
         case EJ::Victory:return State.Claimed?TEXT("Climb the west steps to escape   /   I   Pack"):TEXT("Void Hunger active   /   E   Claim the conduit");
-        case EJ::Surface:return TEXT("Valemere   /   Four slots unlocked   /   I   Pack");
+        case EJ::Surface:return TEXT("Follow the valley road to the houses   /   E   Speak");
+        case EJ::Settlement:return TEXT("Settlement reached   /   E   Speak again     I   Pack");
         default:return TEXT("");
     }
 }
@@ -70,6 +72,12 @@ void UDemoJourney::Interact()
         return;
     }
     if(FVector::Dist2D(W->GetActorLocation(),Objective())>145){Notify(TEXT("Move closer to the marker"));return;}
+    if(Escaped())
+    {
+        if(State.Stage==EJ::Surface && !Save(EJ::Settlement))return;
+        Notify(TEXT("Resident    /    You look half frozen. The lantern by the well is still burning."));
+        return;
+    }
     if(State.Stage==EJ::Threshold && Save(EJ::Threshold))
     {
         State.Stage=EJ::Stag;
@@ -178,6 +186,7 @@ void UDemoJourney::Step(float Dt)
         for(auto& N:R->Hits)N.Time-=Dt;
         R->Hits.RemoveAll([](const auto& N){return N.Time<=0;});
         if(C->Life>0 && !Escaped())Crypt(Dt);
+        else if(Escaped())Surface(Dt);
         if(State.Stage==EJ::Victory && !W->IsRolling() && FVector::Dist(W->GetActorLocation(),FVector(-1540,1164,252))<113)
         {
             if(Save(EJ::Surface))Travel();

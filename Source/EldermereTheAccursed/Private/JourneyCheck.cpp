@@ -3,6 +3,9 @@
 #include "TrialRange.h"
 #include "Engine/World.h"
 #include "UnrealClient.h"
+#include "Engine/GameViewportClient.h"
+#include "HAL/IConsoleManager.h"
+#include "Animation/SkeletalMeshActor.h"
 
 bool UDemoJourney::IsCheck() const
 {
@@ -26,14 +29,63 @@ void UDemoJourney::Finish(const FString& What)
     UE_LOG(LogTemp,Display,TEXT("JOURNEY PASS %s"),*What);
     FPlatformMisc::RequestExit(false);
 }
+static void CaptureJourney(UDemoJourney& Journey,float Dt)
+{
+    static TSet<int> Saved;
+    static double Previous=0;
+    static TArray<double> Frames;
+    auto Step=Journey.State.Stage;
+    auto* Viewport=Journey.W->GetWorld()->GetGameViewport();
+    if(!Viewport || !Viewport->Viewport || !FApp::CanEverRender())return;
+    FString Dir;
+    const bool Capture=FParse::Value(FCommandLine::Get(),TEXT("ReviewDir="),Dir);
+    if(Capture)
+    {
+        if(Journey.Age<.65f || (Step==EJourney::Ambush && Journey.SceneTime<5.83f) ||
+            (Step==EJourney::Fall && Journey.SceneTime<.78f) || (Step==EJourney::Dawn && Journey.SceneTime<3.3f) ||
+            (Step==EJourney::Stag && Journey.Windup<=0))return;
+        int Id=int(Step);
+        if(Step==EJourney::Surface && Journey.Checks==3)Id=20;
+        if(Step==EJourney::Surface && Journey.Checks==6)Id=21;
+        if(!Saved.Contains(Id) && !FScreenshotRequest::IsScreenshotRequested())
+        {
+            FScreenshotRequest::RequestScreenshot(Dir/FString::Printf(TEXT("Journey%02d.png"),Id),false,false);
+            Saved.Add(Id);
+        }
+        return;
+    }
+    const double Now=FPlatformTime::Seconds();
+    if(Journey.Age>1.5f && Previous>0 && !Journey.StoryLocked() && Step!=EJourney::Settlement)
+        Frames.Add((Now-Previous)*1000.);
+    Previous=Now;
+    if(Step==EJourney::Settlement && Frames.Num()>50 && !Saved.Contains(100))
+    {
+        Saved.Add(100);
+        double Sum=0;int Late=0;
+        for(double F:Frames){Sum+=F;if(F>1000./60)++Late;}
+        Frames.Sort();int N=Frames.Num();
+        auto Size=Viewport->Viewport->GetSizeXY();
+        auto Var=[](const TCHAR* Key){auto* V=IConsoleManager::Get().FindConsoleVariable(Key);return V?V->GetFloat():-1.f;};
+        UE_LOG(LogTemp,Display,TEXT("JOURNEY perf %dx%d scale %.0f AA %.0f shadow %.0f texture %.0f effects %.0f frames %d FPS %.2f mean %.2f p95 %.2f p99 %.2f worst %.2f ms late %d"),Size.X,Size.Y,Var(TEXT("r.ScreenPercentage")),Var(TEXT("r.AntiAliasingMethod")),Var(TEXT("sg.ShadowQuality")),Var(TEXT("sg.TextureQuality")),Var(TEXT("sg.EffectsQuality")),N,1000*N/Sum,Sum/N,Frames[int(N*.95)],Frames[int(N*.99)],Frames.Last(),Late);
+    }
+}
 void UDemoJourney::Check(float Dt)
 {
     using EJ=EJourney;
     auto* PC=Cast<AGroundsPC>(W->GetController());
     if(!PC)return;
     if(FailedSave){Fail(TEXT("write"));return;}
+    CaptureJourney(*this,Dt);
     if(Age<1.5f)return;
+    if(State.Stage==EJ::Settlement && TestPhase<9){TestPhase=9;TestClock=1;return;}
     const bool Recovery=FParse::Param(FCommandLine::Get(),TEXT("DemoRecovery"));
+    if(Recovery && State.Stage==EJ::Dawn && TestPhase==0 && Age>3)
+    {
+        TestPhase=-1;
+        if(!Load())Fail(TEXT("cinematic restore"));
+        return;
+    }
+    if(TestPhase==-1 && State.Stage==EJ::Farm)TestPhase=0;
     if(Dead)
     {
         if(!Recovery || Checks!=1){Fail(TEXT("unexpected death"));return;}
@@ -130,6 +182,11 @@ void UDemoJourney::Check(float Dt)
     if(State.Stage==EJ::Stag)
     {
         if(!Gate.IsValid() || Won() || !Boss.IsValid()){Fail(TEXT("boss gate"));return;}
+        if(Recovery && Checks==1 && TestPhase!=7)
+        {
+            if(Boss->Life==Boss->MaxLife && C->Start(0,{Boss->GetActorLocation(),Boss.Get()}))return;
+            if(Boss->Life<Boss->MaxLife){TestPhase=7;Load();}return;
+        }
         if(Recovery && Checks==1)
         {
             if(Save(State.Stage,true) || C->Equip(0,0)){Fail(TEXT("combat save or swap"));return;}
@@ -153,12 +210,34 @@ void UDemoJourney::Check(float Dt)
         if(!W->Walking())W->Route(Objective());
         return;
     }
+    if(State.Stage==EJ::Settlement)
+    {
+        if(!FriendNPC.IsValid() || FVector::Dist2D(W->GetActorLocation(),FVector(800,416,0))>145 || !Escaped() || !Won())
+        {Fail(TEXT("missing resident"));return;}
+        Finish(TEXT("creation through resident"));return;
+    }
+    if(State.Stage==EJ::Surface && TestPhase==8)
+    {
+        static const FVector Stops[]={{2915,713,0},{2825,712,0},{2600,500,0},{2255,93,0},{1995,-87,0},{1550,-80,0},{1300,100,0},{800,416,0}};
+        if(W->Walking())return;
+        if(Checks>=UE_ARRAY_COUNT(Stops)){PC->Controls(*W,EKeys::E);return;}
+        FVector P=Stops[Checks];
+        if(FVector::Dist2D(W->GetActorLocation(),P)<55)
+        {
+            UE_LOG(LogTemp,Display,TEXT("JOURNEY surface landmark %d"),Checks);
+            ++Checks;
+        }
+        else W->Route(Floor(P));
+        return;
+    }
     if(State.Stage==EJ::Surface)
     {
         if(!R->bVale || !Won() || !Escaped() || !C->Allowed(Starter::Soul) || !C->Equip(3,Starter::Soul)){Fail(TEXT("escape access"));return;}
         PC->Controls(*W,EKeys::Q);
         if(C->Slots.Contains(Starter::Soul) || C->Allowed(Starter::Soul) || !C->Allowed(Starter::Bolt) || C->Corruption!=0){Fail(TEXT("revocation"));return;}
-        Finish(TEXT("escape, inventory and checkpoints"));return;
+        PC->Controls(*W,EKeys::Q);
+        if(!C->Allowed(Starter::Soul) || !FriendNPC.IsValid()){Fail(TEXT("settlement load"));return;}
+        TestPhase=8;Checks=0;return;
     }
     if(State.Stage==EJ::Gallery && W->GetActorLocation().X<245)
     {

@@ -39,3 +39,7 @@ Press E at the east marker to seal the arch and face the Corrupted Stag. Avoid t
 Use I for the pack, H/M for draughts, Q for the conduit. Before escape its rune is dormant. Climb back to the west landing after victory to reach the surface. The persisted Surface milestone is the single source for corruption activation, four standard slots and future cooperative eligibility. Equip the Unbound Void-compatible Soul Strike rune provisionally. Removing the conduit clears temporary assignments. No permanent second grant or ultimate. Level is derived from XP at provisional 100 XP intervals. The demo reaches level 3, below the configured second-spell threshold of 4. There is no acquisition UI yet.
 
 F10 creates an independent safe manual record, F11 on character selection loads it and F12 resumes the latest autosave. Esc permits quitting during combat. Retry uses the latest safe autosave. ELD1 records use a verified pending write and immutable timestamped generations per character and stream. There is no pruning or old-version migration. Preserve all previous files. Use -Recovery on DemoTest to exercise failure fixtures in an isolated profile only.
+
+### M7 · Valemere descent and first resident
+
+The surface exit starts on the crypt steps. Walk downhill through the arch to the cluster of houses. Press E near the resident. This saves arrival and leaves the area walkable. The settlement reuses the Valemere study, with one placeholder resident, a line of dialogue and no permanent location name or new quest canon.

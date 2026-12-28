@@ -6,7 +6,7 @@ Owner approved [Accelerated Playable Demo v0.1](GameDesign/playable_demo_v0.1/RE
 
 ## Implementation status
 
-See [build, launch and test evidence](Demo.md). **Latest demo build · M6 · Checkpoint recovery, inventory and surface escape**. Next in sequence is M7.
+See [build, launch and test evidence](Demo.md). **Latest demo build · M7 · Valemere descent and first resident**. Next in sequence is M8.
 
 ## Retained full introduction roadmap (future expansion)
 
