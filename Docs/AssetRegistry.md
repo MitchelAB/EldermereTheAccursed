@@ -1,5 +1,11 @@
 # Prototype asset register
 
+## v0.2.2 · Valemere crossings and the Crimson Sovereign
+
+- Original [MarchKit.py](../Scripts/MarchKit.py) kit, authored with the project's metre-scale Valemere mesh functions. Editable [MarchKit.blend](../Assets/Marches/MarchKit.blend) and FBX exports in the same directory. The Span pivot is the centre of the walking surface, the Watch pivot is ground level. UV0 carries the project swatches and UV1 carries brush coordinates. Blender 5.3.1 exports and [MarchImport.py](../Scripts/MarchImport.py) imports produced SM_Span and SM_Watch in /Game/Marches. Simple gameplay hulls are separate from the visible timber, stone and iron.
+- Original M_Moor and M_Flow from [ValeBeyond.py](../Scripts/ValeBeyond.py) reuse the study's position-based paint with extended road curves and an opaque rippled water surface. The shader editing command requires AllowCommandletRendering. Original buildings, ruin, conifers, bare trees, brambles and verge meshes come from /Game/Valemere. No reference pixels are included.
+- [DrainIcon.py](../Scripts/DrainIcon.py) generates Content/Vellum/Drain.png. [BloodFlow](BloodFlow.md) describes the original runtime strands and character pose. The procedural heartbeat and breath mix in JourneyDrain.cpp is synthesised locally. The seal uses existing project and engine geometry. No external art, speech or paid tools were acquired.
+
 ## v0.2.1 · Navigation and motion
 
 The seven audio files under Assets/TitleAtmosphere and Content/WarlockStory/Campaign/Opening are unchanged copies from archive/first-person at baed84a8920b0d2df394eca23cc3c3681b7e2a3f. All Git blob hashes matched before packaging. The archive registry credits the owner's ChatGPT Sound selection A, Hearth / The Old Storyteller. BlackDawn-Hearth.wav is the original 21-second edit. A_DawnVoice0, A_DawnVoice1 and A_DawnVoice2 are the seven-second stereo 48 kHz PCM sources and corresponding Unreal Sound Waves. Only the Unreal assets are cooked. Microsoft George reference files were excluded. No voice was newly generated.

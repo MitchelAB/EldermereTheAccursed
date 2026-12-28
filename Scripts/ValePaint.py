@@ -96,7 +96,7 @@ if(idx==19)base=lerp(base,float3(.063,.052,.033),.47*smoothstep(.37,.76,stain+.1
 if(idx==8)base=lerp(base,float3(.083,.074,.053),.52*smoothstep(.5,.76,a+.18*b));
 return float4(base*wash*tone*(.70+.5*stain),idx==17?1:0);
 """.replace("PALETTE",colours)
-def make(name,island):
+def make(name,island,body=None):
     path=dest+'/'+name
     m=u.load_asset(path) if lib.does_asset_exist(path) else tools.create_asset(name,dest,u.Material,u.MaterialFactoryNew())
     mel.delete_all_material_expressions(m)
@@ -114,7 +114,7 @@ def make(name,island):
         pin=u.CustomInput();pin.set_editor_property('input_name',name0);inputs.append(pin)
     paint.set_editor_property('inputs',inputs)
     paint.set_editor_property('output_type',u.CustomMaterialOutputType.CMOT_FLOAT4)
-    paint.set_editor_property('code',noise+(soil if island else surface))
+    paint.set_editor_property('code',noise+(body if body else soil if island else surface))
     for key,src in pins.items():assert mel.connect_material_expressions(src,'',paint,key)
     def mask(axes,h):
         n=node(u.MaterialExpressionComponentMask,-280,h)
@@ -146,11 +146,12 @@ def make(name,island):
     mel.recompile_material(m)
     assert lib.save_loaded_asset(m,False)
     return m
-fold=make("M_Track",True)
-finish=make("M_Pigment",False)
-for key in data['parts']:
-    asset=u.load_asset(dest+'/SM_'+key)
-    for slot in range(len(asset.get_editor_property('static_materials'))):
-        asset.set_material(slot,fold if key=='Fold' else finish)
-    assert lib.save_loaded_asset(asset,False)
-u.log('VALE PAINT PASS')
+if __name__ == "__main__":
+    fold=make("M_Track",True)
+    finish=make("M_Pigment",False)
+    for key in data['parts']:
+        asset=u.load_asset(dest+'/SM_'+key)
+        for slot in range(len(asset.get_editor_property('static_materials'))):
+            asset.set_material(slot,fold if key=='Fold' else finish)
+        assert lib.save_loaded_asset(asset,False)
+    u.log('VALE PAINT PASS')
