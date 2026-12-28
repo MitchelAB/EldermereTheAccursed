@@ -1,5 +1,9 @@
 # Eldermere The Accursed · requirements index
 
+## Latest v0.2.3 owner feedback
+
+Owner requests [v0.2.3 cinematic, audio, world map and Accursed robes refinements](GameDesign/playable_demo_v0.2/PresentationAndWorldMap023.md): believable collapse/fall, revised first encounter storyboard, organic Sanguine Drain rush, full-screen world map with persistent discovery fog, guaranteed large-hood robes after first boss for both bonds. Implement now, preserve current gameplay and exploration. Full world map supersedes earlier deferred-map scope; robes supplement existing boss reward, not a new progression gate. Wider v0.3 gate remains.
+
 ## v0.2.2 implementation
 
 [Playtest contracts and controls](Guide022.md) and [verification](Review022.md) integrate cb0691c and fcd30b3. Permanent new characters may select Unbound Void or Crimson Sovereign on the Farmer route. The third bond remains outside the campaign demo. The extension unlocks at the existing escape transaction and introduces no quest, reward, enemy or progression system. Existing resource and dungeon rules still govern access. All wider holds remain.

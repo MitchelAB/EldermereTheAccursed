@@ -1,5 +1,9 @@
 # Eldermere The Accursed development roadmap
 
+## Latest v0.2.3 owner feedback
+
+Owner requests [v0.2.3 cinematic, audio, world map and Accursed robes refinements](GameDesign/playable_demo_v0.2/PresentationAndWorldMap023.md): believable collapse/fall, revised first encounter storyboard, organic Sanguine Drain rush, full-screen world map with persistent discovery fog, guaranteed large-hood robes after first boss for both bonds. Implement now, preserve current gameplay and exploration. Full world map supersedes earlier deferred-map scope; robes supplement existing boss reward, not a new progression gate. Wider v0.3 gate remains.
+
 ## Active release · v0.2.2
 
 Packaged the second bond and the Valemere exploration extension. [Playtest guide](Guide022.md) · [Evidence](Review022.md). Both campaigns reach the same resident. Traversal continues beyond the study on a provisional kilometre-square landscape. Height, decoration, entrances and route positions are subject to owner review.

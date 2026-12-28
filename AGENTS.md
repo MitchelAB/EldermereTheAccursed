@@ -1,5 +1,7 @@
 # Eldermere The Accursed
 
+- Owner requests [v0.2.3 cinematic, audio, world map and Accursed robes refinements](Docs/GameDesign/playable_demo_v0.2/PresentationAndWorldMap023.md): believable collapse/fall, revised first encounter storyboard, organic Sanguine Drain rush, full-screen world map with persistent discovery fog, guaranteed large-hood robes after first boss for both bonds. Implement now, preserve current gameplay and exploration. Full world map supersedes earlier deferred-map scope; robes supplement existing boss reward, not a new progression gate. Wider v0.3 gate remains.
+
 - Owner explicitly authorises [Valemere free exploration expansion](Docs/GameDesign/playable_demo_v0.2/ValemereExplorationExpansion.md) now: larger walkable countryside accessible after crypt escape, even without new gameplay content. Provisional initial 1 x 1 km terrain target, incremental and performance-gated. Preserve existing route and both approved bonds; no wider v0.3 gameplay or final regional geography approval.
 
 - Owner explicitly authorises [Crimson Sovereign / Sanguine Drain playtest](Docs/GameDesign/playable_demo_v0.2/CrimsonSovereignPlaytest.md) as a narrow v0.2.2 exception to the single-bond/no-new-feature hold. Retain Void and add Sovereign to the same Farmer/Briarhaven route, with approved one-starter mechanics and entity-specific puzzle, presentation and passive gates. All other scope restrictions and v0.3 gate remain.
