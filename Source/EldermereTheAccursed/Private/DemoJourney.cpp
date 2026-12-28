@@ -30,6 +30,7 @@ FVector UDemoJourney::Objective() const
         case EJ::Seal:return {-60,0,0};
         case EJ::Gallery:return {685,0,0};
         case EJ::Threshold:return {1090,0,0};
+        case EJ::Victory:return {-1540,1164,162};
         default:return W->GetActorLocation();
     }
 }
@@ -47,17 +48,18 @@ FString UDemoJourney::Task() const
         case EJ::Gallery:return TEXT("Through the arch   /   Defeat both guardians");
         case EJ::Threshold:return TEXT("Approach the east vigil   /   Challenge the stag   [E]");
         case EJ::Stag:return TEXT("Keep clear of gold marks. Strike during recovery.");
-        case EJ::Victory:return State.Claimed?TEXT("Void Hunger active   /   Conduit stored"):TEXT("Void Hunger active   /   E   Claim the conduit");
+        case EJ::Victory:return State.Claimed?TEXT("Climb the west steps to escape   /   I   Pack"):TEXT("Void Hunger active   /   E   Claim the conduit");
+        case EJ::Surface:return TEXT("Valemere   /   Four slots unlocked   /   I   Pack");
         default:return TEXT("");
     }
 }
 void UDemoJourney::Interact()
 {
     if(StoryLocked() || Dead || W->IsRolling() || FailedSave)return;
-    if(State.Stage==EJ::Victory && !State.Claimed)
+    if(Won() && !State.Claimed)
     {
         State.Claimed=true;State.Gold+=15;State.Tonics++;
-        if(Save(EJ::Victory))Notify(TEXT("Conduit stored   /   Its Soul Strike rune sleeps until escape."));
+        if(Save(State.Stage))Notify(TEXT("Conduit stored   /   Its Soul Strike rune sleeps until escape."));
         return;
     }
     if(!State.Cache && !Combat() && Learned() && !Escaped() &&
@@ -87,9 +89,11 @@ bool UDemoJourney::Input(AGroundsPC& PC,FKey Key)
 {
     if(Travelling)return true;
     if(PC.Binding>=0 || PC.bBook)return false;
+    if(State.Stage==EJ::Create && Key==EKeys::F11){Load(true);return true;}
     if(Key==EKeys::F1 || Key==EKeys::F2 || Key==EKeys::F3 || Key==EKeys::F4 || Key==EKeys::F5 ||
         Key==EKeys::F6 || Key==EKeys::F7 || Key==EKeys::F8 || Key==EKeys::F9)return true;
     if(Dead){if(Key==EKeys::Enter)Load(false,true);else if(Key==EKeys::Escape)Menu();return true;}
+    if(Key==EKeys::Escape && Pack){Pack=false;return true;}
     if(Key==EKeys::Escape)return false;
     if(State.Stage==EJ::Create)
     {
@@ -107,6 +111,48 @@ bool UDemoJourney::Input(AGroundsPC& PC,FKey Key)
         return true;
     }
     if(StoryLocked() || Dead || FailedSave)return true;
+    if(Key==EKeys::I){Pack=!Pack;W->StopRoute();return true;}
+    if(Key==EKeys::F10)
+    {
+        if(Save(State.Stage,true))Notify(TEXT("Manual record saved   /   F11 on the character screen to load"));
+        else if(!FailedSave)Notify(TEXT("Finish combat before saving"));
+        return true;
+    }
+    if(Key==EKeys::H || Key==EKeys::M)
+    {
+        const bool HP=Key==EKeys::H;
+        auto& Count=HP?State.Tonics:State.Phials;
+        auto& Pool=HP?C->Life:C->Mana;
+        if(Count>0 && Pool<100)
+        {
+            float Before=Pool;
+            if(HP)Pool=FMath::Min(100.f,Pool+35.f);
+            else GrantMana(30);
+            if(Pool>Before){--Count;Notify(HP?TEXT("Health restored"):TEXT("Mana restored within the recovery limit"));}
+            else Notify(TEXT("Wait for mana recovery capacity"));
+        }
+        else Notify(TEXT("Empty pouch or already full"));
+        return true;
+    }
+    if(Key==EKeys::Q)
+    {
+        if(!State.Claimed || !Won() || Combat()){Notify(TEXT("Requires a claimed conduit and safety"));return true;}
+        State.Equipped=!State.Equipped;
+        if(!State.Equipped)
+        {
+            for(int& Id:C->Slots)if(Id==Starter::Soul)Id=-1;
+            C->Available.Remove(Starter::Soul);
+        }
+        else if(CanUse(Starter::Soul))
+        {
+            C->Available.AddUnique(Starter::Soul);
+            int Index=C->Slots.Find(-1);
+            if(Index>=0)C->Equip(Index,Starter::Soul);
+        }
+        Notify(!State.Equipped?TEXT("Conduit removed"):Escaped()?TEXT("Soul Strike   /   Temporary access"):TEXT("Conduit equipped   /   Rune dormant until escape"));
+        return true;
+    }
+    if(Pack)return true;
     if(Key==EKeys::E){Interact();return true;}
     if(Key==EKeys::J){HiddenTips=!HiddenTips;return true;}
     if(Key==EKeys::K){LessFlash=!LessFlash;Notify(LessFlash?TEXT("Reduced flashes"):TEXT("Normal effects"));return true;}
@@ -117,8 +163,11 @@ void UDemoJourney::Step(float Dt)
 {
     if(Travelling || !W->HasAuthority())return;
     Age+=Dt;HintTime-=Dt;
-    if(C->Life<=0 && !Dead){Dead=true;W->StopRoute();C->Interrupt();Notify(TEXT("Defeated   /   Enter to retry or Esc for menu"));}
-    if(Dead || FailedSave)return;
+    if(C->Life<=0 && !Dead){Dead=true;Pack=false;
+        UE_LOG(LogTemp,Display,TEXT("JOURNEY death at stage %d"),int(State.Stage));
+        if(auto* PC=Cast<AGroundsPC>(W->GetController())){PC->bBook=false;PC->Binding=-1;}
+        W->StopRoute();C->Interrupt();Notify(TEXT("Defeated   /   Enter to retry or Esc for menu"));}
+    if(Dead || FailedSave){if(IsCheck())Check(Dt);return;}
     Clock+=Dt; CastLock=FMath::Max(0.f,CastLock-Dt);
     GrantMana((Combat()?FightRegen:PeaceRegen)*Dt);
     if(State.Stage<EJ::Arrival)Opening(Dt);
@@ -129,6 +178,10 @@ void UDemoJourney::Step(float Dt)
         for(auto& N:R->Hits)N.Time-=Dt;
         R->Hits.RemoveAll([](const auto& N){return N.Time<=0;});
         if(C->Life>0 && !Escaped())Crypt(Dt);
+        if(State.Stage==EJ::Victory && !W->IsRolling() && FVector::Dist(W->GetActorLocation(),FVector(-1540,1164,252))<113)
+        {
+            if(Save(EJ::Surface))Travel();
+        }
     }
     if(IsCheck() && !Travelling)Check(Dt);
 }
@@ -164,7 +217,7 @@ void UDemoJourney::Draw(AGroundsHUD& H,UCanvas& Screen)
         Label(TEXT("Void Hunger   /   kills restore mana after victory"),L,109,.98f,Paper,390);
         Box(-528,145,354,46,FLinearColor(.24f,.102f,.043f));
         Label(TEXT("Enter    •    Bind permanently"),L,168,1.2f,Paper);
-        Label(TEXT("F12    Continue selected character"),L,218,1,Paper);
+        Label(TEXT("F12   Continue      /      F11   Manual record"),L,218,1,Paper);
         Label(TEXT("v0.1   /   Temporary cast, clothing and scenes"),L,259,.9f,Gold,396);
     }
     else if(!StoryLocked() && !Dead)
@@ -195,7 +248,7 @@ void UDemoJourney::Draw(AGroundsHUD& H,UCanvas& Screen)
             Box(-152,-239,304,32,Ink);Label(Attack[Type],0,-223,1.15f,Gold);
             auto Ring=[&](FVector P,float Radius)
             {
-                FVector Prev;
+                FVector Prev=FVector::ZeroVector;
                 for(int I=0;I<=40;++I)
                 {
                     FVector Pt=H.Project(FVector(P.X,P.Y,14)+FRotator(0,9*I,0).Vector()*Radius);
@@ -228,6 +281,24 @@ void UDemoJourney::Draw(AGroundsHUD& H,UCanvas& Screen)
     {
         Box(-430,190,860,66,Ink);
         Label(Line,0,222,1.36f,Paper,828);
+    }
+    if(!Pack && !Dead && State.Stage>=EJ::Victory)
+    {
+        Box(-243,179,486,34,Ink);
+        Label(!State.Claimed?TEXT("E   Unclaimed conduit"):TEXT("I   Pack    /    Q   Conduit    /    F10   Save"),0,196,1,Paper);
+    }
+    if(Pack && !Dead)
+    {
+        Box(-314,-195,628,370,Ink);Box(-314,-195,628,2,Gold);
+        Label(TEXT("T R A V E L L E R ' S   P A C K"),0,-156,1.4f,Gold);
+        const int Level=1+State.XP/100;
+        Label(FString::Printf(TEXT("%s    /    Level %d     •     %d XP     •     %d gold"),*State.Name,Level,State.XP,State.Gold),0,-110,1.15f,Paper);
+        Label(FString::Printf(TEXT("H    Health draught × %d               M    Mana draught × %d"),State.Tonics,State.Phials),0,-68,1.1f,Paper);
+        Label(!State.Claimed?TEXT("No conduit"):State.Equipped?TEXT("Q    Remove conduit"):TEXT("Q    Equip conduit"),0,-27,1.2f,Gold);
+        Label(CanUse(Starter::Soul)?TEXT("Soul Strike   •   Temporary rune, uses mana"):TEXT("Rune requires escape and equipped conduit"),0,7,1,Paper);
+        Label(FString::Printf(TEXT("Skill points %d    /    Further learning after escape at level %d"),Level-1,NextLevel),0,46,1,Paper);
+        Label(FString::Printf(TEXT("Mastery   •   Bolt %d    /    Soul %d    /    %s"),State.BoltMastery,State.SoulMastery,Won()?TEXT("Void Hunger"):TEXT("Passive dormant")),0,76,1,Paper);
+        Label(TEXT("F10    Manual save in safety         I    Close"),0,130,1.14f,Gold);
     }
     if(HintTime>0 || FailedSave){Box(-385,-269,770,36,Ink);Label(Notice,0,-251,1.1f,Paper);}
 }

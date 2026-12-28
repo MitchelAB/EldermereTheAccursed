@@ -40,6 +40,10 @@ namespace JourneyFiles
                 !(S.Equipped && S.Stage>=EJourney::Surface && Spell==TEXT("SoulStrike"))))return false;
             Seen.Add(Spell);
         }
+        if(S.Stage<EJourney::Seal && S.XP!=0)return false;
+        if(S.Stage>=EJourney::Seal && S.Stage<EJourney::Threshold && S.XP!=25)return false;
+        if(S.Stage==EJourney::Threshold && S.XP!=85)return false;
+        if(S.Stage>=EJourney::Victory && S.XP!=205)return false;
         return true;
     }
     // Each generation is immutable. Only a verified sibling file becomes visible on rename.
@@ -72,6 +76,7 @@ bool UDemoJourney::Save(EJourney Next,bool Manual)
         for(int Id:C->Slots)S.Loadout.Add(Id==Starter::Bolt?TEXT("VoidBolt"):Id==Starter::Soul?TEXT("SoulStrike"):TEXT(""));
     }
     if(Next==EJourney::Surface && !Escaped())S.Position=FVector(3014,736,0);
+    if(Next==EJourney::Surface && !Escaped() && State.Equipped && S.Loadout.Num()==4)S.Loadout[1]=TEXT("SoulStrike");
     FString Json;
     const FString Dir=Root(Slot,Manual);
     const FString File=Dir/FString::Printf(TEXT("%019lld.sav"),(long long)FDateTime::UtcNow().GetTicks());
@@ -104,6 +109,7 @@ bool UDemoJourney::Load(bool Manual,bool Retry)
         if(Result==ERead::Unsupported){Notify(TEXT("Unsupported version. Record preserved."));return false;}
         if(Result==ERead::Invalid){Backup=true;continue;}
         State=S;
+        UE_LOG(LogTemp,Display,TEXT("JOURNEY loaded %d backup %d retry %d"),int(S.Stage),Backup,Retry);
         if(Retry){State.HP=100;State.MP=100;}
         Notify(Backup?TEXT("Damaged record preserved. Loaded earlier checkpoint."):TEXT("Checkpoint restored"));
         Travel();
@@ -131,4 +137,27 @@ void UDemoJourney::Menu()
 {
     State=FJourneyRecord{};
     Travel();
+}
+
+// Negative fixtures are confined to the unique test UserDir.
+bool JourneyRecoveryProof(UDemoJourney& Journey)
+{
+    if(!Journey.IsCheck() || Journey.Slot!=1 || Journey.State.Stage!=EJourney::Threshold)return false;
+    auto& Files=IFileManager::Get();
+    const FString Dir=JourneyFiles::Root(1,false);
+    const FString Other=JourneyFiles::Root(2,false);
+    const FString Invalid=Dir/TEXT("0999999999999999999.sav");
+    const FString Temp=Dir/TEXT("1000000000000000000.sav.pending");
+    const FString Future=Other/TEXT("123.sav");
+    if(!Files.MakeDirectory(*Other,true) ||
+       !FFileHelper::SaveStringToFile(TEXT("ELD2|reserved"),*Future) ||
+       !FFileHelper::SaveStringToFile(TEXT("interrupted"),*Temp) ||
+       !FFileHelper::SaveStringToFile(TEXT("bad record"),*Invalid))return false;
+    Journey.Slot=2;
+    bool Rejected=!Journey.Load() && Files.FileExists(*Future);
+    Journey.Slot=1;
+    auto Illegal=Journey.State;Illegal.Claimed=true;
+    if(!Rejected || JourneyFiles::Valid(Illegal) || JourneyFiles::Records(1,false)[0]!=TEXT("0999999999999999999.sav"))return false;
+    UE_LOG(LogTemp,Display,TEXT("JOURNEY invalid entitlement and future rejected, pending ignored, corrupt newest retained"));
+    return true;
 }

@@ -27,6 +27,7 @@ void UDemoJourney::Enter(ATrialRange& Range)
     Travelling=Dead=Pack=FailedSave=false;
     FriendNPC.Reset(); Robber.Reset(); Rubble.Reset();Sequence.Reset();
     Gate.Reset();Sigil.Reset();Boss.Reset();
+    Windup=Heat=Rest=0;
     Age=SceneEnd=SceneTime=Busy=CastLock=Clock=0;
     Line.Empty();Gains.Reset();
     C->Slots.Init(-1,4);C->Available.Reset();C->Profile=TEXT("The Unbound Void");

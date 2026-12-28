@@ -33,3 +33,9 @@ Search the raised western altar with E after the first encounter. Aim at the vio
 ### M5 · Corrupted Stag and saved Void Hunger
 
 Press E at the east marker to seal the arch and face the Corrupted Stag. Avoid the golden sweep, charge lane, stomp and delayed rupture. Attack during recovery. On victory E claims the guaranteed conduit. The beast is a scaled temporary Tarn rig with its attack animation. It lacks final antlers, unique strike clips and bespoke sound. Arena geometry reuses the eastern court.
+
+### M6 · Checkpoint recovery, inventory and surface escape
+
+Use I for the pack, H/M for draughts, Q for the conduit. Before escape its rune is dormant. Climb back to the west landing after victory to reach the surface. The persisted Surface milestone is the single source for corruption activation, four standard slots and future cooperative eligibility. Equip the Unbound Void-compatible Soul Strike rune provisionally. Removing the conduit clears temporary assignments. No permanent second grant or ultimate. Level is derived from XP at provisional 100 XP intervals. The demo reaches level 3, below the configured second-spell threshold of 4. There is no acquisition UI yet.
+
+F10 creates an independent safe manual record, F11 on character selection loads it and F12 resumes the latest autosave. Esc permits quitting during combat. Retry uses the latest safe autosave. ELD1 records use a verified pending write and immutable timestamped generations per character and stream. There is no pruning or old-version migration. Preserve all previous files. Use -Recovery on DemoTest to exercise failure fixtures in an isolated profile only.

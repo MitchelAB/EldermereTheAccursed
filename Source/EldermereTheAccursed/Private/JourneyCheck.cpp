@@ -31,7 +31,14 @@ void UDemoJourney::Check(float Dt)
     using EJ=EJourney;
     auto* PC=Cast<AGroundsPC>(W->GetController());
     if(!PC)return;
+    if(FailedSave){Fail(TEXT("write"));return;}
     if(Age<1.5f)return;
+    const bool Recovery=FParse::Param(FCommandLine::Get(),TEXT("DemoRecovery"));
+    if(Dead)
+    {
+        if(!Recovery || Checks!=1){Fail(TEXT("unexpected death"));return;}
+        UE_LOG(LogTemp,Display,TEXT("JOURNEY defeat retry"));Checks=2;PC->Controls(*W,EKeys::Enter);return;
+    }
     if(Age>155 || FailedSave || W->GetActorLocation().Z< -1450){Fail(TEXT("timeout, fall or save"));return;}
     if(TestClock>0){TestClock-=Dt;return;}
     TestClock=.12f;
@@ -104,6 +111,17 @@ void UDemoJourney::Check(float Dt)
     if(State.Stage==EJ::Threshold)
     {
         if(State.XP!=85 || Sigil.IsValid() || Gate.IsValid() || !State.Cache){Fail(TEXT("gallery"));return;}
+        if(Recovery && Checks==0)
+        {
+            extern bool JourneyRecoveryProof(UDemoJourney&);
+            if(!Save(State.Stage,true) || !JourneyRecoveryProof(*this)){Fail(TEXT("record proof"));return;}
+            Checks=1;
+        }
+        if(Recovery && Checks==2)
+        {
+            if(C->Life!=100 || C->Mana!=100 || State.Tonics!=1 || R->Units.Num()>0 || State.XP!=85){Fail(TEXT("defeat rollback"));return;}
+            Checks=3;
+        }
         if(W->Walking())return;
         if(FVector::Dist2D(W->GetActorLocation(),Objective())>80)W->Route(Objective());
         else PC->Controls(*W,EKeys::E);
@@ -112,15 +130,35 @@ void UDemoJourney::Check(float Dt)
     if(State.Stage==EJ::Stag)
     {
         if(!Gate.IsValid() || Won() || !Boss.IsValid()){Fail(TEXT("boss gate"));return;}
+        if(Recovery && Checks==1)
+        {
+            if(Save(State.Stage,true) || C->Equip(0,0)){Fail(TEXT("combat save or swap"));return;}
+            if(State.Tonics)PC->Controls(*W,EKeys::H);
+            return;
+        }
         if(Pattern<4 && Boss->Life<135)return;
     }
     if(State.Stage==EJ::Victory)
     {
-        if(!Won() || Gate.IsValid() || State.XP!=205 || State.Claimed || Pattern<4){Fail(TEXT("victory"));return;}
-        PC->Controls(*W,EKeys::E);
-        int Gold=State.Gold;PC->Controls(*W,EKeys::E);
-        if(!State.Claimed || Gold!=State.Gold || C->Allowed(Starter::Soul)){Fail(TEXT("reward"));return;}
-        Finish(TEXT("stag and entitlement"));return;
+        if(!Won() || Gate.IsValid() || State.XP!=205 || Pattern<4){Fail(TEXT("victory"));return;}
+        if(Recovery && Checks==3){Checks=4;Load();return;}
+        if(!State.Claimed)
+        {
+            if(Recovery && (Checks!=4 || Boss.IsValid() || Combat())){Fail(TEXT("boss respawn"));return;}
+            PC->Controls(*W,EKeys::E);
+            int Gold=State.Gold;PC->Controls(*W,EKeys::E);
+            PC->Controls(*W,EKeys::Q);
+            if(!State.Claimed || Gold!=State.Gold || !State.Equipped || C->Allowed(Starter::Soul)){Fail(TEXT("reward"));return;}
+        }
+        if(!W->Walking())W->Route(Objective());
+        return;
+    }
+    if(State.Stage==EJ::Surface)
+    {
+        if(!R->bVale || !Won() || !Escaped() || !C->Allowed(Starter::Soul) || !C->Equip(3,Starter::Soul)){Fail(TEXT("escape access"));return;}
+        PC->Controls(*W,EKeys::Q);
+        if(C->Slots.Contains(Starter::Soul) || C->Allowed(Starter::Soul) || !C->Allowed(Starter::Bolt) || C->Corruption!=0){Fail(TEXT("revocation"));return;}
+        Finish(TEXT("escape, inventory and checkpoints"));return;
     }
     if(State.Stage==EJ::Gallery && W->GetActorLocation().X<245)
     {
