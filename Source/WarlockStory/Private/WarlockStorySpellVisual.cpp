@@ -303,9 +303,12 @@ void AWarlockStorySpellVisual::UpdateIntro()
     }
     if (ContactSprite)
     {
-        ContactSprite->SetWorldLocation(Destination - Axis * 16.);
+        // Keep close Shadow Lash contact on the target and leave the silhouette readable.
+        const double Scale=EffectSchool==ESchool::Shadow ?
+            FMath::Clamp(FVector::Dist(Origin,Destination)/330.,.28,1.) : 1.;
+        ContactSprite->SetWorldLocation(Destination - Axis * (16.*Scale));
         ContactSprite->SetVariableVec2(TEXT("User.HoldDiameter"),
-            WarlockStoryNiagaraFx::SchoolSize(EffectSchool, true) * (0.6 + 0.5 * T) * Fade);
+            WarlockStoryNiagaraFx::SchoolSize(EffectSchool, true) * (0.6 + 0.5 * T) * Fade * Scale);
     }
     const bool bProjectile = EffectSchool == ESchool::Void || EffectSchool == ESchool::Blood;
     if (SchoolSprite && EffectSchool != ESchool::Necromancy)

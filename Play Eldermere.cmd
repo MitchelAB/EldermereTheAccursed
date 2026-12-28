@@ -11,4 +11,14 @@ if not exist "%~dp0Binaries\Win64\UnrealEditor-WarlockStory.dll" (
   pause
   exit /b 1
 )
-start "Eldermere: The Accursed" "%editor%" "%~dp0WarlockStory.uproject" /Game/WarlockStory/Campaign/Opening/L_BlackDawnOpening -game -windowed -ResX=1920 -ResY=1080 -WarlockCampaignTestRun=ed237d30-09f8-42b9-a342-18ad5dd5698d -WarlockChapterRehearsal -WarlockAwakening -ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False
+set "profile="
+for /f %%G in ('powershell.exe -NoProfile -NonInteractive -Command "[guid]::NewGuid().ToString()"') do set "profile=%%G"
+if not defined profile (
+  echo Could not create a fresh campaign profile.
+  exit /b 1
+)
+if /i "%~1"=="--check-profile" (
+  echo %profile%
+  exit /b 0
+)
+start "Eldermere: The Accursed" "%editor%" "%~dp0WarlockStory.uproject" /Game/WarlockStory/Campaign/Opening/L_BlackDawnOpening -game -WarlockCampaignTestRun=%profile% -WarlockChapterRehearsal -WarlockAwakening -ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False

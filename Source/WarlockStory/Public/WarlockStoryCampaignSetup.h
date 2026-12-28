@@ -19,7 +19,7 @@ public:
     UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Campaign")
     bool SaveCampaign();
 
-    bool CreateCampaign(int32 Slot, const FString& CharacterName, FName EntityId, FText& Message);
+    bool CreateCampaign(int32 Slot, const FString& CharacterName, FName EntityId, FText& Message, FName Profession = NAME_None);
     bool LoadCampaign(int32 Slot, FText& Message);
     bool HasCampaign() const { return ActiveCampaign != nullptr; }
     int32 GetActiveSlot() const { return ActiveSlot; }
@@ -27,11 +27,16 @@ public:
     bool CanEnterDungeonRehearsal() const;
     bool EnterDungeonRehearsal(FText& Message);
     bool IsAwakening() const;
+    FName ProfessionName() const;
+    FName VillageName() const;
+    bool HasVillageRoute() const { return !ProfessionName().IsNone(); }
     void TendBrazier();
+    int32 IntroStage() const { return static_cast<int32>(VillageStage); }
     FString AwakeningPrompt() const;
     bool NeedsAwakening() const;
     bool IsDungeonRecoveryPending() const { return bDungeonRecoveryPending; }
 
+    TWeakObjectPtr<class AWarlockStoryTestEnemy> EncounterOpponent;
     void BeginTutorialTrial();
     void RecordTutorialAction(FName ChallengeId);
     void RecordTutorialSummon(const FVector& SpawnPosition);
@@ -56,6 +61,24 @@ protected:
 private:
     virtual void PlayerTick(float DeltaSeconds) override;
     void OpenRehearsalMap(bool bOpening);
+    enum class EIntro : uint8 { Init, Meet, Escort, Scene, Flee, Fall, Travel, Work };
+    EIntro VillageStage=EIntro::Init;
+    TWeakObjectPtr<AActor> Companion, Robber, Pit, BurstLamp, IntroCamera, Worktable, AmbushTrigger, CollapseTrigger;
+    UPROPERTY(Transient)
+    TObjectPtr<class ULevelSequencePlayer> RobberyPlayer;
+    TArray<FVector> Trail;
+    FVector Ambush, Sink;
+    TSharedPtr<struct FStreamableHandle> CreaturePreload;
+    TSharedPtr<struct FVillagePerformance> GuideRig, AttackerRig;
+    int32 TrailIndex=0;
+    bool bBurst=false;
+    TSharedPtr<struct FVillageCollapse> Collapse;
+    float IntroElapsed=0;
+    void VillageTick(float DeltaSeconds);
+    void AcceptHelp();
+    bool IntroCheckpoint(FName Gate);
+    FString VillagePrompt() const;
+
     enum class EWatch : uint8 { Waiting, Approach, Manifest, Fall, Travel };
     EWatch Watch = EWatch::Waiting;
     float WatchTime = 0.f;
@@ -66,6 +89,10 @@ private:
     void PrepareStarterSpells();
     bool ApplyCampaign(int32 Slot, UWarlockStoryCampaignSave& Record);
     bool TryResumeDungeonRehearsal();
+    friend class FPassageCombatTest;
+    friend class FPassageWalkTest;
+    FTimerHandle GalleryLightTimer;
+    void PreparePassage();
     bool IsDungeonBlockout() const;
     void OnDungeonHealthDepleted();
     void ReloadDungeonCheckpoint();
@@ -77,6 +104,7 @@ private:
     TObjectPtr<UWarlockStoryCampaignSave> ActiveCampaign;
 
     int32 ActiveSlot = INDEX_NONE;
+    bool bNewCharacter = false;
     bool bDungeonTravelRequested = false;
     bool bDungeonRecoveryPending = false;
     FTimerHandle DungeonRecoveryTimer;

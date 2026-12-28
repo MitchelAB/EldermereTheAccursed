@@ -129,6 +129,8 @@ def main():
     sign("Dungeon rehearsal complete", (1330, 630, 321))
 
     DungeonLook.dress(placed, place, cube)
+    from SecureChapterLanding import secure
+    secure({a.get_actor_label():a for a in actors.get_all_level_actors()})
     for actor in actors.get_all_level_actors():
         if isinstance(actor, unreal.RecastNavMesh) and actor.get_name() == "RecastNavMesh-Default":
             if not actors.destroy_actor(actor):

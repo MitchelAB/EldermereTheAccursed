@@ -2,32 +2,46 @@
 
 [Open the illustrated guide](../Demo%20Guide.html) for spell captures and title music.
 
-Double-click **Play Eldermere.cmd** in the project root. This local build uses Unreal 5.9 in standalone game mode at 1920 × 1080. It opens a dedicated three-slot profile that stays the same on each launch. Existing campaign saves and older rehearsal profiles stay separate.
+## Choose a save profile
 
-## Sound
+- [Play Village Preview.cmd](../Play%20Village%20Preview.cmd) starts the current chapter with three empty slots on each launch. Returning to the title keeps the current slots. Previous profiles remain under Saved/Automation/CampaignProfiles.
+- [LaunchChapter.ps1](../Scripts/LaunchChapter.ps1) reuses the three rehearsal slots under Saved/ChapterRehearsal across launches.
+- [Play Eldermere.cmd](../Play%20Eldermere.cmd) starts fresh on the older watch route. Use the brazier in that fixture. It skips the villages and uses the earlier [dungeon blockout](DungeonBlockout.md).
+
+## Display and sound
+
+Press **Esc** during gameplay and choose **Display & graphics**. Set window mode, resolution, frame limit and render scale. On a 3440 × 1440 panel try **Balanced** for Epic quality at 75% internal scale. **Apply** starts a 15-second preview. Choose **Keep changes** to save, **Revert** to undo, or let the timer expire to restore the previous settings. The campaign launchers leave the display mode and resolution to Unreal.
 
 Open **Options** on the title screen or press **F10** while playing. Solo gameplay pauses while the panel is open. Adjust master volume, music and ambience, and effects independently. The initial values are 30%, 35% and 50%. Select **Test effect** to hear the Soul cue, or **Defaults** to restore these levels. **Back** or **Esc** saves and returns. The standalone HTML guide uses its own browser audio controls.
 
 ## Start here
 
-Select **Begin story** or press **Enter** for the Black Dawn. **Esc** skips the cinematic. **Characters** takes you directly to the same character menu. **Arcane testing grounds** opens a separate development arena with earlier test spells and enemies. Its controls and loadouts are independent of the campaign.
-
-1. Pick an empty slot, name your character, choose an entity, then **Create and bind**. The binding is permanent. Use one slot per entity to see all three paths.
-2. Choose an active spell and press **Assign spell**. For a fresh character choose **Begin awakening**. Walk forward to the central brazier and press **E** nearby. The encounter, first manifestation and fall happen automatically. This temporary watch scene stands in for the background-specific village sequence. After reaching the dungeon choose **Enter the dungeon** on reload. **Practice room** opens the earlier equipment and corruption test room.
-3. In the dungeon move with **WASD**, sprint with **Shift**, jump with **Space**, crouch with **Ctrl** and dodge with **Q**. Aim at interactable objects and press **E**. Turn left from the starting view. Walk past the refill plinth to the trial entry marker by the wall and press **E**.
-4. **Left mouse** casts your active two-handed spell. To switch, press **Tab**, **Left** or **Right**, **Enter**, then **Esc**. Wait for the current cooldown before changing spells.
-5. Complete your entity lesson, interact with the gate, cross the span and use the trial exit to save. Follow the [dungeon route](DungeonBlockout.md) through the beast, escape and surface stairs. Death returns you to the entrance with saved progress.
-6. To try a different binding, close with **Alt+F4**, relaunch and use another slot. To resume, select an occupied slot and **Load campaign**.
+1. Choose **Begin story**, an empty slot and a name. Cycle the profession arrows to see the village. Choose an entity portrait and **Bind character**. The bond is permanent. Each profession supports all three entities.
+2. Choose a starter, **Assign spell**, then **Start campaign**. The Black Dawn plays for a newly created village character. **Esc** skips the film.
+3. Press **E** at the worktable on the left, then interact with the villager and follow them along the trail. The encounter, flight and collapse play automatically. Controlled spells begin in the dungeon.
+4. Move with **WASD**, sprint with **Shift**, jump with **Space**, crouch with **Ctrl** and dodge with **Q**. Use the key shown at the crosshair to interact.
+5. **Left mouse** casts the active two-handed spell. In First Passage, open **Tab**, browse with the arrow keys and press **Enter** to equip and close. **Esc** cancels. Wait for the current cooldown before switching. These are default keys.
+6. Complete your lesson below. Activate the seal, cross the bridge and save at the far altar. Equip an attack spell before entering the west gate. Follow the lanterns past two guards to the beast altar. Touch it to begin the fight and again after victory to save.
+7. Retrace the gallery to the entrance hall, open the north gate and turn right. Follow the passage to the surface gate and climb the stairs into the prototype meadow. Death in the dungeon returns you to its entrance with saved progress.
+8. To switch characters, choose **Esc** and **Return to main menu**. Use **Begin story** and **Load campaign** in an occupied slot. Use the persistent launcher above to keep those slots between sessions.
 
 ## Spell trials
 
-| Character | Try first | Complete the lesson |
+| Character | At the seal | In the gallery |
 | --- | --- | --- |
-| The Unbound Void | Fire Void Bolt at the straw target. | Pull the loose stone away from its starting point with Gravitational Pull. |
-| The Withered King | Aim Shadow Lash at the target. | Aim toward the remains and hold Raise the Dead until the servant appears. Lead it to the gate. Cast again to dismiss it after the trial. |
-| The Crimson Sovereign | Turn right from the starting view and find the red drain plinth and press E to lose health. | Land Blood Lance on the target to recover health through Forbidden Vitality. |
+| The Unbound Void | Aim at the loose stone and use Gravitational Pull to move it away from its resting place. | Switch to Void Bolt or Soul Strike. |
+| The Withered King | Aim at the remains and hold Raise the Dead until the servant rises. Lead it to the seal. | Keep your servant nearby and switch to Shadow Lash or Soul Strike. |
+| The Crimson Sovereign | Use the red font to lose health, then hit the effigy with Blood Lance to regain vitality. | Use Blood Lance or Soul Strike. |
 
-All three have Soul Strike. Try it on the same target to compare the entity tints. Numerical balance and visual treatments are provisional. The surface landing ends this preview. The route skips the pending village and story encounter. [See the implementation limits](MagicSystem.md).
+## Find each dungeon
+
+| Profession | Village | Dungeon landmarks | Beast |
+| --- | --- | --- | --- |
+| Farmer, Woodcutter, Carpenter | Briarhaven | Vault ribs, sealed tombs and iron grilles | Stag |
+| Blacksmith, Miner | Stonebrook | Raised portcullises, firing slits and timber galleries | Ram |
+| Herbalist, Fisherman | Mistwood | Shuttered gables, planked walkways and shallow water | Spider |
+
+The rooms have different architecture on the same provisional floor plan. Water is cosmetic and the dry path indicates the route. Each profession can use any of the three bonds. Spell tuning and presentation are provisional. [Magic implementation](MagicSystem.md)
 
 ## Local art previews
 
@@ -82,3 +96,23 @@ In Tarn Adventure press F6 to cycle the cosmetic entity appearance and F7 to ste
 ## Trail combat feedback
 
 The red arc indicates the direction of incoming damage. White hit flashes turn gold on lethal hits, including servant kills. Spell rejections can indicate cooldown, mana, blocked summoning ground or the missing book. F10 opens options for effects volume.
+
+## Walk to the water
+
+In Explore the Tarn, follow the road downhill toward the island. In Tarn Adventure, keep going past the book ruin and deal with the nearby beast first. Look on the lake side of the track for a pair of pointed stone posts. Walk between them and follow both flights down to the viewing platform. Return the same way. Stay on the steps as the surrounding banks can still lead under the water.
+
+
+## Starting village preview
+
+The [village route table](VillageRouting.md) covers all seven professions. The separate rendered Black Dawn review video in Saved/Artifacts is silent.
+
+Developers can add -VillageDebug and one of -IntroStart=Escort, -IntroStart=Scene, -IntroStart=Flee or -IntroStart=Fall to a disposable rehearsal run. Reuse an existing pre-manifestation setup save in that isolated profile. These flags skip parts of the encounter and can advance that save.
+
+
+For a fresh developer-only jump without entering setup, use the following from the project root.
+
+```powershell
+.\Scripts\LaunchVillageStage.ps1 -Profession Miner -Bond UnboundVoid -Stage Scene
+```
+
+Work, Escort, Scene, Flee and Fall use a new isolated synthetic record per launch. Use -PreviewOnly to inspect parameters without writing or launching. The synthetic version 3 record is specific to this rehearsal. Never use this script to edit campaign saves.

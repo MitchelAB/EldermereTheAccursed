@@ -110,22 +110,19 @@ TSharedRef<SWidget> UWarlockStoryOpeningWidget::RebuildWidget()
     Center(Menu, Text(NAME_None, LOCTEXT("Logo", "ELDERMERE"), 67, 164, Ivory), 0.466f, 1040, 109);
     Center(Menu, Text(NAME_None, LOCTEXT("Chapter", "THE ACCURSED"), 21, 241, Gold), 0.535f, 710, 42);
     auto* Begin = Choice(TEXT("BeginStory"), LOCTEXT("Begin", "Begin story"), 22);
-    Begin->OnClicked.AddDynamic(this, &ThisClass::PlayStory);
+    Begin->OnClicked.AddDynamic(this, &ThisClass::EnterCampaign);
     Center(Menu, Begin, 0.649f, 420, 58);
-    auto* Select = Choice(TEXT("Characters"), LOCTEXT("Characters", "Characters"), 19);
-    Select->OnClicked.AddDynamic(this, &ThisClass::EnterCampaign);
-    Center(Menu, Select, 0.711f, 420, 55);
 #if !UE_BUILD_SHIPPING
     auto* Arena = Choice(TEXT("PracticeArena"), LOCTEXT("Arena", "Arcane testing grounds"), 17);
     Arena->OnClicked.AddDynamic(this, &ThisClass::VisitArena);
-    Center(Menu, Arena, 0.77f, 420, 55);
+    Center(Menu, Arena, 0.711f, 420, 55);
 #endif
     auto* Settings = Choice(TEXT("AudioOptions"), LOCTEXT("Options", "Options"), 18);
     Settings->OnClicked.AddDynamic(this, &ThisClass::Options);
-    Center(Menu, Settings, 0.83f, 420, 55);
+    Center(Menu, Settings, 0.77f, 420, 55);
     auto* Leave = Choice(TEXT("LeaveGame"), LOCTEXT("Leave", "Quit"), 17);
     Leave->OnClicked.AddDynamic(this, &ThisClass::QuitDemo);
-    Center(Menu, Leave, 0.89f, 420, 55);
+    Center(Menu, Leave, 0.83f, 420, 55);
 
     Band(Film, 0, 0.064f, 1);
     Band(Film, 0.841f, 1, 0.96f);
@@ -135,7 +132,7 @@ TSharedRef<SWidget> UWarlockStoryOpeningWidget::RebuildWidget()
     Words->SetAnchors(FAnchors(0.055f, 0.92f, 0.945f, 0.92f));
     Words->SetAlignment(FVector2D(0, 0.5));
     Words->SetOffsets(FMargin(0, 0, 0, 83));
-    auto* Skip = Choice(TEXT("SkipOpening"), LOCTEXT("Skip", "Skip   ·   Esc"), 13);
+    auto* Skip = Choice(TEXT("SkipOpening"), LOCTEXT("Skip", "Skip   -   Esc"), 13);
     Skip->OnClicked.AddDynamic(this, &ThisClass::EnterCampaign);
     auto* Position = Film->AddChildToCanvas(Skip);
     Position->SetAnchors(FAnchors(0.98f, 0.032f));
@@ -165,15 +162,6 @@ void UWarlockStoryOpeningWidget::FadeCaption(float Opacity)
     if (Caption) Caption->SetRenderOpacity(Opacity);
 }
 
-void UWarlockStoryOpeningWidget::PlayStory()
-{
-    if (auto* Player = Cast<AWarlockStoryOpeningController>(GetOwningPlayer()))
-    {
-        Player->RestartCinematic();
-        SetKeyboardFocus();
-    }
-}
-
 void UWarlockStoryOpeningWidget::VisitArena()
 {
 #if !UE_BUILD_SHIPPING
@@ -198,13 +186,19 @@ void UWarlockStoryOpeningWidget::QuitDemo()
 void UWarlockStoryOpeningWidget::SetCaptionBeat(int32 Beat)
 {
     const FText Captions[] = {
-        LOCTEXT("Night", "Fifteen years ago, in Everlight, the Black Dawn began.\nIn a single night, the first Accursed appeared."),
+        LOCTEXT("Night", "Fifteen years ago, in Everlight, the Black Dawn began.\nThe first Accursed appeared."),
         LOCTEXT("Sunrise", "Morning came.\nAbove the rooftops rose a black sun."),
         LOCTEXT("Daylight", "Then sunlight returned.\nIn its light lay the ruins of Caelrath."),
     };
     if (Caption && ensure(Beat >= 0 && Beat < UE_ARRAY_COUNT(Captions)))
     {
         Caption->SetText(Captions[Beat]);
+        if (IsValid(Narration)) Narration->Stop();
+        const FString Path = FString::Printf(TEXT("/Game/WarlockStory/Campaign/Opening/A_DawnVoice%d.A_DawnVoice%d"), Beat, Beat);
+        if (auto* Voice = LoadObject<USoundWave>(nullptr, *Path))
+        {
+            Narration = UGameplayStatics::SpawnSound2D(this, Voice, UWarlockStoryAudioOptions::EffectsGain());
+        }
     }
 }
 
@@ -213,7 +207,8 @@ void UWarlockStoryOpeningWidget::EnterCampaign()
     if (!bTravelRequested)
     {
         bTravelRequested = true;
-        UGameplayStatics::OpenLevel(this, TEXT("/Game/WarlockStory/Maps/L_CampaignSetup"));
+        if (IsValid(Narration)) Narration->Stop();
+        if (auto* PC = GetOwningPlayer<AWarlockStoryOpeningController>()) PC->ContinueStory();
     }
 }
 
@@ -226,7 +221,7 @@ FReply UWarlockStoryOpeningWidget::NativeOnKeyDown(const FGeometry& Geometry, co
     }
     if (bTitle && Event.GetKey() == EKeys::Enter)
     {
-        PlayStory();
+        EnterCampaign();
         return FReply::Handled();
     }
     if (!bTitle && Event.GetKey() == EKeys::Escape)

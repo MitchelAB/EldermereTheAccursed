@@ -1,4 +1,6 @@
 #include "WarlockStoryCampaignMenu.h"
+#include "VillageRoute.h"
+#include "Misc/CommandLine.h"
 #include "WarlockStoryTypography.h"
 
 #include "Blueprint/WidgetTree.h"
@@ -95,7 +97,8 @@ TSharedRef<SWidget> UWarlockStoryCampaignMenu::RebuildWidget()
     auto* Canvas = WidgetTree->ConstructWidget<UCanvasPanel>();
     WidgetTree->RootWidget = Canvas;
     auto* Backdrop = WidgetTree->ConstructWidget<UBorder>();
-    Backdrop->SetBrushColor(FLinearColor(0.004f, 0.005f, 0.007f));
+    Backdrop->SetBrushFromTexture(LoadObject<UTexture2D>(nullptr,TEXT("/Game/WarlockStory/Campaign/Opening/T_BlackDawnNight.T_BlackDawnNight")));
+    Backdrop->SetBrushColor(FLinearColor(.34f,.34f,.39f));
     auto* BackdropSlot = Canvas->AddChildToCanvas(Backdrop);
     BackdropSlot->SetAnchors(FAnchors(0, 0, 1, 1));
     BackdropSlot->SetOffsets(FMargin(0));
@@ -118,8 +121,8 @@ TSharedRef<SWidget> UWarlockStoryCampaignMenu::RebuildWidget()
     ScaleSlot->SetAnchors(FAnchors(0.035f, 0.04f, 0.965f, 0.96f));
     ScaleSlot->SetOffsets(FMargin(0));
     auto* Frame = WidgetTree->ConstructWidget<USizeBox>();
-    Frame->SetWidthOverride(1240.0f);
-    Frame->SetHeightOverride(888.0f);
+    Frame->SetWidthOverride(1340.0f);
+    Frame->SetHeightOverride(924.0f);
     Scale->SetContent(Frame);
     auto* Layout = WidgetTree->ConstructWidget<UVerticalBox>();
     Frame->SetContent(Layout);
@@ -181,7 +184,7 @@ TSharedRef<SWidget> UWarlockStoryCampaignMenu::RebuildWidget()
     AddImage(*Layout, TEXT("CampaignCrest"), 50)->SetBrushFromTexture(LoadObject<UTexture2D>(nullptr,
         TEXT("/Game/WarlockStory/UI/CampaignSetup/T_TitleCrest.T_TitleCrest")), true);
     AddText(*Layout, LOCTEXT("Title", "The Accursed"), 32, Brass, true)->SetJustification(ETextJustify::Center);
-    AddText(*Layout, LOCTEXT("Subtitle", "Choose a character and a permanent bond"), 15, Ash)->SetJustification(ETextJustify::Center);
+    AddText(*Layout, LOCTEXT("Subtitle", "Choose your origin and the ancient entity that will bind you."), 15, Ash)->SetJustification(ETextJustify::Center);
     auto* Panels = WidgetTree->ConstructWidget<UHorizontalBox>();
     Layout->AddChildToVerticalBox(Panels)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
     const auto AddPanel = [this, Panels](float Width, bool bLast = false)
@@ -194,22 +197,28 @@ TSharedRef<SWidget> UWarlockStoryCampaignMenu::RebuildWidget()
         Frame.Margin = FMargin(0.0293f, 0.0469f);
         Border->SetBrush(Frame);
         Border->SetBrushColor(FLinearColor(.44f, .40f, .36f, .90f));
-        Border->SetPadding(FMargin(33, 34));
+        Border->SetPadding(FMargin(28, 25));
         auto* Panel = WidgetTree->ConstructWidget<UVerticalBox>();
         Border->SetContent(Panel);
         Size->SetContent(Border);
         Panels->AddChildToHorizontalBox(Size)->SetPadding(FMargin(0, 0, bLast ? 0 : 16, 0));
         return Panel;
     };
-    auto* Setup = AddPanel(388);
-    auto* Preview = AddPanel(386);
-    auto* Binding = AddPanel(434, true);
+    auto* Setup = AddPanel(420);
+    auto* Preview = AddPanel(414);
+    auto* Binding = AddPanel(474, true);
 
     AddText(*Setup, LOCTEXT("Character", "Character"), 23, Brass, true)->SetJustification(ETextJustify::Center);
     AddText(*Setup, LOCTEXT("SaveSlot", "Save slot"), 13, Ash);
     Slots = WidgetTree->ConstructWidget<UComboBoxString>(UComboBoxString::StaticClass(), TEXT("CampaignSlots"));
     Setup->AddChildToVerticalBox(Slots)->SetPadding(FMargin(0, 0, 0, 13));
-    RefreshSlots(0);
+    int32 InitialSlot=0;
+    for (int32 I=0; I<UWarlockStoryCampaignSave::SlotCount; ++I)
+    {
+        UWarlockStoryCampaignSave* Existing=nullptr;
+        if (WarlockStoryCampaignStore::Read(I,Existing)==EWarlockStoryCampaignSlot::Empty) { InitialSlot=I; break; }
+    }
+    RefreshSlots(InitialSlot);
     AddText(*Setup, LOCTEXT("CharacterName", "Character name"), 13, Ash);
     NameInput = WidgetTree->ConstructWidget<UEditableTextBox>(UEditableTextBox::StaticClass(), TEXT("CampaignName"));
     const FLinearColor Ink(.009f, .010f, .014f);
@@ -230,12 +239,34 @@ TSharedRef<SWidget> UWarlockStoryCampaignMenu::RebuildWidget()
     NameInput->OnTextChanged.AddDynamic(this, &ThisClass::UpdatePreviewName);
     Setup->AddChildToVerticalBox(NameInput)->SetPadding(FMargin(0, 0, 0, 16));
 
-    CreateButton = AddButton(*Setup, TEXT("CreateCampaignButton"), LOCTEXT("Create", "Create and bind"), true);
+    if (FParse::Param(FCommandLine::Get(),TEXT("WarlockVillages")))
+    {
+        VillageArt=AddImage(*Setup,TEXT("VillagePreview"),136);
+        Professions=WidgetTree->ConstructWidget<UComboBoxString>(UComboBoxString::StaticClass(),TEXT("CampaignProfession"));
+        for (const auto& Row:FVillageRoute::All()) Professions->AddOption(Row.Profession.ToString());
+        Professions->SetSelectedIndex(0);
+        Setup->AddChildToVerticalBox(Professions);
+        Professions->SetVisibility(ESlateVisibility::Collapsed);
+        OriginControls=WidgetTree->ConstructWidget<UHorizontalBox>();
+        Setup->AddChildToVerticalBox(OriginControls)->SetPadding(FMargin(0,0,0,16));
+        auto* Prev=AddButton(*OriginControls,TEXT("PreviousOrigin"),FText::FromString(TEXT(" < ")));
+        Prev->OnClicked.AddDynamic(this,&ThisClass::PreviousOrigin);
+        auto* Middle=WidgetTree->ConstructWidget<UVerticalBox>();
+        auto* Cell=OriginControls->AddChildToHorizontalBox(Middle);
+        Cell->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+        Cell->SetVerticalAlignment(VAlign_Center);
+        OriginName=AddText(*Middle,FText::GetEmpty(),15,Brass,true);
+        OriginName->SetJustification(ETextJustify::Center);
+        auto* Next=AddButton(*OriginControls,TEXT("NextOrigin"),FText::FromString(TEXT(" > ")));
+        Next->OnClicked.AddDynamic(this,&ThisClass::NextOrigin);
+        MoveOrigin(0);
+    }
+    DungeonRehearsalButton = AddButton(*Setup, TEXT("EnterDungeonRehearsalButton"),
+        LOCTEXT("DungeonRehearsal", "Enter the dungeon"), true);
+    CreateButton = AddButton(*Setup, TEXT("CreateCampaignButton"), LOCTEXT("Create", "Bind character"), true);
     LoadButton = AddButton(*Setup, TEXT("LoadCampaignButton"), LOCTEXT("Load", "Load campaign"));
     EnterButton = AddButton(*Setup, TEXT("EnterStagingButton"), LOCTEXT("Enter", "Practice room"));
     SaveButton = AddButton(*Setup, TEXT("SaveCampaignButton"), LOCTEXT("Save", "Save campaign"));
-    DungeonRehearsalButton = AddButton(*Setup, TEXT("EnterDungeonRehearsalButton"),
-        LOCTEXT("DungeonRehearsal", "Enter the dungeon"), true);
     Status = AddText(*Setup, FText::GetEmpty(), 14, Parchment, false, TEXT("CampaignStatus"));
     Status->SetAutoWrapText(false);
     Status->SetWrapTextAt(318.0f);
@@ -256,7 +287,7 @@ TSharedRef<SWidget> UWarlockStoryCampaignMenu::RebuildWidget()
     CharacterPreviewName->SetJustification(ETextJustify::Center);
     CharacterPreviewName->SetAutoWrapText(false);
     CharacterPreviewName->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
-    auto* Portrait = AddImage(*Preview, TEXT("CharacterPreview"), 388);
+    auto* Portrait = AddImage(*Preview, TEXT("CharacterPreview"), 452);
     Portrait->SetBrushFromTexture(LoadObject<UTexture2D>(nullptr,
         TEXT("/Game/WarlockStory/UI/CampaignSetup/T_AccursedPortrait.T_AccursedPortrait")), true);
 
@@ -283,8 +314,10 @@ TSharedRef<SWidget> UWarlockStoryCampaignMenu::RebuildWidget()
         }
     }
     Entities->SetSelectedIndex(0);
-    for (UComboBoxString* Picker : {Slots.Get(), Entities.Get(), OwnedConduits.Get(), SpellChoice.Get()})
+    Entities->SetVisibility(ESlateVisibility::Collapsed);
+    for (UComboBoxString* Picker : {Slots.Get(), Professions.Get(), Entities.Get(), OwnedConduits.Get(), SpellChoice.Get()})
     {
+        if (!Picker) continue;
         FComboBoxStyle Style = Picker->GetWidgetStyle();
         Style.ComboButtonStyle.ButtonStyle
             .SetNormal(FSlateRoundedBoxBrush(FLinearColor(.52f,.416f,.299f), 3.f, Brass, 1.f))
@@ -305,15 +338,16 @@ TSharedRef<SWidget> UWarlockStoryCampaignMenu::RebuildWidget()
         FButtonStyle Card;
         Card.SetNormal(Rest).SetHovered(Focus).SetPressed(Focus);
         Pick->SetStyle(Card);
+        Cards.Add(Pick);
         auto* Row = WidgetTree->ConstructWidget<UHorizontalBox>();
         Pick->SetContent(Row);
         CastChecked<UButtonSlot>(Row->Slot)->SetHorizontalAlignment(HAlign_Fill);
         auto* Art = WidgetTree->ConstructWidget<UVerticalBox>();
         auto* Thumb = WidgetTree->ConstructWidget<USizeBox>();
-        Thumb->SetWidthOverride(84);
+        Thumb->SetWidthOverride(109);
         Thumb->SetContent(Art);
         Row->AddChildToHorizontalBox(Thumb)->SetPadding(FMargin(6, 5, 14, 0));
-        AddImage(*Art, NAME_None, 98)->SetBrushFromTexture(Option->PreviewPortrait.Get(), true);
+        AddImage(*Art, NAME_None, 112)->SetBrushFromTexture(Option->PreviewPortrait.Get(), true);
         auto* Words = WidgetTree->ConstructWidget<UVerticalBox>();
         auto* WordsSlot = Row->AddChildToHorizontalBox(Words);
         WordsSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
@@ -351,7 +385,25 @@ void UWarlockStoryCampaignMenu::EntitiesSelect(int32 Index)
     if (Entities && Entities->GetIsEnabled() && EntityIds.IsValidIndex(Index))
     {
         Entities->SetSelectedIndex(Index);
+        Status->SetText(FText::GetEmpty());
+        Refresh();
     }
+}
+
+void UWarlockStoryCampaignMenu::MoveOrigin(int32 Direction)
+{
+    if (!Professions || !Professions->GetOptionCount()) return;
+    const int32 Count=Professions->GetOptionCount();
+    Professions->SetSelectedIndex((Professions->GetSelectedIndex()+Direction+Count)%Count);
+    const auto* Route=FVillageRoute::Find(FName(*Professions->GetSelectedOption()));
+    if (!Route) return;
+    OriginName->SetText(FText::FromString(Route->Profession.ToString()+TEXT("\n")+Route->Village.ToString()));
+    const FString Path=TEXT("/Game/WarlockStory/UI/CampaignSetup/T_Origin_")+Route->Village.ToString();
+    FSlateBrush Art;
+    Art.SetResourceObject(LoadObject<UTexture2D>(nullptr,*Path));
+    Art.ImageSize=FVector2D(364,136);
+    Art.SetUVRegion(FBox2f(FVector2f(0,.04f),FVector2f(1,.70f)));
+    VillageArt->SetBrush(Art);
 }
 
 void UWarlockStoryCampaignMenu::UpdatePreviewName(const FText& Name)
@@ -400,8 +452,16 @@ void UWarlockStoryCampaignMenu::Refresh()
 
     const int32 Choice = Entities->GetSelectedIndex();
     const auto* Entity = State && EntityIds.IsValidIndex(Choice) ? State->FindEntity(EntityIds[Choice]) : nullptr;
-    BondChoices->SetVisibility(Entity ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
-    EntityPortrait->GetParent()->GetParent()->SetVisibility(Entity ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+    BondChoices->SetVisibility(bActive ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+    for (int32 I=0; I<Cards.Num(); ++I)
+    {
+        FButtonStyle Style=Cards[I]->GetStyle();
+        const bool Selected=Choice==I+1;
+        Style.SetNormal(FSlateRoundedBoxBrush(Selected ? FLinearColor(.095f,.052f,.024f) : FLinearColor(.009f,.010f,.014f),
+            3.f,Selected ? Brass : FLinearColor(.20f,.14f,.08f),Selected ? 2.f : 1.f));
+        Cards[I]->SetStyle(Style);
+    }
+    EntityPortrait->GetParent()->GetParent()->SetVisibility(bActive && Entity ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
     EntityName->SetJustification(ETextJustify::Center);
     EntityName->SetText(Entity ? Entity->DisplayName : LOCTEXT("NoEntity", "Select an entity"));
     EntityPortrait->SetBrushFromTexture(Entity ? Entity->PreviewPortrait.Get() : nullptr, true);
@@ -426,20 +486,33 @@ void UWarlockStoryCampaignMenu::Refresh()
     const bool bCreating = !bActive && SlotStatus == EWarlockStoryCampaignSlot::Empty;
     Slots->SetIsEnabled(!bActive);
     NameInput->SetIsEnabled(bCreating);
+    if (Professions)
+    {
+        Professions->SetIsEnabled(bCreating);
+        OriginControls->SetIsEnabled(bCreating);
+        if (bActive && Controller->HasVillageRoute())
+            Professions->SetSelectedOption(Controller->ProfessionName().ToString());
+        MoveOrigin(0);
+    }
+    if (!bActive && Status->GetText().IsEmpty())
+    {
+        if (bCreating && !Entity) Status->SetText(LOCTEXT("PickCard","Select an entity portrait to unlock binding."));
+        else if (!bCreating) Status->SetText(LOCTEXT("Existing","Load this character or choose an empty slot to create another."));
+    }
     Entities->SetIsEnabled(bCreating);
     BondChoices->SetIsEnabled(bCreating);
-    CreateButton->SetVisibility(bActive ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
-    LoadButton->SetVisibility(bActive ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+    CreateButton->SetVisibility(!bCreating ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+    LoadButton->SetVisibility(bActive || bCreating ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
     CreateButton->SetIsEnabled(bCreating && Entity);
     LoadButton->SetIsEnabled(!bActive && SlotStatus == EWarlockStoryCampaignSlot::Ready);
     SaveButton->SetVisibility(bActive ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
     EnterButton->SetVisibility(bActive ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
     if (auto* Caption = Cast<UTextBlock>(DungeonRehearsalButton->GetContent()))
         Caption->SetText(Controller && Controller->NeedsAwakening()
-            ? LOCTEXT("Awaken", "Begin awakening") : LOCTEXT("EnterDungeon", "Enter the dungeon"));
+            ? (Controller->HasVillageRoute() ? FText::FromString(TEXT("Start campaign  /  ")+Controller->VillageName().ToString()) : LOCTEXT("Awaken", "Begin awakening")) : LOCTEXT("EnterDungeon", "Enter the dungeon"));
     DungeonRehearsalButton->SetVisibility(Controller && Controller->CanEnterDungeonRehearsal()
         ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
-    EquipmentPanel->SetVisibility(bActive ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+    EquipmentPanel->SetVisibility(bActive && State && !State->GetConduits().IsEmpty() ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
     SpellPanel->SetVisibility(bActive ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
     if (bActive)
     {
@@ -515,7 +588,7 @@ void UWarlockStoryCampaignMenu::RefreshSpellChoices()
     EquipSpellButton->SetIsEnabled(!SpellIndices.IsEmpty());
 
     const auto* Equipped = Casting->GetPrimarySpell();
-    AssignedSpells->SetText(FText::Format(LOCTEXT("TwoHands", "Both hands   ·   {0}"),
+    AssignedSpells->SetText(FText::Format(LOCTEXT("TwoHands", "Both hands   /   {0}"),
         Equipped ? Equipped->DisplayName : LOCTEXT("EmptySpellSlot", "Empty")));
 }
 
@@ -573,7 +646,7 @@ void UWarlockStoryCampaignMenu::CreateClicked()
         const int32 Choice = Entities->GetSelectedIndex();
         const int32 SlotIndex = GetSlot();
         if (Controller->CreateCampaign(SlotIndex, NameInput->GetText().ToString(),
-            EntityIds.IsValidIndex(Choice) ? EntityIds[Choice] : NAME_None, Message))
+            EntityIds.IsValidIndex(Choice) ? EntityIds[Choice] : NAME_None, Message, Professions ? FName(*Professions->GetSelectedOption()) : NAME_None))
         {
             RefreshSlots(SlotIndex);
         }

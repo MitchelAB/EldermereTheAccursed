@@ -1,4 +1,7 @@
 #include "WarlockStoryAudioOptions.h"
+#include "WarlockStoryVideoOptions.h"
+#include "WarlockStoryCampaignSetup.h"
+#include "Misc/PackageName.h"
 
 #include "Blueprint/WidgetTree.h"
 #include "Components/AudioComponent.h"
@@ -117,7 +120,7 @@ TSharedRef<SWidget> UWarlockStoryAudioOptions::RebuildWidget()
         const bool bSolo = GetOwningPlayer()->GetNetMode() == NM_Standalone;
         auto* Title = Label(bSolo ? TEXT("Paused") : TEXT("Game menu"), 36, Gold);
         Title->SetJustification(ETextJustify::Center);
-        Place(Title, -330, -195, 660, 70);
+        Place(Title, -330, -244, 660, 70);
         const auto Action = [&](FName Id, const TCHAR* Caption, float Y)
         {
             auto* Item = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), Id);
@@ -126,11 +129,21 @@ TSharedRef<SWidget> UWarlockStoryAudioOptions::RebuildWidget()
             Place(Item, -182, Y, 364, 64);
             return Item;
         };
-        Action(TEXT("ResumeGame"), TEXT("Resume"), -68)->OnClicked.AddDynamic(this, &ThisClass::ClosePanel);
-        Action(TEXT("PauseOptions"), TEXT("Sound options"), 16)->OnClicked.AddDynamic(this, &ThisClass::ShowOptions);
-        auto* Footer = Label(bSolo ? TEXT("Esc to resume") : TEXT("Online play continues while this menu is open"), 14, Gold);
-        Footer->SetJustification(ETextJustify::Center);
-        Place(Footer, -340, 178, 680, 40);
+        Action(TEXT("ResumeGame"), TEXT("Resume"), -158)->OnClicked.AddDynamic(this, &ThisClass::ClosePanel);
+        Action(TEXT("PauseVideo"), TEXT("Display & graphics"), -76)->OnClicked.AddDynamic(this, &ThisClass::ShowVideo);
+        Action(TEXT("PauseOptions"), TEXT("Sound options"), 6)->OnClicked.AddDynamic(this, &ThisClass::ShowOptions);
+        const auto* Campaign = GetOwningPlayer<AWarlockStoryCampaignController>();
+        const bool bSave = Campaign && Campaign->HasCampaign();
+        if (bSolo)
+        {
+            Action(TEXT("ReturnToMainMenu"), TEXT("Return to main menu"), 88)
+                ->OnClicked.AddDynamic(this, &ThisClass::ReturnToMainMenu);
+        }
+        PauseStatus = Label(!bSolo ? TEXT("Online play continues while this menu is open") :
+            bSave ? TEXT("Returning saves your character and checkpoint progress.") : TEXT("Esc to resume"), 14, Gold);
+        PauseStatus->SetJustification(ETextJustify::Center);
+        PauseStatus->SetAutoWrapText(true);
+        Place(PauseStatus, -340, 190, 680, 90);
         return Super::RebuildWidget();
     }
     auto* Heading = Label(TEXT("Sound options"), 32, Gold);
@@ -199,9 +212,38 @@ void UWarlockStoryAudioOptions::Preview()
         Sample = UGameplayStatics::SpawnSound2D(this, Cue, EffectsGain());
 }
 
+void UWarlockStoryAudioOptions::ShowVideo()
+{
+    if (bPauseRoot && GetIsEnabled()) UWarlockStoryVideoOptions::Open(this);
+}
+
 void UWarlockStoryAudioOptions::ShowOptions()
 {
     Open(GetOwningPlayer(), this);
+}
+
+void UWarlockStoryAudioOptions::ReturnToMainMenu()
+{
+    auto* Player = GetOwningPlayer();
+    if (!bPauseRoot || bReturning || !Player || Player->GetNetMode() != NM_Standalone) return;
+    const FString TitleMap = TEXT("/Game/WarlockStory/Campaign/Opening/L_BlackDawnOpening");
+    if (!FPackageName::DoesPackageExist(TitleMap))
+    {
+        PauseStatus->SetText(FText::FromString(TEXT("The title screen is unavailable. Resume to keep playing.")));
+        return;
+    }
+
+    auto* Campaign = Cast<AWarlockStoryCampaignController>(Player);
+    if (Campaign && Campaign->HasCampaign() && !Campaign->SaveCampaign())
+    {
+        PauseStatus->SetText(FText::FromString(TEXT("Save failed. Your game is still paused. Retry or resume.")));
+        PauseStatus->SetColorAndOpacity(FSlateColor(FLinearColor(1.f,.38f,.22f)));
+        return;
+    }
+
+    bReturning = true;
+    ClosePanel();
+    UGameplayStatics::OpenLevel(Player, FName(*TitleMap), true);
 }
 
 void UWarlockStoryAudioOptions::ClosePanel()

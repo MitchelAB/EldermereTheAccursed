@@ -1,4 +1,5 @@
 #include "WarlockStoryCharacter.h"
+#include "VillageRoute.h"
 #include "WarlockStoryCampaignSetup.h"
 #include "HighlandMagicComponent.h"
 #include "TarnHands.h"
@@ -199,8 +200,8 @@ void AWarlockStoryCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
     Input->BindAction(CrouchAction, ETriggerEvent::Completed, this, &AWarlockStoryCharacter::StopCrouch);
     Input->BindAction(CrouchAction, ETriggerEvent::Canceled, this, &AWarlockStoryCharacter::StopCrouch);
     Input->BindAction(InteractAction, ETriggerEvent::Started, this, &AWarlockStoryCharacter::Interact);
-    if (GetWorld()->GetMapName()==TEXT("L_DungeonBlockout") || GetWorld()->GetMapName()==TEXT("L_Awakening")) TarnHands::Install(*this);
-    if (GetWorld()->GetMapName() == TEXT("L_Awakening")) return;
+    if (FVillageRoute::InDungeon(GetWorld()) || GetWorld()->GetMapName()==TEXT("L_Awakening") || FVillageRoute::InVillage(GetWorld())) TarnHands::Install(*this);
+    if (GetWorld()->GetMapName() == TEXT("L_Awakening") || FVillageRoute::InVillage(GetWorld())) return;
     Input->BindAction(DodgeAction, ETriggerEvent::Started, this, &AWarlockStoryCharacter::Dodge);
     if (UHighlandMagicComponent::Enabled(GetWorld()))
     {

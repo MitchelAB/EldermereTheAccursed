@@ -1,4 +1,5 @@
 #include "WarlockStorySpellcastingComponent.h"
+#include "VillageRoute.h"
 #include "TarnHands.h"
 
 #include "Camera/CameraComponent.h"
@@ -148,6 +149,7 @@ void UWarlockStorySpellcastingComponent::PreloadSpellPresentation(const UWarlock
 
 void UWarlockStorySpellcastingComponent::GrantStagingSpells()
 {
+    if (FVillageRoute::InVillage(GetWorld())) return;
     if (!GetOwner()->HasAuthority() || !AWarlockStoryCampaignGameMode::IsCampaignStaging(this)
         || AvailableSpells.ContainsByPredicate([](const auto& Spell) { return Spell && !Spell->bEquipmentOnly; }))
     {
@@ -191,7 +193,7 @@ void UWarlockStorySpellcastingComponent::SetEquipmentSpell(UWarlockStorySpellDef
         return;
     }
     // Preserve practice equipment in saves without granting fixture casts in the dungeon.
-    if (AWarlockStoryCampaignGameMode::IsCampaignStaging(this) && GetWorld()->GetMapName() == TEXT("L_DungeonBlockout"))
+    if (AWarlockStoryCampaignGameMode::IsCampaignStaging(this) && FVillageRoute::InDungeon(GetWorld()))
     {
         return;
     }
@@ -426,6 +428,7 @@ void UWarlockStorySpellcastingComponent::CompleteCharge()
 
 void UWarlockStorySpellcastingComponent::TryCastOnAuthority(EWarlockStorySpellSlot Slot, FVector Aim, bool bChargeComplete)
 {
+    if (FVillageRoute::InVillage(GetWorld())) return;
     auto* Character = Cast<AWarlockStoryCharacter>(GetOwner());
     const UWarlockStorySpellDefinition* Spell = GetSlotSpell(Slot);
     const int32 Index = static_cast<int32>(Slot);
@@ -689,7 +692,7 @@ void UWarlockStorySpellcastingComponent::MulticastCastEffect_Implementation(
     UWorld* World = GetWorld();
     if (World && World->GetNetMode() != NM_DedicatedServer && FApp::CanEverRender())
     {
-        if (World->GetMapName()==TEXT("L_DungeonBlockout") && GetOwner()) TarnHands::CastGesture(*GetOwner());
+        if (FVillageRoute::InDungeon(World) && GetOwner()) TarnHands::CastGesture(*GetOwner());
         if (auto* Effect = World->SpawnActor<AWarlockStorySpellVisual>())
         {
             const auto* Equipped = GetPrimarySpell();

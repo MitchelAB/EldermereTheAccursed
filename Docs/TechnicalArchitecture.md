@@ -92,7 +92,7 @@ Raise uses a cancellable authority timer in the solo introduction. Tutorial cred
 
 ## Single-player demo · 2026-12-27
 
-The opening controller pauses narrative time on the live title shot. The menu creates two transient brazier actors with movable shadowless lights and projects the coal beds to viewport coordinates. UMG uses a looping 8 by 8 flame atlas, five shifting haze layers and 64 fading sparks. Title actors are destroyed on story entry. The audio loop softens during the film and ends on map travel. The Characters shortcut and development arena use direct standalone map travel. The local launcher keeps a stable isolated profile and opts into chapter rehearsal.
+The opening controller pauses narrative time on the live title shot. The menu creates two transient brazier actors with movable shadowless lights and projects the coal beds to viewport coordinates. UMG uses a looping 8 by 8 flame atlas, five shifting haze layers and 64 fading sparks. Title actors are destroyed on story entry. The audio loop softens during the film and ends on map travel. Begin story opens setup. The development arena has separate travel. The two CMD campaign launchers allocate a new GUID per run. LaunchChapter.ps1 uses the persistent chapter profile.
 
 Spell visual actors resolve a cosmetic school palette while the existing authority path handles casting and damage. The short-lived stroke components have no gameplay collision. The charge preview follows the caster and is removed on cancellation. Moving projectile effects follow their projectile. Low effect quality skips dynamic spill lights. The new static servant mesh only replaces the dungeon rendering. Existing collision, pursuit and attack logic and arena fixtures are independent.
 
@@ -146,3 +146,123 @@ The trail view stores short local hit timestamps and the damage source after act
 ## Opening rehearsal handoff
 
 The local launcher adds -WarlockAwakening to the existing standalone chapter rehearsal. The controller saves before travel, restores the same isolated slot on L_Awakening and passes it to L_DungeonBlockout. A rehearsal-only story gate records dungeon arrival. Existing tutorial starters bypass the scene. The map gates input after movement and Interact. The scripted manifestation is a cosmetic response to the bound entity and grants no spells, reputation or campaign knowledge. Village routing remains separate.
+
+## Tarn ambience and firs
+
+The local outdoor demo component registers two pawn-owned audio layers on the Tarn maps. A quarter-second update samples the existing effects gain and the approximate basin ellipse from TarnProfile.py, using centimetres in Unreal. This approximation does not trace individual shoreline features. The original Highland pass and campaign are outside the demo mix. The trail fir uses a local 21 cm radius capsule along its lower trunk, scaled per tree. The simple shape also handles complex queries, keeping the needle cards out of targeting collision. The source map generator applies the same settings before partition conversion.
+
+## Tarn bank variant
+
+Scripts/TarnShore.py derives a metre grid from the original basin, limiting the road-facing descent and lateral grade by adding fill. It eases out around the landing, outer cliffs and island. SM_TarnBanks replaces the ground mesh on the Cliffs and Trail studies only. SM_TarnShingle has no collision. Four short-radius lights and existing braziers mark the staircase. A local standalone safeguard on these two partitioned maps remembers walkable ground and restores it when the pawn's feet fall more than half a metre below the lake within the water plane. No campaign save, health or spell changes are involved.
+
+## Profession and village handoff
+
+DefaultGame.ini holds seven profession rows. Profession, settlement, dungeon and boss keys are separate from the character's existing permanent bond. An Intro.Profession.* story gate records the former profession in existing campaign records. No background is inferred for older saves. Intro.HelpAccepted resumes an escort and Intro.Manifested resumes the escape. RehearsalAwakened marks dungeon arrival. The private co-op eligibility gate requires a village character, manifestation and arrival plus the existing ordered trial, victory and passage conditions. The old co-op fixture remains isolated from these saves.
+
+The level owns tagged actors, four waypoints, ambush and fall volumes, and a matching LS_Robbery sequence. The sequence drives the two actors and cinematic camera. The controller synchronizes the involuntary effect to playback time. Input, spell grants and authoritative casting are suppressed on village maps. The menu previews a starter choice before travel and the dungeon uses the saved choice in a single two-handed slot.
+
+
+## Village character performance
+
+FVillagePerformance binds twelve transient, noncolliding visual components on each existing performer. Keep the original proxy if the part set cannot load. VillageIntro still owns travel and encounter timing. Local distance drives a stance and swing cycle with two-segment knee placement. The Sequencer clock drives the guard, attack and fall poses. The procedurally posed parts are actor-owned and referenced weakly by the controller. They have no replication, input or save responsibilities. This is a rigid-part animation prototype without facial animation, terrain foot tracing or cloth simulation.
+
+
+## Stag performance
+
+UStagMotion is a transient poseable mesh on the rehearsal stag. It retains the static study as a fallback, caches component-space bind transforms and drives paired diagonal strides from displacement. Upper and lower legs use a two-segment knee solution. Spine, neck and skull use stride, breathing and attack timing. The collapse pose ticks independently after the enemy stops. The rig never supplies collision or damage. Existing authority and encounter timing remain unchanged. The flat rehearsal floor is assumed. No animation clips, multiplayer pose replication or terrain-adaptive contacts are claimed.
+
+
+## Shared creature animation and encounter feedback
+
+UChapterCreatureMotion supersedes the private transient UStagMotion component. It supports the three named rehearsal meshes, reads reference joints in component space and drives collision-free skeletal presentation. Ram and stag use diagonal leg pairs. The spider alternates four supporting legs and four swinging legs, using the imported knee bend planes. Ankle displacement leaves the last leg segment upright in stance. Turns, slopes and uneven ground still need separate tests. Stag, ram and spider are preloaded asynchronously in the development dungeon to reduce first-use shader delay. Attack timing, authority, damage and the existing capsule remain separate.
+
+Campaign.EncounterOpponent is weak and never serialized. The dungeon objective presents health and suppression when the village encounter is active and prompts the player to return to the altar after defeat. The world-space sign is suppressed on successful rig installation. The guide and attacker use a thirteenth visual part for paired lids. Their clocks are staggered. The guide occasionally glances back while moving. These procedural changes carry no saved state.
+
+
+### Chapter creature and cast alignment
+
+A fixed local X offset puts the forward body over the existing encounter capsule. Current study offsets are -64 cm stag, -42 cm ram and -20 cm spider. The stag and ram retain X through collapse. The authoritative melee encounter turns toward its victim at strike start. Attack timing, damage, visibility, target selection and collision remain in the existing enemy code. There is no additional network message or camera-dependent model translation.
+
+Before the timed sequence the stationary guide tracks the local player's viewpoint, fading behind the shoulder, on the walk and beyond 390 cm. The head and lids share this rotation. The preview meshes remain transient. The dungeon display retains its transform and no-collision setting and has no pickup responsibility.
+
+
+### Ground response
+
+ChapterCreatureMotion samples world-static support beneath each foot control, accounting for component placement and the existing zero-height rest soles. Flat support offsets are interpolated into the target before the two-link leg solve. Probes cover 18 cm either side, allow up to 12 cm drop or 14 cm rise, reject steep sides and initial penetrations and fade out on collapse. Sampling is limited to 30 Hz while travelling and 12 Hz while stationary. The cosmetic solve does not change navigation, actor collision or server damage.
+
+
+### Chapter launch profiles and creation
+
+In development builds with automation support, -WarlockChapterRehearsal without a test-run argument uses Saved/ChapterRehearsal for manual play. Normal campaign slots under Saved/Campaigns remain separate. Valid -WarlockCampaignTestRun GUIDs retain their own Saved/Automation/CampaignProfiles directory, and automated chapter runs still require an explicit GUID. Manual and automated chapter profiles both permit the existing standalone travel gate. No change to permanent binding or normal campaign progression.
+
+Selecting a portrait explicitly refreshes creation after programmatic selection. Previously the handler ignored Direct events, and the opening test supplied a synthetic selection event. The origin arrows use FVillageRoute and the portrait cards use the current available entities. After binding or loading, the existing chapter action appears above the optional practice controls. Spell assignment remains available before travel.
+
+
+### Standalone pause return
+
+The pause root exposes Return to main menu only in standalone. Validate the title package, then write any active campaign using the existing synchronous SaveCampaign path. On failure keep pause, input focus and the player in place. Successful writes retain binding, profession and story gates, primary spell, corruption and owned/equipped conduits. Resume follows existing checkpoint rules. Exact player position, enemy state and partially finished fights are outside this save format. The title's Characters action creates a fresh setup session. No new network travel or schema changes.
+
+
+### Village collapse and First Passage
+
+The standalone village route extends the timed assault through automatic flight. VillageCollapse generates matching irregular triangle prisms using the built-in ProceduralMeshComponent plugin. They use the route floor material. The original collider supports the character until 0.68 seconds. Cosmetic pieces separate in a seeded wave, with no Chaos bodies or changes to save data. The camera looks down before travel. Village saves use L_FirstPassage. Keep L_DungeonBlockout for isolated fixtures. Scripts/BuildFirstPassage.py derives the chapter map from that fixture, strips test stations, adds a lesson gate and a guarded gallery and builds an outdoor approach in the same level. PreparePassage filters props by bond and resumes escaped characters outdoors. Existing gates own progression. The exterior is a local preview with perimeter collision, without regional streaming.
+
+
+### New-character opening
+
+The setup controller distinguishes successful creation from loading for its own lifetime. On Start Campaign, a newly saved village character travels to L_BlackDawnOpening with PrologueSlot. The opening controller reads the local profile, resolves an allowed village through FVillageRoute and starts the film. Skip and film completion share the same destination and DungeonRehearsalSlot. Without a valid option the title opens normally. No schema changes. Voice follows the three caption changes, uses master and effects gain and stops on travel.
+
+
+### Rain arch preview
+
+Preview Rain Arch.cmd uses the standalone development-only HighlandMagic path on L_RainArch. The local hand rig and a single moving Void light reuse the existing preview component. The camera and projectile share the player view. The light follows the gather, flight and contact state with no new gameplay, affinity or network state. Level regeneration replaces only actors tagged RainArchLayout in the study map.
+
+
+### Village escort appearance
+
+FVillagePerformance selects the neutral escort mesh and rain hood together when available. The cape tracks the existing torso, and the head rotates around the original neck with a reduced turn to keep clear of the lining. The old eyelid geometry only runs on its compatible heads. The previous component set remains the fallback. No collision, encounter clock, authority or save changes.
+
+
+### Local facial reactions and tutorial hints
+
+VillagePerformance supplies per-component values 0 through 4 for blink, horizontal and vertical gaze, brow and jaw. FinishEscort uses them for local vertex movement and eye shading. The preview socket heights for root placement are 167.75 and 175.68 cm. The baked eye openings used for shading are at 167.75 and 176.39 cm respectively, measured with Scripts/MeasureCast.py. Both heads use the existing neck and torso pose, original reaction timing and a common target socket height. No separate gameplay state or replicated transforms. This method supports short expressions on neutral geometry. It lacks facial DNA, phonemes and physically articulated eyelids.
+
+First Passage reads the equipped lesson spell and current input binding for the objective. Campaign casting still uses the two-handed primary slot. Tutorial gates and spell mechanics are unchanged.
+
+
+### First Passage guard presentation
+
+The solo passage spawns its existing two provisional guards. Each uses the Ossuary walker with its capsule depth, a standing initial pose and cosmetic limb placement. The static body remains the fallback. Only guards and the existing Tarn patrol use the committed swing path. At contact the server checks the original target, sight, range, facing and suppression. No client animation grants damage. Hit recoil moves the visual rig only. Defeated guards stop blocking and finish a short kneeling pose on component tick.
+
+The five gallery lights come from BuildFirstPassage.py. The solo controller identifies them by position and radius, changes one to cool fill and varies four amber intensities on a game-time timer. Recheck that selection after map edits.
+
+
+### First Passage fixture placement
+
+GalleryPractical marks the four existing warm lights moved toward the mounted lanterns. The central cool pool and older levels use position matching. The gallery script updates labelled actors and leaves collision disabled on dressing. The hostile walker uses separate arm arcs for straight ossuary arms. Existing summoned walker poses retain their original timing.
+
+
+### First Passage companion traversal
+
+The existing server-owned summoned pawn tracks a bounded trail of recent player positions on L_FirstPassage. It moves toward the newest clear position and filters enemies by sight before pursuit. The summoner and servant ignore each other for movement through narrow doors. Enemy collision, spell ownership and the attack cooldown stay authoritative. Other maps keep their AI movement requests. The local dungeon rig animates a strike on successful damage.
+
+The gallery seal uses Practice.Tutorial.Finished, the gate saved by the far altar. Scripts/RepairPassageGate.py corrects the previously authored level in place. BuildFirstPassage.py also assigns the corrected requirement.
+
+
+### Pause display options
+
+The pause root opens UWarlockStoryVideoOptions over the existing local panel. The player keeps UI focus and standalone pause. Changes stay in the controls until Apply, which previews through UGameUserSettings. Use a real-time deadline during pause. Back, Escape, timeout or widget destruction restore the snapshot. Keep changes confirms and saves. A fixed scale disables dynamic resolution. Borderless follows desktop size. The Balanced shortcut chooses Epic quality and 75 percent scale while leaving frame cap and window mode alone. LaunchChapter.ps1 no longer forces windowed 1080p.
+
+
+### First Passage presentation and verification
+
+L_FirstPassage uses a dedicated AWarlockStoryHUD path. The left edge is inset from a centered area at most twice the viewport height in width. The single-slot spellbook reads current grants, cooldowns and input mappings. Equipping still uses RequestEquipSpell and the existing authority checks. Staging and arena loadouts retain their original layout. Gate guidance reads live barrier collision and saved objectives, with no extra story flags.
+
+The older First Passage map receives the vault light adjustment at runtime only for the original movable light at (-100, -1630, 227). The generator authors the replacement position (80, -1630, 227). The four lanterns and the light count, intensity and radius are unchanged. No level regeneration was performed.
+
+
+### First Passage architecture by profession
+
+PreparePassage resolves the existing FVillageRoute dungeon key after campaign load. PassageDressing::Install accepts only standalone L_FirstPassage, creates a single transient set and groups procedural surfaces by material within four independently bounded areas. Installation also runs after death or saved escape travel. No per-frame geometry generation, collision, navmesh changes or extra lamps. Materials use the established wall and floor axes. Animated water shares the existing tarn material. Wet surfaces are shallow visual overlays with a clear lesson trench. Doors, encounter points, save flags and private eligibility remain on the shared map.
+
+First Passage melee uses a provisional 400 ms commitment and 830 ms recovery. Encounter identity drives the authority-side timing independently of mesh availability. On contact the original victim must be alive, visible, within reach and inside the forward arc. Death clears a pending swing. Creature poses anticipate the same contact time. Existing fixture spellcasters and the earlier dungeon maintain their own attack behaviour.

@@ -25,6 +25,9 @@ private:
     void HandleLoadoutKey(FKey Key);
     void SelectEquippedSpell(const UWarlockStorySpellcastingComponent& Spells);
     void DrawSpellLoadout(const UWarlockStorySpellcastingComponent& Spells);
+    void DrawPassagePanel(const class AWarlockStoryCharacter& Hero);
+    void DrawStandardPanel(const AWarlockStoryCharacter* Character);
+    void DrawPassageSpells(const UWarlockStorySpellcastingComponent& Spells);
     void DrawResource(const FText& Label, float Current, float Max, FLinearColor Color, float Y);
 
     UPROPERTY(Transient)

@@ -46,7 +46,7 @@ FText AWarlockStoryResourceStation::GetInteractionPrompt_Implementation() const
 {
     return Mode == EWarlockStoryResourceStationMode::Refill
         ? LOCTEXT("RefillPrompt", "Refill health and mana")
-        : LOCTEXT("DrainPrompt", "Test health damage and mana spend");
+        : LOCTEXT("DrainPrompt", "Offer health at the blood font");
 }
 
 void AWarlockStoryResourceStation::Interact_Implementation(APawn* InstigatorPawn)

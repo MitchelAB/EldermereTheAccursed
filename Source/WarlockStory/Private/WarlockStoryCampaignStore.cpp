@@ -22,6 +22,10 @@ namespace
         {
             Directory = FPaths::ProjectSavedDir() / TEXT("Automation/CampaignProfiles") / RunId.ToString();
         }
+        else if (WarlockStoryCampaignStore::IsLocalChapterProfile())
+        {
+            Directory = FPaths::ProjectSavedDir() / TEXT("ChapterRehearsal");
+        }
         return Directory / FString::Printf(TEXT("Campaign%d.sav"), Slot + 1);
     }
 
@@ -161,6 +165,18 @@ bool UWarlockStoryCampaignSave::IsValidRecord() const
         Owned.Add(Item.InstanceId);
     }
     return !EquippedConduitId.IsValid() || Owned.Contains(EquippedConduitId);
+}
+
+// A manual chapter launch has persistent slots separate from both
+// normal campaigns and the disposable GUIDs used by automation.
+bool WarlockStoryCampaignStore::IsLocalChapterProfile()
+{
+#if WITH_DEV_AUTOMATION_TESTS
+    return FParse::Param(FCommandLine::Get(),TEXT("WarlockChapterRehearsal"))
+        && !FCString::Stristr(FCommandLine::Get(),TEXT("WarlockCampaignTestRun="));
+#else
+    return false;
+#endif
 }
 
 bool WarlockStoryCampaignStore::TryGetIsolatedProfile(FGuid& RunId)

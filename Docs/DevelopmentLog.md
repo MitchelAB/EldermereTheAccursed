@@ -698,12 +698,183 @@ Added three entity glove profiles and a casting flare. HandFinal and HandTransie
 
 TrailFeedbackBuild succeeded. FeedbackCasts passed cooldown, low mana and clearing tests. FeedbackRoute passed the full standalone trail in 44.12 s with miss, wound and lethal-hit assertions. Confirmed the directional mark in Saved/Artifacts/TarnWound.png. Tests used -NoSound. School cast cues are connected to the existing effects gain but listening checks remain pending.
 
-## 2026-12-27 � Full solo opening rehearsal
+## 2026-12-27 — Full solo opening rehearsal
 
 Play Eldermere.cmd now enables L_Awakening. Added the map generator, watch encounter controller, menu routing, first-person hands, prompt, input isolation and dungeon arrival save. Updated the guide and chapter automation. Village routing is still pending.
 
-CreateAwakening.py completed with zero warnings or errors. Initial Win64 build failed on pawn pointer deduction and a timer overload. Both fixed. First two ChapterRehearsal passes exposed overexposure and incorrect framing in pictures. Corrected the lights and non-colliding mesh bounds, moved hand setup before the input guard and added a camera check. Final Development Editor build succeeded with the existing MSVC version advisory. Standalone 1920 � 1080 ChapterRehearsal passed including unskipped opening, creation, E interaction, manifestation, fall, dungeon arrival, pause and resume. Checked the isolated save for WitheredKing, SoulStrike and RehearsalAwakened. See Docs/Testing.md and Saved/Logs/FullOpening.log. No audio, separate relaunch, alternate bond, multiplayer or performance validation in this pass.
+CreateAwakening.py completed with zero warnings or errors. Initial Win64 build failed on pawn pointer deduction and a timer overload. Both fixed. First two ChapterRehearsal passes exposed overexposure and incorrect framing in pictures. Corrected the lights and non-colliding mesh bounds, moved hand setup before the input guard and added a camera check. Final Development Editor build succeeded with the existing MSVC version advisory. Standalone 1920 × 1080 ChapterRehearsal passed including unskipped opening, creation, E interaction, manifestation, fall, dungeon arrival, pause and resume. Checked the isolated save for WitheredKing, SoulStrike and RehearsalAwakened. See Docs/Testing.md and Saved/Logs/FullOpening.log. No audio, separate relaunch, alternate bond, multiplayer or performance validation in this pass.
 
-## 2026-12-27 � Three-bond opening verification
+## 2026-12-27 — Three-bond opening verification
 
-Added the mapped interaction key to the brazier prompt, a school audio cue through the effects slider and a scripted knockdown for the proxy attacker. Extended ChapterRehearsal to exercise the other bonds and starters. Development Editor Win64 compiled successfully. Three fresh 1920 � 1080 standalone runs passed with no cinematic skip. Reviewed all three burst captures and matched each log GUID to its isolated save. Unbound Void retained Void Bolt, Crimson Sovereign retained Blood Lance and Withered King retained Soul Strike. All had RehearsalAwakened. Audio remained disabled during automation. No manual rebinding, co-op, performance or full dungeon completion checks in this pass. Python syntax parsed for 126 scripts. Commands are in Testing.md.
+Added the mapped interaction key to the brazier prompt, a school audio cue through the effects slider and a scripted knockdown for the proxy attacker. Extended ChapterRehearsal to exercise the other bonds and starters. Development Editor Win64 compiled successfully. Three fresh 1920 × 1080 standalone runs passed with no cinematic skip. Reviewed all three burst captures and matched each log GUID to its isolated save. Unbound Void retained Void Bolt, Crimson Sovereign retained Blood Lance and Withered King retained Soul Strike. All had RehearsalAwakened. Audio remained disabled during automation. No manual rebinding, co-op, performance or full dungeon completion checks in this pass. Python syntax parsed for 126 scripts. Commands are in Testing.md.
+
+## 2026-12-27 - Tarn trees and ambience
+
+Applied simple trunk collision to 121 firs on both trail maps. Generated and imported original wind and water loops. UE commandlets succeeded. Development Editor Win64 built and WarlockStory.Terrain.TarnAdventure passed offscreen 1920 x 1080 in 44.13 s with sound disabled. Both loop references passed. All 121 loaded firs blocked the central capsule sweep and cleared the offset sweep. Logs and report under Saved/Logs/ForestRoute.log and Saved/Automation/ForestRoute. No FPS claim. Six mono cast sources peak at -6.20 dBFS with RMS from -23.83 to -21.67 dBFS. No gain change. Listening and custom volume tests remain open. See Testing.md for commands.
+
+## Tarn shore access
+
+Development Editor Win64 build succeeded. The baseline L_TarnCliffs_WP walk failed at pawn Z -584.50 cm with no dry landing. Blender produced a mesh and editable file despite failing to write a user-profile thumbnail. PlaceTarnLanding saved both study maps and their partitioned versions with zero commandlet errors or warnings. Standalone offscreen 1920 x 1080 TarnBank passed on L_TarnCliffs_WP (17.59 s) and L_TarnTrail_WP (17.58 s), including settling and capture pauses. Reviewed first-person descent, landing and ascent. No movement tuning, campaign or encounter changes. Commands in Testing.md.
+
+
+## Shore and opening rehearsal
+
+- Tarn shore sampled 2,390 terrain points. The sampled steep sites above 45 degrees fell from 767 to zero in the study area. Both routes passed the autonomous shore exercise before the fourth light. Explore the Tarn passed again after relighting. Check the remaining dark sections by eye.
+- Integrated the approved routing brief, profession selection, story gates, workbench, escort, in-world robbery sequences, automatic bond response, flight, falling floor, shared lesson handoff and provisional boss substitutions. Preserved the original watch route. Added three village levels and isolated local launcher. The new map dressing uses Blender lancet panels, iron lanterns, existing oaks and loose slate, and a more enclosed trail end.
+- Development Editor Win64 build succeeded (Saved/Logs/VillageMain.log). Live Coding initially blocked the main build during play. An isolated copy allowed early checks before rebuilding the main workspace after the player quit. Corrected an encoding problem and avoided synchronous shader work under NullRHI. The main walkthrough passed on the Farmer route before dressing. Initial detailed runs checked Farmer with Soul Strike and Miner with Void Bolt. Each exercised character setup, saved profession, village spell suppression, work, escort, live scene, fall, restored slot, pause and actual mana consumption. The 21 checks validate the profession picker, map and available bonds, not 21 complete playthroughs.
+- Black Dawn review rendered separately using Movie Render Queue. The initial sandbox bake stalled during Turnkey. Local retry succeeded. 504 frames at 1920 x 1080, four spatial samples, 24 fps, 58.3 s render. The decoded 21-second silent review includes three captions. Existing opening playback remains in place.
+- Scripts/LaunchVillageStage.ps1 validated 105 dry runs across seven jobs, three bonds and five stages. Direct stage launch and checkpoint replay still need in-engine checks. See Testing.md for commands.
+
+
+## Village visual pass and verification
+
+Herbalist with Blood Lance passed through Mistwood and the first dungeon cast. Updated dressing reduced added distant firs from 23 to 9, limited small rock draw distance and disabled their shadows. Enlarged the entry lancet and shifted the nearby sconce. Briarhaven passed again. The reduced dressing did not produce a measured speedup. Local before and after images and overhead shots are grouped in Saved/Artifacts/VillageReview.html.
+
+
+## Cast, target and Briarhaven stag
+
+Blender produced six traveller parts, a stag and a training target. The isolated editor build, eight Unreal imports and Briarhaven ChapterRehearsal passed. Two twelve-part rigs logged in CastWalk. First-person inspection showed the target was too dark, so the main import added a small local fill. The editor build and main import succeeded. DungeonLessons.Crimson passed the hit, lesson and crossing checks.
+
+The first PracticeBeast.Victory run with -TestVillageStag failed after 18 seconds in pursuit, with 110 enemy health and 100 player health. The open dungeon has no baked navigation. The chamber now uses the same collision-aware direct movement as the Tarn rehearsal, scoped to an encounter definition on L_DungeonBlockout. Added cool light on the chamber approach after reviewing the near-black screenshot. ChamberBuild succeeded. The repeated import and PracticeBeast.Victory passed with a visible SM_StagStudy, real incoming damage, spell combat and victory checks. A crowd navigation warning remains at commandlet shutdown. Main and isolated imports both reported zero errors. No production lore or numerical balance changes.
+
+ChamberDeath passed, including reloading the dungeon entrance after defeat. CastFinal passed on the main build through the Briarhaven first cast with 21 picker combinations. Both rigs bound. Robbery plus camera blend averaged 51.3 FPS over 10.522 seconds (540 frames), standalone offscreen 1080p at 100 percent screen percentage, VSync and sound off. Below target. Final first-person target, encounter and cast images appear in Saved/Artifacts/VillageReview.html. No co-op, packaged build or additional village walkthrough in this pass.
+
+## Animated stag, village cast and crypt stations
+
+GaitBuild exposed a missing WarlockStoryCharacter include in WarlockStoryDungeonBlockoutDoor.cpp. Added the include and changed the poseable mesh initialization to SetSkinnedAssetAndUpdate. GaitFix and GaitMain compiled. Both import commandlets succeeded on the isolated copy and main project. Blender checks covered all 32,856 stag vertices. Unreal reported fifteen driven joints and the expected head pivot at X 71, Z 169 cm. All three isolated PracticeBeast.Victory runs passed. The rehearsal selects Farmer, Miner or Herbalist independently of the test bond.
+
+The first screenshot showed a grey skeletal mesh. Dedicated material copies alone did not resolve it. The importer now assigns each updated material slot back by index and checks the persisted array. StagMaterialFix succeeded. The subsequent GaitLit run measured 33.5 cm local forehoof motion. Initial draw still appeared grey. VillageFaces passed character setup through first controlled spell. Two 12-part characters loaded. The 34.2 FPS camera sample overlapped a second Unreal instance and is unsuitable for standalone acceptance. Check the solo measurement below.
+
+
+RamReview and SpiderReview both passed in the main project. The separate FacesSolo repeat passed through the first cast and measured 51.4 FPS over 10.506 seconds at 1920 x 1080, 100 percent screen percentage, offscreen, no audio, VSync off. This is the robbery and blend only. First-draw grey persisted in StagWarm despite 33.4 cm verified forehoof travel. Added async loading on dungeon possession, material-slot logging and a second screenshot during combat.
+
+StagPreload compiled successfully. StagStrike passed and logged all four material assignments. Reviewed strikeReview.png and StagStrike.png. The loaded rig displayed the intended brown hide, dark mane and pale antlers on approach and during contact. Forehoof excursion measured 33.2 cm relative to the component. At contact the muzzle fills most of the view, and the HP text still overlaps the antlers. Gallery updated under Saved/Artifacts/VillageReview.html. No multiplayer or packaged run.
+
+
+## Chapter motion, faces and altar
+
+The ChapterMotion and ChapterContact Win64 Development Editor builds succeeded. Blender tested 32,248 weighted ram vertices and a 90 cm gait cycle. The initial runtime reach estimate could overextend the right foreleg by 5.94 cm. The corrected ram solution moves the shoulder and limits extension. The baked action check found less than 0.001 mm of steady-stance drift. The spider routine initially treated each 72-vertex shell as 60 vertices. Corrected the grouping and regenerated the 28,928-vertex mesh. The 113-sample Blender skitter check found no penetrations outside the shared sockets and under 0.001 mm steady-speed tip drift. These Blender results do not measure Unreal foot sliding.
+
+MotionImport and SpiderWeights logged success. The second run reimported the corrected SK_Spider, and checked the altar still clears the arcade wall by 8 cm. Both logged the known missing crowd RecastNavMesh warning at shutdown. Three standalone PracticeBeast.Victory runs passed using separate Farmer, Miner and Herbalist profiles. Maximum sampled component-space displacement from the first observed leg pose was 36.1 cm for the stag, 25.6 cm for the ram and 30.1 cm for the spider. Health displayed in the objective instead of covering the creatures. Boss controls and damage timing were unchanged.
+
+Chapterguide passed from setup through the first controlled cast, including the 21 picker combinations, both 13-part character rigs, and the pause panel. The short robbery and camera blend measured 58.5 FPS over 10.605 seconds. Standalone offscreen 1920 x 1080 at 100 percent screen percentage, no sound, VSync off, with a two-thread Blender render in progress. No full-game performance claim. The first guide capture had motion blur.
+
+Blender rendered the two reference actions and reopened Saved/Artifacts/CreatureGaits.mp4 at 220 frames, 30 fps, 768 x 432. Current Blender reports future API deprecation warnings on sequence duration access. Local review gallery updated.
+
+ChapterPortrait passed again with motion blur off for the capture, including the 21 picker checks. Robbery and blend 56.8 FPS over 10.494 seconds. Reviewed VillagePortrait.png and CarvedAltar.png. Strong highlights on the guide and scarf intersections remain visible. The normal player settings were unchanged.
+
+
+### Attack spacing, village cast and crypt detail
+
+Built WarlockStoryEditor Win64 Development. Aligned all three chapter rigs to their existing capsules, turned melee encounters at attack start, added strike measurements, diagonal tests, guide gaze, two face levels, a fitted mantle, a caged amethyst and fitted paving. Blender reimport and head-distance probes passed. Initial finish commandlet lacked an editor subsystem, corrected and rerun successfully. Six PracticeBeast.Victory runs and one Opening.ChapterRehearsal passed offscreen. Checked 21 profession and entity pairings and rehearsed one full opening route into the crypt. Robbery and blend measured 47.1 FPS at 1080p over 494 frames. See Testing.md for commands and remaining limits. Review frames in Saved/Artifacts/VillageReview.html. No interactive launch or multiplayer run.
+
+### Chapter ground and fitting verification
+
+Both Win64 Development Editor builds, three raised-foot combat runs and the final offscreen ChapterRehearsal passed. Added height compensation, creature surface maps, tailored sleeves, outward arm roll on collapse and two decorative oak supports. The final route checked 21 profession/bond combinations, then rehearsed one opening into the crypt. Robbery and blend measured 81.6 FPS across 856 frames in 10.494 seconds at 1080p, 100% screen percentage with motion blur and VSync off. This short interval is not a campaign benchmark. VillagePortrait, VillageFallPose and CryptDisplay captured. A pale foreground strip during the fall needs closer review. Commands and earlier commandlet failure in Testing.md. No interactive play session opened.
+
+### Origin screen verification
+
+The previous manual launch saved a character but omitted the isolated run identifier and suppressed travel. Added persistent manual rehearsal storage and a dedicated launcher, explicit portrait refresh, illustrated origin selector and destination button. Archived previous player slots and recovery files locally by owner request. Development Editor built successfully. Three isolated 1080p offscreen runs passed through chapter handoff using the updated widget delegates. OriginPlay covered Farmer / Withered King, OriginMiner covered Miner / Crimson Sovereign and OriginHerbalist covered Herbalist / Unbound Void. Each checked 21 combinations structurally. These runs did not exercise physical mouse input or create and reload a persistent manual slot. LaunchChapter.ps1 passed PowerShell syntax validation. No interactive relaunch.
+
+### Standalone pause return and development landing
+
+Win64 Development Editor rebuild succeeded after correcting the test variable. PauseSaveRun passed at 1920 x 1080 with the simulated save lock, paused failure, retry, saved gate/bond readback, title return, Characters and second-slot creation. DungeonPause.png captured. LandingFight, LandingTraverse and LandingReload passed under NullRHI, including normal walking up to the raised landing. Verified blocking bounds on seven walls. Deliberate jump attempts at every seam remain untested. The outdoor destination is pending. See ValemereExitBrief.md. All tests used disposable profiles.
+
+
+### 2026-12-27 — Flight, fracture and First Passage
+
+Updated VillageIntro, VillagePerformance, VillageCollapse, chapter routing and tutorial logic, generated L_FirstPassage and imported the dagger, exit arch, terrain, grasses and keep. Retained development fixtures separately. Enabled the built-in ProceduralMeshComponent dependency. Fixed summon navigation and the exposed sky under the fracture. Final editor build and standalone Shaft rehearsal passed, along with the separate three lesson, boss victory, traversal and reload checks described in Testing.md. First-person captures in Saved/Artifacts/VillageReview.html. Full continuous playthrough and production world remain open.
+
+
+### Village cast review
+
+Reviewed the live chapter captures and the 13-piece rigid performer system. Ran & 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe' -b -t 2 --python-exit-code 1 -P Assets/VillageKit/village_portraits.py *> Saved/Logs/PortraitBlender.log successfully. Blender generated two experimental heads with painted vertex colour, altered facial planes, hair and hood shapes. Render reviewed against HeadDetail.png in Saved/Artifacts/VillageCast.html. Guide 123,880 triangles and attacker 163,192 before LOD reduction. Rejected for rollout due to stiff eyes and hair, beard edges and mesh cost. No runtime change, Unreal import, compilation or gameplay test for these studies. The installed UE 5.9 MetaHumanCharacter plugin lacks Content/Optional, required by IsOptionalMetaHumanContentInstalled.
+
+
+### Briarhaven MetaHuman fitting
+
+Created local MH_VillagerStudy and MH_VillagerWool, an open mantle in Blender, FBX and UE mesh, and Scripts/StudyVillager.py and Scripts/PreviewVillager.py. Ran the preview script in an isolated Unreal Editor process with MetaHumanCharacter enabled for that process. Verified both PIE captures and updated Saved/Artifacts/VillageCast.html. No changes to C++, default plugins, campaign map or save data. Next assess garment quality and fit during movement before replacing any existing cast.
+
+
+### Sleeve fitting correction
+
+PreviewVillager.py now derives handedness from imported sleeve bounds and places each glove at the transformed elbow. Both measured pivot errors were 0 cm in PIE. Verified the front and angled captures, Saved/Artifacts/VillagerFront.png and VillagerLane.png. WarlockStoryEditor Development build succeeded with the target already current. Launched the existing standalone chapter. The preview remains isolated from campaign casting.
+
+
+### Opening order, narration and terrain support
+
+Moved Black Dawn behind Start Campaign for new village characters and combined duplicate title actions. Generated and imported three local British male temporary speech cues. Updated the opening, setup and ChapterRehearsal tests. Rebuilt the meadow and grasses, moved one provisional cottage, graded the cottage and keep footprints and removed intersecting generated woodland and shale. Tests and commands are in Testing.md. No save migration or campaign story additions.
+
+
+### Black Dawn voice auditions and visual reference
+
+Reviewed three 21-second Sound auditions under Saved/Artifacts/DawnVoices. A combines two performances of the same voice. B and C are edited single performances. Adjusted pauses and levels, kept original recordings locally and verified the WAV and MP3 durations. Pronunciation varies. No campaign replacement. Added the owner’s Warlock reference and proposed first-person benchmark to ArtDirection.md.
+
+
+### Selected opening narration
+
+Installed the owner's audition A across all three shots. The master matches the audition by SHA-256. The split cues reconstruct the original PCM exactly. Preserved the previous voice separately for manual fallback. Unreal saved all three assets without errors or warnings. Standalone Opening.Story and Opening.Skip passed. No C++ changed or rebuild was needed.
+
+
+### Rain arch benchmark
+
+Created Blender arch and separate village hood study. Imported the arch, built the isolated court, enabled local casting hands and tuned the Void light. Added Preview Rain Arch.cmd and WarlockStory.VisualBenchmark.RainArch. Development Editor build and all three standalone captures passed after the initial compile correction. Final 1080p sample averaged 80.44 FPS. Reviewed the purple light on the gloves, stone target and water. See Testing.md for commands and VisualQualityAudit.md for limitations. The hood is Blender-only. Campaign presentation awaits review.
+
+
+### Wet Everlight and Rain Arch shores
+
+Updated Scripts/CreateBlackDawnOpening.py and Scripts/CreateRainArch.py and rebuilt both levels. Reviewed all three shots and the separate water vista. Extended RainArchTest.cpp with cardinal collision checks and a reverse camera capture after profiling. Development Editor compile, Story, Skip and RainArch passed. No save or gameplay changes.
+
+
+### Fresh manual playtests
+
+Play Eldermere.cmd and Play Village Preview.cmd generate a fresh GUID on each launch. Play WarlockStory.cmd delegates to the former. The existing store preserves slots for the process lifetime and keeps old profiles separate on disk. Both earlier game windows closed normally before the launcher update.
+
+
+### Companion and costume in campaign
+
+Compiled the new VillagePerformance binding. Generated SM_EscortFace from the local MetaHuman preview, captured its base colour and normal, imported SM_VillageRainHood and added local UE surfaces. Corrected bright highlights after the first run. Both VillageRainTest and EscortFinal passed through Briarhaven to L_FirstPassage. Reviewed Saved/Artifacts/VillagePortrait.png. The attacker is unchanged. Full facial animation and groom assembly are pending. Started a separate fresh interactive profile.
+
+
+### Village expressions and first dungeon guidance
+
+Added a second locally derived MetaHuman head with the rain hood, retaining the attacker weapon and the original event timing. Both characters now blink and react through component-driven eye, brow and jaw materials. Measured rendered eye bounds, corrected the assailant's iris and blink height, then reviewed the new neutral, blink and reaction images in PIE. See Saved/Artifacts/FaceNeutral.png, FaceBlink.png and FaceReact.png. No dialogue animation. The lesson HUD now switches from the equipment prompt to the bound cast key. Development Editor compiled, three separate NullRHI entity trials passed, and the reduced standalone campaign test reached the dungeon. See Testing.md for settings and startup failures.
+
+
+### Gallery combat and atmosphere
+
+Win64 Development Editor compiled. The passage guards now walk on the existing articulated rig, draw back before contact at 0.40 s, recoil and fold to their knees on defeat. The stag, ram and spider react through torso and head movement. Gallery lights use four slow amber variations around a cool centre. Initial guard recoil assertion failed during the rake and passed after blending. The initial ram test missed tutorial completion despite stone movement. Expanded the same directional movement check to four samples over half a second. Timing as the cause remains provisional. Final standalone NullRHI tests passed for Passage.Combat and PracticeBeast.Victory with all three village creature flags. No rendered, performance or multiplayer review in this pass.
+
+
+### Gallery first-person review
+
+Built WarlockStoryEditor Win64 Development, refreshed L_FirstPassage with PassageLanterns.py and inspected four gameplay captures across three versions. Added weathered bone, a more visible guard draw, narrower arc, four lanterns and three lancets. Final Passage.Combat passed at 1280 × 720 DX12 offscreen and under NullRHI. No performance benchmark or network run.
+
+
+### Continuous dungeon traversal
+
+Confirmed and repaired the incorrect west gate requirement in the existing map and generator. Added servant path following, side approach and hit gesture, scaled close Shadow Lash contact, and corrected the stair objective. Added the Passage.Walk regression test. Development Editor built after resolving C4458. The Withered King farmer and stag route passed standalone in fixed-step NullRHI and rendered 1600 × 900, including the saved escape and the companion crossing into Valemere. No network or performance benchmark in this pass.
+
+
+### Ultrawide verification
+
+All four local 3440 × 1440 Passage.Walk runs passed on the RTX 5060. Verified five PNGs per visual run at full output dimensions in Saved/Artifacts/UltraNative and Ultra75. Screenshot-free native averaged 50.34 FPS across 2,200 frames, p95 21.95 ms. TSR at 75% averaged 70.96 FPS across 3,200 frames, p95 15.81 ms. Saved/Artifacts/UltrawideTiming.csv records the window breakdown. No gameplay, build or persistent graphics configuration changes.
+
+
+### Display and graphics menu
+
+Added a pause entry, two-column graphics panel and a compact in-scene confirmation strip. Removed forced 1080p windowed flags from LaunchChapter.ps1. Corrected header ordering in HighlandServant.cpp and WarlockStoryTestEnemy.cpp. Win64 Development Editor built. WarlockStory.Pause.Video passed in the disposable user directory and again after restart with no forced window size. Verified 3440 × 1440, 75% scale and 60 FPS cap persisted, actual 1280 × 720 preview, manual restore, real-time timeout, confirmation, discard and resume. The test invoked the pause widget over campaign setup in L_FirstPassage. Offscreen verification excludes physical fullscreen switching and monitor sync.
+
+
+### Single-player chapter and documentation review
+
+Removed fixed window and 1080p flags from Play Village Preview.cmd and Play Eldermere.cmd. Revised the First Passage HUD, spellbook, gate directions and altar prompts. Moved the existing cool light toward the second guard in the generator and runtime compatibility path. Extended Passage.Walk to cover the three paired lesson and boss cases with door guidance and saved bond checks.
+
+Updated README, the illustrated and Markdown guides, setup, blockout, chapter, decisions, entity status, roadmaps, architecture and issue records. Marked the earlier audit snapshots as historical. Preserved the approved handovers. Added Scripts/CheckChapterSources.py. Both Win64 Development Editor builds passed. The offline route, launcher, file and layout checks passed. The initial offscreen run was stopped on owner request. No further Unreal sessions were started. See Testing.md for the scope and commands.
+
+
+### Village dungeons and creature attacks
+
+Added three profession-selected architectural studies in four rooms of First Passage. Adjusted the crypt ledger stones and vault supports after Blender review. Revised the chapter ram, stag and spider wind-ups to precede contact. Contact now rechecks range, direction and sight. Added route identity, room and collision checks plus gallery captures to Passage.Walk. Corrected the chapter and demo guides.
+
+Both Win64 Development Editor builds, the native mesh check, clearance and chapter source checks passed. Three separate rendered walks reached the meadow with the bound character and saved victory and escape. Reviewed the gallery captures for each variant. Shared floor plan and separate final art review remain. No online or multiplayer testing or performance profiling in this pass.

@@ -1,5 +1,7 @@
 # WarlockStory development status
 
+> **Historical audit.** This snapshot predates the approved village routes, later content packages and current chapter. Keep the original findings and percentages as historical evidence. Use the [live roadmap](Roadmap.md) for status and the [chapter guide](Demo.md) for controls.
+
 Audit scope includes the approved GDD and available content packages, project assets and source, existing automation reports, and a fresh read-only verification pass. The snapshot includes in-progress gateway files created before the audit request. The audit made no gameplay or asset changes.
 
 ## A. Executive summary

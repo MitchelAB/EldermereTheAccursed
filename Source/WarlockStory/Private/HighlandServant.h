@@ -21,6 +21,9 @@ public:
     FVector Soles[2] = {};
     FVector LiftOff = FVector::ZeroVector;
     FVector Landing = FVector::ZeroVector;
+    bool bGuard = false;
+    double GroundDepth = 72.;
+    double HitAge = 1., HitSide = 0., FallAge = 0.;
     double SideA = -1.;
     double Facing = 0.;
     double Swing = 0.;
@@ -33,7 +36,7 @@ public:
 
 namespace HighlandServant
 {
-    bool BindDungeonBody(AActor& Owner);
+    bool BindDungeonBody(AActor& Owner, bool bGuard=false);
     // Cosmetic only. The viewer tracks the component and dismisses it with DestroyComponent().
     UStaticMeshComponent* Raise(AActor& Owner, FVector Ground);
     // World-space contact cue for a confirmed hit. Never resolves damage or chooses targets.

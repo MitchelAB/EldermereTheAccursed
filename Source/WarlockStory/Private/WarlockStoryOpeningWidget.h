@@ -19,8 +19,6 @@ public:
     void ShowTitle(bool bShow);
     void FadeCaption(float Opacity);
     UFUNCTION()
-    void PlayStory();
-    UFUNCTION()
     void VisitArena();
     UFUNCTION()
     void QuitDemo();
@@ -55,6 +53,8 @@ private:
     TArray<TObjectPtr<UPointLightComponent>> FireLights;
     UPROPERTY(Transient)
     TObjectPtr<UAudioComponent> Vigil;
+    UPROPERTY(Transient)
+    TObjectPtr<UAudioComponent> Narration;
     bool bTitle = true;
     bool bTravelRequested = false;
 };

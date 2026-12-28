@@ -1,15 +1,15 @@
 # Campaign setup
 
-The normal standalone launch opens the title menu. **Begin story** plays the real-time Black Dawn cinematic and automatically opens character creation. Select **Characters** to go there directly, or press **Esc** during the cinematic. See the [demo guide](Demo.md). Developers can still launch `L_CampaignSetup` directly to work on the staging fixtures.
+**Begin story** opens character setup. In the [village preview](Demo.md), creating a character and starting the campaign plays the Black Dawn before the village. The direct setup launcher below opens the staging fixtures.
 
 Run [LaunchCampaignSetup.ps1](../Scripts/LaunchCampaignSetup.ps1) from the repository root, or open L_CampaignSetup in standalone. The existing Movement Gym, Arcane Testing Grounds, and Gateway Practice maps keep their original entry points.
 
 1. Select one of three slots.
-2. For a new campaign, enter a character name and select one of the three approved ancient entities. The right panel shows its original provisional portrait, approved schools and description. The middle panel shows a static Blender portrait study shared by all origins. Character customization and a rigged turnaround remain open. Select **Create and bind** to save the campaign and bind the entity permanently.
+2. Enter a name, select a profession if village routing is enabled, choose one of the three ancient entity portraits, then select **Bind character**. The bond is permanent. Appearance customization remains open.
 3. For an existing campaign, select its slot and **Load campaign**. Character name, entity and saved story flags return with the campaign.
-4. After binding or loading, use **Active spell** to select one allowed spell, then click **Assign spell**. **Practice room** keeps the current arrangement and lets you try it on the staging target. Use **CampaignMenu** in the Unreal console to reopen setup and **Save campaign** to update the active slot. Relaunch campaign setup to choose another campaign.
+4. Choose a starter and press **Assign spell**. In the village preview use **Start campaign** for a new character. **Practice room** opens staging. Use **Return to main menu** from pause to save and switch slots during play.
 
-Campaign setup is a pre-introduction standalone stage. Character appearance, professions, starting village routing, intro content, gameplay checkpoints, wider inventory categories and autosave remain separate increments. The approved background package is pending.
+Profession routing and the shared tutorial use the [village handover](VillageRouting.md). Individual background histories and final settlement layouts remain open. The following controls describe the staging fixture.
 
 ## Starter spell practice
 

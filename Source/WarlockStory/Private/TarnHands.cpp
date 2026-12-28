@@ -1,4 +1,5 @@
 #include "TarnHands.h"
+#include "VillageRoute.h"
 
 #include "Camera/CameraComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -19,7 +20,7 @@ namespace TarnHands
         const auto* Pawn = Cast<APawn>(&Owner);
         if (!Pawn || !Pawn->IsLocallyControlled() || !FApp::CanEverRender()
             || Owner.GetNetMode() != NM_Standalone
-            || (Owner.GetWorld()->GetMapName()!=TEXT("L_TarnTrail_WP") && Owner.GetWorld()->GetMapName()!=TEXT("L_DungeonBlockout") && Owner.GetWorld()->GetMapName()!=TEXT("L_Awakening"))
+            || (Owner.GetWorld()->GetMapName()!=TEXT("L_TarnTrail_WP") && Owner.GetWorld()->GetMapName()!=TEXT("L_RainArch") && !FVillageRoute::InDungeon(Owner.GetWorld()) && Owner.GetWorld()->GetMapName()!=TEXT("L_Awakening") && !FVillageRoute::InVillage(Owner.GetWorld()))
             || Owner.FindComponentByClass<UTarnHandRig>()) return;
         if (auto* Camera = Owner.FindComponentByClass<UCameraComponent>())
         {

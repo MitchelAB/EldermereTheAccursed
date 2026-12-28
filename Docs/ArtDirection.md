@@ -43,3 +43,10 @@ The owner reiterated Diablo IV as the main reference for the weight of the world
 The owner approved the [Void benchmark](VisualQualityAudit.md) as the visual reference for all Void effects. Retain a purple-black occluding core, narrow discontinuous fracture edges, branching motion and a restrained local light response. Use a wake on moving bolts and a vertical fracture only where a rupture is specified. The approved look carries across Void effects. Individual remaining spell implementations and the other schools are still subject to review.
 
 Apply the same material quality and restraint to the remaining schools. Preserve the silhouette, motion and colours of each approved school. Review ordinary casts and corruption variants separately. Never imply an extra damaging hit, unintended fragment or summoned entity through the ordinary contact accent. See [school studies](MagicSystem.md).
+
+
+### Owner reference — Warlock: Dungeons & Dragons
+
+Use the Game Awards reveal as a close tonal reference alongside the existing gothic direction. [Official announcement](https://newsroom.hasbro.com/news-releases/news-release-details/wizards-coast-and-invoke-unveil-warlock-original-dark-fantasy). Preserve Eldermere’s first-person perspective, distinct regional palettes, spell identities and original architecture, costumes and silhouettes. No reference assets, characters or shot recreations.
+
+Proposed next visual test in the Arcane Testing Grounds. Frame a wet ruined arch against layers of dark foliage and pale mist. At rest, keep the stone grain, stitched leather and tarnished fastenings legible. During a Void cast, let the light travel over the fingers and reflect in shallow water before the impact lights the arch. Return to shadow as the effect dissipates. Compare idle, charge, release and aftermath from one gameplay camera. Preserve the open, luminous Valemere reveal. Review this isolated study before broader changes.

@@ -34,6 +34,8 @@ class WARLOCKSTORY_API AWarlockStoryOpeningController : public APlayerController
 public:
     AWarlockStoryOpeningController();
     void RestartCinematic();
+    void ContinueStory();
+    bool IsAtTitle() const { return bAtTitle; }
 
 protected:
     virtual void ReceivedPlayer() override;
@@ -57,6 +59,8 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<AActor> SunHalo;
 
+    int32 PrologueSlot = INDEX_NONE;
+    FString VillageMap;
     bool bAtTitle = true;
     float Elapsed = 0.0f;
     int32 ActiveBeat = INDEX_NONE;

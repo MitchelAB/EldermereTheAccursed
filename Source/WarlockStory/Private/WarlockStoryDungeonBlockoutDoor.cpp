@@ -7,6 +7,7 @@
 #include "WarlockStoryAncientEntity.h"
 #include "WarlockStoryArcanePhysicsProp.h"
 #include "WarlockStoryCampaignSetup.h"
+#include "WarlockStoryCharacter.h"
 #include "WarlockStoryPlayerState.h"
 #include "WarlockStoryUndeadMinion.h"
 
@@ -51,8 +52,8 @@ void AWarlockStoryDungeonBlockoutDoor::BeginPlay()
 
 FText AWarlockStoryDungeonBlockoutDoor::GetInteractionPrompt_Implementation() const
 {
-    return bUseEntityMechanism ? LOCTEXT("Mechanism", "Activate lesson mechanism")
-        : LOCTEXT("Inspect", "Try blockout passage");
+    return bUseEntityMechanism ? LOCTEXT("Mechanism", "Activate the seal")
+        : LOCTEXT("Inspect", "Open gate");
 }
 
 bool AWarlockStoryDungeonBlockoutDoor::IsPassageOpen() const
@@ -71,7 +72,7 @@ void AWarlockStoryDungeonBlockoutDoor::Interact_Implementation(APawn* Instigator
     const auto* State = Campaign->GetPlayerState<AWarlockStoryPlayerState>();
     if (!State || !State->HasStoryGate(RequiredPracticeGate))
     {
-        Campaign->ClientMessage(LOCTEXT("Locked", "Complete the preceding practice objective to open this passage.").ToString());
+        Campaign->ClientMessage(LOCTEXT("Locked", "Complete your current objective before opening this passage.").ToString());
         return;
     }
     if (!bUseEntityMechanism)

@@ -2,6 +2,11 @@
 #include "HighlandServant.h"
 #include "TarnCasting.h"
 #include "TarnHands.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/AudioComponent.h"
+#include "Sound/SoundWave.h"
 #include "WarlockStoryAudioOptions.h"
 #include "TarnEnemies.h"
 #include "WarlockStoryTestEnemy.h"
@@ -36,7 +41,7 @@ bool UHighlandMagicComponent::Enabled(const UWorld* World)
 #else
     return World && World->GetNetMode()==NM_Standalone &&
         (World->GetMapName()==TEXT("L_HighlandWalk_WP") || World->GetMapName()==TEXT("L_TarnWalk_WP")
-         || World->GetMapName()==TEXT("L_TarnCliffs_WP")
+         || World->GetMapName()==TEXT("L_TarnCliffs_WP") || World->GetMapName()==TEXT("L_RainArch")
          || (World->GetMapName()==TEXT("L_TarnTrail_WP") && FParse::Param(FCommandLine::Get(),TEXT("TarnAdventure"))))
         && FParse::Param(FCommandLine::Get(),TEXT("HighlandMagic"));
 #endif
@@ -48,12 +53,54 @@ UHighlandMagicComponent::UHighlandMagicComponent()
     PrimaryComponentTick.TickGroup=TG_PostUpdateWork;
 }
 
+void UHighlandMagicComponent::UpdateAmbience()
+{
+    // The Tarn terrain generator places the lake at (233,68) metres with 112/64 m radii.
+    const FVector P = GetOwner()->GetActorLocation();
+    const double Basin = FVector2D((P.X-23300.)/11200., (P.Y-6800.)/6400.).Size();
+    const float NearWater = 1.f-FMath::SmoothStep(.88f,1.48f,float(Basin));
+    const float Gain = UWarlockStoryAudioOptions::EffectsGain();
+    auto Mix = [](UAudioComponent* Layer, float Volume)
+    {
+        if (!Layer) return;
+        if (Volume <= 0.f)
+        {
+            if (Layer->IsPlaying()) Layer->Stop();
+            return;
+        }
+        if (!Layer->IsPlaying()) Layer->FadeIn(.8f,Volume);
+        else Layer->AdjustVolume(.24f, Volume);
+    };
+    Mix(Wind, Gain*(.42f-.13f*NearWater));
+    Mix(Shore, Gain*.60f*NearWater);
+}
+
 void UHighlandMagicComponent::BeginPlay()
 {
     Super::BeginPlay();
     if (!Enabled(GetWorld())) { SetComponentTickEnabled(false); return; }
+    bRainArch=GetWorld()->GetMapName()==TEXT("L_RainArch");
     bTrail=GetWorld()->GetMapName()==TEXT("L_TarnTrail_WP");
-    if (bTrail) { Patrol.SetNum(3); TarnHands::Install(*GetOwner()); }
+    bLakeDemo=bTrail || GetWorld()->GetMapName()==TEXT("L_TarnCliffs_WP");
+    if (GetWorld()->GetMapName().StartsWith(TEXT("L_Tarn")))
+    {
+        auto Layer = [this](const TCHAR* Asset) -> UAudioComponent*
+        {
+            auto* Wave = LoadObject<USoundWave>(nullptr, Asset);
+            if (!Wave || !Wave->bLooping) return nullptr;
+            auto* Audio = NewObject<UAudioComponent>(GetOwner());
+            Audio->SetAutoActivate(false);
+            Audio->bAllowSpatialization = false;
+            Audio->bStopWhenOwnerDestroyed = true;
+            Audio->SetSound(Wave);
+            Audio->RegisterComponent();
+            return Audio;
+        };
+        Wind = Layer(TEXT("/Game/WarlockStory/Dev/Effects/Audio/A_TarnWind.A_TarnWind"));
+        Shore = Layer(TEXT("/Game/WarlockStory/Dev/Effects/Audio/A_TarnWater.A_TarnWater"));
+    }
+    if (bTrail) Patrol.SetNum(3);
+    if (bTrail || bRainArch) TarnHands::Install(*GetOwner());
     for (int32 I=0; I<PassCount+6; ++I)
         Effects.Add(I>=PassCount ? WarlockStoryNiagaraFx::SchoolSystem(*this,PassSchools[I-PassCount],true)
                                  : WarlockStoryNiagaraFx::FlightSystem(*this,PassSchools[I]));
@@ -61,6 +108,11 @@ void UHighlandMagicComponent::BeginPlay()
     Sprite->SetAutoActivate(false);
     Sprite->RegisterComponent();
     Glow=NewObject<UPointLightComponent>(GetOwner());
+    if (bRainArch)
+    {
+        Glow->SetMobility(EComponentMobility::Movable);
+        Glow->SetIntensityUnits(ELightUnits::Candelas);
+    }
     Glow->SetCastShadows(false);
     Glow->SetAttenuationRadius(310.f);
     Glow->SetIntensity(0);
@@ -89,7 +141,7 @@ void UHighlandMagicComponent::Step(int32 Delta)
 void UHighlandMagicComponent::Show(EView Next)
 {
     if (!Sprite) return;
-    if (bTrail)
+    if (bTrail || bRainArch)
     {
         TarnHands::SetGathering(*GetOwner(),Next==EView::Held);
         if (Next==EView::Flying)
@@ -119,6 +171,20 @@ void UHighlandMagicComponent::Place(FVector Position,float Size)
     const auto Diameter=IsImpact() ? WarlockStoryNiagaraFx::SchoolSize(PassSchools[Index],true)
                                    : WarlockStoryNiagaraFx::FlightSize(PassSchools[Index]);
     Sprite->SetVariableVec2(TEXT("User.HoldDiameter"),Diameter*Size);
+    // Isolate the bounced Void light study from the approved school previews.
+    if (bRainArch && PassSchools[Index]==EPassSchool::Void)
+    {
+        const bool bHeld = Mode==EView::Held;
+        const float Rise = bHeld ? FMath::SmoothStep(0.f,.6f,Age) : 1.f;
+        const FVector ToCaster=(Start-End).GetSafeNormal();
+        const FVector Bounce=bHeld ? FMath::Lerp(GetOwner()->GetActorLocation()+FVector(0,0,64),Position,.33) :
+            Position + ToCaster*(IsImpact() ? 70. : 0.);
+        Glow->SetWorldLocation(Bounce);
+        Glow->SetAttenuationRadius(bHeld ? 235.f : 475.f);
+        Glow->SetLightColor(FLinearColor(.34f,.09f,1.f));
+        Glow->SetIntensity((bHeld ? 5.f : 48.f)*Size*Rise);
+        return;
+    }
     Glow->SetWorldLocation(Position);
     Glow->SetIntensity((Index<6 ? 10.f : 3.f)*Size);
 }
@@ -226,9 +292,37 @@ void UHighlandMagicComponent::Release()
     if (Mode==EView::Held) Show(EView::Idle);
 }
 
+// Temporary standalone safeguard until the design defines deep water movement.
+void UHighlandMagicComponent::CheckLakeDepth()
+{
+    auto* Character=Cast<ACharacter>(GetOwner());
+    if (!Character) return;
+    const FVector P=Character->GetActorLocation();
+    auto* Movement=Character->GetCharacterMovement();
+    const double Feet=P.Z-Character->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+    constexpr double LakeZ=-600.;
+    if (Feet>LakeZ+70. && Movement->IsMovingOnGround() && Movement->CurrentFloor.IsWalkableFloor())
+    {
+        LastDryGround=P;
+        return;
+    }
+    if (!LastDryGround.IsSet() || Feet>LakeZ-50. || P.X<12150 || P.X>34450 || P.Y<150 || P.Y>13650) return;
+    if (Character->TeleportTo(LastDryGround.GetValue()+FVector(0,0,8),Character->GetActorRotation()))
+    {
+        Movement->StopMovementImmediately();
+        CastNotice(TEXT("Returned to the bank"),2.f);
+    }
+}
+
 void UHighlandMagicComponent::TickComponent(float Dt,ELevelTick Type,FActorComponentTickFunction* Fn)
 {
     Super::TickComponent(Dt,Type,Fn);
+    if (bLakeDemo) CheckLakeDepth();
+    if ((Wind || Shore) && GetWorld()->AllowAudioPlayback() && (AmbienceDelay -= Dt) <= 0.f)
+    {
+        UpdateAmbience();
+        AmbienceDelay = .25f;
+    }
     auto* PC=GetWorld()->GetFirstPlayerController();
     if (!PC || !Sprite) return;
     AActor* Enemy=bTrail ? UpdateTrail(*PC) : nullptr;

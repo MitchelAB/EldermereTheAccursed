@@ -17,3 +17,7 @@
 - Use licensed assets and record provenance in [Docs/AssetRegistry.md](Docs/AssetRegistry.md). Use Blender and reusable procedural scripts when appropriate. Preserve asset scale, pivots, UVs, and collision through import.
 - Preserve existing work. Ask for approval before purchases, paid services, destructive Git operations, or irreversible creative changes. Keep credentials and generated output out of the repository.
 - Maintain the design, architecture, roadmap, development log, asset register, tests, issues, and decision records under `Docs/`.
+
+- Use [Starting Village Routing and Awakening](Docs/VillageRouting.md) for the seven professions, three Valemere villages, unwitnessed Sequencer robbery and dungeon assignments. Keep layouts, wardrobe, dialogue, timings and distances provisional. Stage 7 remains on hold.
+
+- Start each manual campaign playtest with a fresh isolated profile unless the owner requests a resume. Use Play Village Preview.cmd for the full opening or pass a new -WarlockCampaignTestRun GUID on each standalone launch. Preserve saves within the session and leave prior profiles intact.

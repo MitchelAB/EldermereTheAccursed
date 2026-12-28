@@ -43,6 +43,13 @@ private:
     TObjectPtr<UAudioComponent> Sample;
     UFUNCTION()
     void ShowOptions();
+    UFUNCTION()
+    void ShowVideo();
+    UFUNCTION()
+    void ReturnToMainMenu();
+    UPROPERTY(Transient)
+    TObjectPtr<UTextBlock> PauseStatus;
+    bool bReturning = false;
     bool bPauseRoot = false;
     bool bPausedHere = false;
 };

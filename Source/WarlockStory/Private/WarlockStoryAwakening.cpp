@@ -1,4 +1,5 @@
 #include "WarlockStoryCampaignSetup.h"
+#include "VillageRoute.h"
 #include "Components/PointLightComponent.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -12,11 +13,12 @@
 
 bool AWarlockStoryCampaignController::IsAwakening() const
 {
-    return GetWorld() && GetWorld()->GetMapName() == TEXT("L_Awakening");
+    return FVillageRoute::InVillage(GetWorld()) || (GetWorld() && GetWorld()->GetMapName() == TEXT("L_Awakening"));
 }
 
 FString AWarlockStoryCampaignController::AwakeningPrompt() const
 {
+    if (FVillageRoute::InVillage(GetWorld())) return VillagePrompt();
     if (!GetPawn() || !Hearth.IsValid()) return {};
     switch (Watch)
     {
@@ -36,6 +38,7 @@ FString AWarlockStoryCampaignController::AwakeningPrompt() const
 
 void AWarlockStoryCampaignController::TendBrazier()
 {
+    if (FVillageRoute::InVillage(GetWorld())) { AcceptHelp(); return; }
     if (!HasCampaign() || !IsAwakening() || !GetCharacter() || Watch != EWatch::Waiting
         || !Hearth.IsValid() || !Stranger.IsValid() || !Floor.IsValid() || !Embers.IsValid()) return;
     FVector Here = GetPawn()->GetActorLocation();
@@ -53,6 +56,7 @@ void AWarlockStoryCampaignController::PlayerTick(float DeltaSeconds)
 {
     Super::PlayerTick(DeltaSeconds);
     if (!IsAwakening() || !HasCampaign() || !GetCharacter() || UGameplayStatics::IsGamePaused(this)) return;
+    if (FVillageRoute::InVillage(GetWorld())) { VillageTick(DeltaSeconds); return; }
     if (!Hearth.IsValid())
     {
         auto Find = [this](FName Tag) -> AActor* {

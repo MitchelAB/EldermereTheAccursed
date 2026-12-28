@@ -3,6 +3,9 @@
 #include "Blueprint/WidgetBlueprintLibrary.h"
 #include "WarlockStoryAudioOptions.h"
 #include "WarlockStoryInputBindings.h"
+#include "VillageRoute.h"
+#include "WarlockStoryResourcesComponent.h"
+#include "Camera/CameraComponent.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "InputKeyEventArgs.h"
 #include "Kismet/GameplayStatics.h"
@@ -25,6 +28,8 @@
 #include "WarlockStoryCampaignMenu.h"
 #include "WarlockStoryCampaignSetup.h"
 #include "WarlockStoryCampaignStore.h"
+#include "WarlockStoryCampaignSave.h"
+#include "HAL/PlatformFileManager.h"
 #include "WarlockStoryCharacter.h"
 #include "WarlockStoryOpening.h"
 #include "WarlockStoryOpeningWidget.h"
@@ -86,7 +91,7 @@ namespace
         double Deadline;
     };
 
-    bool VerifyOpeningRoute(FAutomationTestBase& Test, bool bSkip)
+    bool VerifyOpeningRoute(FAutomationTestBase& Test, bool bSkip, bool bReview = false)
     {
         UWorld* World = FindOpeningTestWorld();
         if (!Test.TestTrue(TEXT("Standalone startup loaded the opening map"), World && World->GetMapName() == TEXT("L_BlackDawnOpening")))
@@ -101,10 +106,15 @@ namespace
         }
         auto* Controller = Cast<AWarlockStoryOpeningController>(World->GetFirstPlayerController());
         auto* Begin = Cast<UButton>(Widgets[0]->GetWidgetFromName(TEXT("BeginStory")));
-        if (!Test.TestTrue(TEXT("Title offers story, characters and the separate practice map"),
-            Begin && Begin->IsVisible() && Widgets[0]->GetWidgetFromName(TEXT("Characters"))
+        if (!Test.TestTrue(TEXT("Title offers campaign and the separate practice map"),
+            Begin && Begin->IsVisible() && Controller && Controller->IsAtTitle()
             && Widgets[0]->GetWidgetFromName(TEXT("PracticeArena")))) return false;
-        Begin->OnClicked.Broadcast();
+        if (!bReview)
+        {
+            Begin->OnClicked.Broadcast();
+            return Test.TestTrue(TEXT("Begin goes straight to character selection"), Controller->IsAtTitle());
+        }
+        Controller->RestartCinematic();
         auto* Camera = Controller ? Cast<ACameraActor>(Controller->GetViewTarget()) : nullptr;
         auto* Skip = Cast<UButton>(Widgets[0]->GetWidgetFromName(TEXT("SkipOpening")));
         if (!Test.TestNotNull(TEXT("The opening exposes a skip button"), Skip)
@@ -191,7 +201,7 @@ namespace
     {
     public:
         explicit FChapterRehearsalTravel(FAutomationTestBase& InTest)
-            : Test(InTest), Deadline(FPlatformTime::Seconds() + 100.0) {}
+            : Test(InTest), Deadline(FPlatformTime::Seconds() + 155.0) {}
 
         bool Update() override
         {
@@ -199,6 +209,73 @@ namespace
             if (World)
             {
                 auto* Campaign = Cast<AWarlockStoryCampaignController>(World->GetFirstPlayerController());
+                if (bRequestedDungeon && !bReturning && World->GetMapName()==TEXT("L_BlackDawnOpening"))
+                {
+                    auto* Intro=Cast<AWarlockStoryOpeningController>(World->GetFirstPlayerController());
+                    if (Intro && !Intro->IsAtTitle() && !bSawPrologue)
+                    {
+                        bSawPrologue=true;
+                        Test.TestTrue(TEXT("Film follows creation and spell selection"),bPreparedCampaign);
+                        if (FParse::Param(FCommandLine::Get(),TEXT("TestSkipPrologue")))
+                        {
+                            TArray<UUserWidget*> Films;
+                            UWidgetBlueprintLibrary::GetAllWidgetsOfClass(World,Films,UWarlockStoryOpeningWidget::StaticClass());
+                            CastChecked<UButton>(Films[0]->GetWidgetFromName(TEXT("SkipOpening")))->OnClicked.Broadcast();
+                        }
+                    }
+                }
+                if (VistaStart>0.)
+                {
+                    if (FPlatformTime::Seconds()>VistaStart+10.) { Test.AddError(TEXT("Exterior walk timed out")); return true; }
+                    if (!Campaign || !Campaign->GetPawn()) return false;
+                    APawn* Walker=Campaign->GetPawn();
+                    const FVector At=Walker->GetActorLocation();
+                    Campaign->SetControlRotation(FRotator(-6.,0.,0.));
+                    if (!bArch && At.X>1030.)
+                    {
+                        TakePresentationScreenshot(TEXT("PassageArch.png"));
+                        bArch=true;
+                    }
+                    if (At.X<2150.) Walker->AddMovementInput(FVector::ForwardVector);
+                    else if (!bVista)
+                    {
+                        Test.TestTrue(TEXT("Walking from stairs to solid meadow"),At.Z>140 && At.Z<330);
+                        TakePresentationScreenshot(TEXT("PassageMeadow.png"));
+                        bVista=true;
+                    }
+                    else return true;
+                    return false;
+                }
+                if (bReturning)
+                {
+                    if (FPlatformTime::Seconds()>Deadline) { Test.AddError(TEXT("Menu return timed out")); return true; }
+                    if (!bSelectedCharacters && World->GetMapName()==TEXT("L_BlackDawnOpening"))
+                    {
+                        TArray<UUserWidget*> Titles;
+                        UWidgetBlueprintLibrary::GetAllWidgetsOfClass(World,Titles,UWarlockStoryOpeningWidget::StaticClass());
+                        if (Titles.IsEmpty()) return false;
+                        Test.TestFalse(TEXT("Title is unpaused"),UGameplayStatics::IsGamePaused(World));
+                        CastChecked<UButton>(Titles[0]->GetWidgetFromName(TEXT("BeginStory")))->OnClicked.Broadcast();
+                        bSelectedCharacters=true;
+                    }
+                    if (bSelectedCharacters && Campaign && World->GetMapName()==TEXT("L_CampaignSetup"))
+                    {
+                        TArray<UUserWidget*> Menus;
+                        UWidgetBlueprintLibrary::GetAllWidgetsOfClass(World,Menus,UWarlockStoryCampaignMenu::StaticClass());
+                        if (Menus.IsEmpty()) return false;
+                        UWarlockStoryCampaignSave* Saved=nullptr;
+                        Test.TestTrue(TEXT("Return persisted latest gate and binding"),
+                            WarlockStoryCampaignStore::Read(RehearsalSlot,Saved)==EWarlockStoryCampaignSlot::Ready
+                            && Saved && Saved->EntityId==Bond && Saved->StoryGates.Contains(TEXT("Practice.MenuReturn")));
+                        FText Failure;
+                        const FName Other=Bond==TEXT("CrimsonSovereign") ? TEXT("UnboundVoid") : TEXT("CrimsonSovereign");
+                        Test.TestTrue(TEXT("Different character can occupy another slot"),
+                            !Campaign->HasCampaign() && Campaign->CreateCampaign(0,TEXT("Second traveller"),Other,Failure,TEXT("Miner"))
+                            && Campaign->GetActiveSlot()==0);
+                        return true;
+                    }
+                    return false;
+                }
                 if (Campaign && !bRequestedDungeon && World->GetMapName() == TEXT("L_CampaignSetup"))
                 {
                     if (!bPreparedCampaign)
@@ -223,6 +300,11 @@ namespace
                     && FPlatformTime::Seconds() < Deadline)
                 {
                     APawn* Pawn = Campaign->GetPawn();
+                    if (FVillageRoute::InVillage(World))
+                    {
+                        if (!bSawPrologue) { Test.AddError(TEXT("Village reached without prologue")); return true; }
+                        return WalkVillage(*Campaign,*Pawn);
+                    }
                     const FString Prompt = Campaign->AwakeningPrompt();
                     if (Prompt.StartsWith(TEXT("Tend")))
                     {
@@ -258,7 +340,7 @@ namespace
                     return false;
                 }
                 if (bRequestedDungeon && Campaign && Campaign->GetPawn() && Campaign->GetPawn()->HasActorBegunPlay()
-                    && World->GetMapName() == TEXT("L_DungeonBlockout"))
+                    && FVillageRoute::InDungeon(World))
                 {
                     if (FParse::Param(FCommandLine::Get(), TEXT("WarlockPresentationShots")))
                     {
@@ -273,6 +355,36 @@ namespace
                             return false;
                         }
                     }
+                    if (bPortrait && !bAltarView)
+                    {
+                        Campaign->SetControlRotation(FRotator(-16,-49,0));
+                        DungeonShotAt=FPlatformTime::Seconds()+.5;
+                        bAltarView=true;
+                        return false;
+                    }
+                    if (bAltarView && !bAltarShot)
+                    {
+                        TakePresentationScreenshot(TEXT("CarvedAltar.png"));
+                        DungeonShotAt=FPlatformTime::Seconds()+.3;
+                        bAltarShot=true;
+                        return false;
+                    }
+                    if (bAltarShot && !bStandView)
+                    {
+                        const FVector Stand( -170,-175,98 );
+                        Campaign->SetControlRotation((Stand-Campaign->GetPawn()->GetPawnViewLocation()).Rotation());
+                        DungeonShotAt=FPlatformTime::Seconds()+.5;
+                        bStandView=true;
+                        return false;
+                    }
+                    if (bStandView && !bStandShot)
+                    {
+                        TakePresentationScreenshot(TEXT("CryptDisplay.png"));
+                        DungeonShotAt=FPlatformTime::Seconds()+.3;
+                        bStandShot=true;
+                        return false;
+                    }
+                    if (bAltarShot && !PauseAt) Campaign->SetControlRotation(FRotator::ZeroRotator);
                     if (!PauseAt)
                     {
                         const auto Device = IPlatformInputDeviceMapper::Get().GetDefaultInputDevice();
@@ -307,7 +419,38 @@ namespace
                     Resume->OnClicked.Broadcast();
                     Test.TestFalse(TEXT("Resume restores play"), UGameplayStatics::IsGamePaused(World) || Campaign->bShowMouseCursor);
                     VerifyArrival(*Campaign);
-                    return true;
+                    if (FParse::Param(FCommandLine::Get(),TEXT("TestDaybreak")))
+                    {
+                        Test.TestEqual(TEXT("Dedicated tutorial"),World->GetMapName(),FString(TEXT("L_FirstPassage")));
+                        TArray<AActor*> Guards;
+                        UGameplayStatics::GetAllActorsWithTag(World,TEXT("PassageGuard"),Guards);
+                        Test.TestEqual(TEXT("Two gallery opponents"),Guards.Num(),2);
+                        Test.TestTrue(TEXT("Tutorial starts on arrival"),Campaign->GetPlayerState<AWarlockStoryPlayerState>()->HasStoryGate(AWarlockStoryCampaignController::TutorialStartedGate));
+                        Test.TestTrue(TEXT("Place after the locked exit for isolated walk"),Campaign->GetPawn()->TeleportTo(FVector(732,630,122),FRotator::ZeroRotator));
+                        VistaStart=FPlatformTime::Seconds();
+                        return false;
+                    }
+                    if (!FParse::Param(FCommandLine::Get(),TEXT("TestMenuReturn"))) return true;
+                    Campaign->GetPlayerState<AWarlockStoryPlayerState>()->SetStoryGate(TEXT("Practice.MenuReturn"),true);
+                    UWarlockStoryAudioOptions::Open(Campaign,nullptr,nullptr,true);
+                    Panels.Reset();
+                    UWidgetBlueprintLibrary::GetAllWidgetsOfClass(World,Panels,UWarlockStoryAudioOptions::StaticClass());
+                    if (!Test.TestEqual(TEXT("Reopened pause"),Panels.Num(),1)) return true;
+                    auto* ReturnButton=CastChecked<UButton>(Panels[0]->GetWidgetFromName(TEXT("ReturnToMainMenu")));
+                    FGuid Run;
+                    if (!WarlockStoryCampaignStore::TryGetIsolatedProfile(Run)) return true;
+                    const FString LockPath=FPaths::ProjectSavedDir()/TEXT("Automation/CampaignProfiles")/Run.ToString()
+                        /FString::Printf(TEXT("Campaign%d.sav.lock"),RehearsalSlot+1);
+                    {
+                        TUniquePtr<IFileHandle> Lock(FPlatformFileManager::Get().GetPlatformFile().OpenWrite(*LockPath,true,false));
+                        if (!Test.TestTrue(TEXT("Locked disposable slot"),Lock.IsValid())) return true;
+                        ReturnButton->OnClicked.Broadcast();
+                        if (!Test.TestTrue(TEXT("Save failure retains the paused menu"),
+                            UGameplayStatics::IsGamePaused(World) && Panels[0]->IsInViewport())) return true;
+                    }
+                    ReturnButton->OnClicked.Broadcast();
+                    bReturning=true;
+                    return false;
                 }
             }
             if (FPlatformTime::Seconds() > Deadline)
@@ -319,6 +462,119 @@ namespace
         }
 
     private:
+        bool WalkVillage(AWarlockStoryCampaignController& PC, APawn& Hero)
+        {
+            const int32 Stage=PC.IntroStage();
+            UWorld* World=PC.GetWorld();
+            const double T=World->GetTimeSeconds();
+            const FVector P=Hero.GetActorLocation();
+            if (Stage!=PriorStage)
+            {
+                UE_LOG(LogTemp,Display,TEXT("Village test stage %d %s"),Stage,*P.ToString());
+                PriorStage=Stage;
+                Mark=T;
+            }
+            if (Stage==0) return false;
+            if (Stage==7)
+            {
+                if (T-Mark>.55)
+                    PC.InputKey(FInputKeyEventArgs(nullptr,IPlatformInputDeviceMapper::Get().GetDefaultInputDevice(),
+                        UWarlockStoryInputBindings::GetBoundKey(&PC,UWarlockStoryInputBindings::InteractMapping),IE_Pressed,1.f,false,FPlatformTime::Cycles64()));
+                return false;
+            }
+            if (Stage==1 && !bWalked)
+            {
+                if (T-Mark<1.) return false;
+                PC.InputKey(FInputKeyEventArgs(nullptr,IPlatformInputDeviceMapper::Get().GetDefaultInputDevice(),
+                    UWarlockStoryInputBindings::GetBoundKey(&PC,UWarlockStoryInputBindings::InteractMapping),IE_Released,0.f,false,FPlatformTime::Cycles64()));
+                bWalked=true;
+                Test.TestTrue(TEXT("No village spell grants"),CastChecked<AWarlockStoryCharacter>(&Hero)->GetSpellcasting()->GetAvailableSpells().IsEmpty());
+                Test.TestTrue(TEXT("Profession selects the expected village"),PC.VillageName()==Expected && PC.ProfessionName()==Job);
+                PC.TendBrazier();
+                Test.TestEqual(TEXT("Help requires proximity"),PC.IntroStage(),1);
+                TakePresentationScreenshot(TEXT("VillageStart.png"));
+            }
+            if (Stage==1)
+            {
+                if (T-Mark<1.6) return false;
+                if (!Overhead)
+                {
+                    Overhead=World->SpawnActor<ACameraActor>(FVector(3000,0,5900),FRotator(-90,-90,0));
+                    PC.SetViewTarget(Overhead);
+                    return false;
+                }
+                if (T-Mark<2.3) return false;
+                if (!bTop)
+                {
+                    TakePresentationScreenshot(TEXT("VillagePlan.png"));
+                    bTop=true;
+                    return false;
+                }
+                if (T-Mark<2.8) return false;
+                if (PC.GetViewTarget()!=&Hero) PC.SetViewTarget(&Hero);
+                if (P.X<440.) Hero.AddMovementInput(FVector::ForwardVector);
+                else if (!bPortrait && FParse::Param(FCommandLine::Get(),TEXT("WarlockPresentationShots")))
+                {
+                    TakePresentationScreenshot(TEXT("VillagePortrait.png"));
+                    bPortrait=true;
+                }
+                else PC.InputKey(FInputKeyEventArgs(nullptr,IPlatformInputDeviceMapper::Get().GetDefaultInputDevice(),
+                    UWarlockStoryInputBindings::GetBoundKey(&PC,UWarlockStoryInputBindings::InteractMapping),IE_Pressed,1.f,false,FPlatformTime::Cycles64()));
+            }
+            if (Stage==2)
+            {
+                if (P.X<4000.) Hero.AddMovementInput(FVector::ForwardVector);
+                if (!bTrailShot && P.X>2450.) { TakePresentationScreenshot(TEXT("VillageEscort.png")); bTrailShot=true; }
+            }
+            if (Stage==3)
+            {
+                if (!SceneFrame) { SceneFrame=GFrameCounter; SceneTime=FPlatformTime::Seconds(); }
+                if (T-Mark>1.1 && !bAttack)
+                {
+                    Test.TestTrue(TEXT("Isolated robbery camera"),P.X>3800 && PC.GetViewTarget()->ActorHasTag(TEXT("SceneCamera")));
+                    TakePresentationScreenshot(TEXT("VillageRobbery.png"));
+                    bAttack=true;
+                }
+                if (T-Mark>1.92 && !bKnife) { TakePresentationScreenshot(TEXT("PassageStrike.png")); bKnife=true; }
+                if (T-Mark>4.99 && !bRush) { TakePresentationScreenshot(TEXT("PassageRush.png")); bRush=true; }
+                if (T-Mark>7.0 && !bFallShot)
+                {
+                    TakePresentationScreenshot(TEXT("VillageFallPose.png"));
+                    bFallShot=true;
+                }
+                if (T-Mark>5.45 && !bMagic)
+                {
+                    TakePresentationScreenshot(TEXT("VillageBurst.png"));
+                    bMagic=true;
+                }
+            }
+            if (Stage==4 && T-Mark>.6)
+            {
+                if (!bFlee)
+                {
+                    Test.TestTrue(TEXT("First person returns before flight"),PC.GetViewTarget()==&Hero);
+                    TakePresentationScreenshot(TEXT("VillageEscape.png"));
+                    if (SceneFrame)
+                        Test.AddInfo(FString::Printf(TEXT("Robbery and blend %.1f FPS (%llu frames, %.3f seconds)"),
+                            double(GFrameCounter-SceneFrame)/(FPlatformTime::Seconds()-SceneTime),static_cast<unsigned long long>(GFrameCounter-SceneFrame),FPlatformTime::Seconds()-SceneTime));
+                    bFlee=true;
+                }
+                // The cinematic must reach the collapse without player input.
+            }
+            if (Stage==5 && !bCrack && T-Mark>.56)
+            {
+                TakePresentationScreenshot(TEXT("PassageCrack.png"));
+                bCrack=true;
+            }
+            if (Stage==5 && !bDrop && P.Z<58)
+            {
+                TakePresentationScreenshot(TEXT("PassageDrop.png"));
+                bDrop=true;
+            }
+            if (Stage==5 && P.Z<-90) bFell=true;
+            return false;
+        }
+
         bool RequestDungeon(AWarlockStoryCampaignController& Campaign)
         {
             TArray<UUserWidget*> Menus;
@@ -380,10 +636,35 @@ namespace
                 Card->OnClicked.Broadcast();
                 Test.TestEqual(TEXT("Portrait selects the correct entity"), Entities->GetSelectedOption(), Choice);
             }
-            Entities->SetSelectedOption(Choice);
-            Entities->OnSelectionChanged.Broadcast(Choice, ESelectInfo::OnMouseClick);
+            Test.TestTrue(TEXT("Portrait click alone enables binding"),Create->GetIsEnabled());
             Test.TestTrue(TEXT("Browsing the entity updates its portrait"), Portrait && Portrait->GetBrush().GetResourceObject()
                 && GetNameSafe(Portrait->GetBrush().GetResourceObject()) == FString(TEXT("T_EntityPreview_")) + Bond.ToString());
+            if (FParse::Param(FCommandLine::Get(),TEXT("WarlockVillages")))
+            {
+                auto* Jobs=Cast<UComboBoxString>(Menu->GetWidgetFromName(TEXT("CampaignProfession")));
+                if (!Test.TestNotNull(TEXT("Village profession picker"),Jobs)) return true;
+                Test.TestEqual(TEXT("Seven approved professions"),Jobs->GetOptionCount(),7);
+                const TCHAR* Names[]={TEXT("Farmer"),TEXT("Woodcutter"),TEXT("Carpenter"),TEXT("Blacksmith"),TEXT("Miner"),TEXT("Herbalist"),TEXT("Fisherman")};
+                int32 Checked=0;
+                for (int32 I=0; I<7; ++I)
+                {
+                    Jobs->SetSelectedOption(Names[I]);
+                    const auto* Route=FVillageRoute::Find(FName(*Jobs->GetSelectedOption()));
+                    const FName Village=I<3?TEXT("Briarhaven"):I<5?TEXT("Stonebrook"):TEXT("Mistwood");
+                    for (const TCHAR* ChoiceName:{TEXT("UnboundVoid"),TEXT("WitheredKing"),TEXT("CrimsonSovereign")})
+                    {
+                        const auto* Option=State->FindEntity(ChoiceName);
+                        if (Test.TestTrue(*FString::Printf(TEXT("%s / %s"),Names[I],ChoiceName),
+                            Route && Route->Village==Village && Option && Entities->FindOptionIndex(Option->DisplayName.ToString())!=INDEX_NONE))
+                            ++Checked;
+                    }
+                }
+                Test.AddInfo(FString::Printf(TEXT("Profession and bond combinations checked: %d"),Checked));
+                auto* Next=CastChecked<UButton>(Menu->GetWidgetFromName(TEXT("NextOrigin")));
+                for (int32 I=0; I<Jobs->GetOptionCount() && Jobs->GetSelectedOption()!=Job.ToString(); ++I)
+                    Next->OnClicked.Broadcast();
+                Test.TestEqual(TEXT("Origin arrows select the profession"),Jobs->GetSelectedOption(),Job.ToString());
+            }
             Create->OnClicked.Broadcast();
             if (!Test.TestTrue(TEXT("The isolated rehearsal route is available after creation"),
                 Campaign.CanEnterDungeonRehearsal() && Enter->GetVisibility() == ESlateVisibility::Visible))
@@ -416,13 +697,13 @@ namespace
         bool FinishDungeonTravel(AWarlockStoryCampaignController& Campaign)
         {
             if (!Campaign.NeedsAwakening()) Campaign.BeginTutorialTrial();
-            FText Message;
-            bRequestedDungeon = Campaign.EnterDungeonRehearsal(Message);
-            if (!bRequestedDungeon)
-            {
-                Test.AddError(Message.ToString());
-                return true;
-            }
+            TArray<UUserWidget*> Menus;
+            UWidgetBlueprintLibrary::GetAllWidgetsOfClass(&Campaign,Menus,UWarlockStoryCampaignMenu::StaticClass());
+            if (!Test.TestEqual(TEXT("One campaign panel"),Menus.Num(),1)) return true;
+            auto* Start=CastChecked<UButton>(Menus[0]->GetWidgetFromName(TEXT("EnterDungeonRehearsalButton")));
+            Start->OnClicked.Broadcast();
+            bRequestedDungeon=!Campaign.CanEnterDungeonRehearsal();
+            if (!Test.TestTrue(TEXT("Start campaign button requests travel"),bRequestedDungeon)) return true;
             return false;
         }
 
@@ -438,7 +719,17 @@ namespace
                 && (FParse::Param(FCommandLine::Get(), TEXT("WarlockAwakening"))
                     ? bWalked && bAttack && bMagic && bFell && State->HasStoryGate(TEXT("RehearsalAwakened"))
                     : State->HasStoryGate(AWarlockStoryCampaignController::TutorialStartedGate)));
+            if (FParse::Param(FCommandLine::Get(),TEXT("WarlockVillages")))
+                Test.TestTrue(TEXT("Intro and profession persisted into dungeon"), bFlee && bTrailShot && Campaign.ProfessionName()==Job
+                    && State && State->HasStoryGate(TEXT("Intro.DayWork")) && State->HasStoryGate(TEXT("Intro.Manifested")) && State->HasStoryGate(TEXT("Intro.HelpAccepted")));
             Test.TestTrue(TEXT("The loaded character has the selected starter"), Starter && Starter->CatalogueId == SpellId);
+            if (bFlee && Pawn && Starter)
+            {
+                auto* Resources=Pawn->GetResources();
+                const float Before=Resources->GetMana();
+                Pawn->GetSpellcasting()->CastSlot(EWarlockStorySpellSlot::LeftHand);
+                Test.TestTrue(TEXT("Controlled casting spends mana inside the dungeon"), Resources->GetMana()<Before);
+            }
             Test.TestFalse(TEXT("Dungeon arrival cannot recurse into the same travel action"), Campaign.CanEnterDungeonRehearsal());
             TArray<UUserWidget*> Menus;
             UWidgetBlueprintLibrary::GetAllWidgetsOfClass(&Campaign, Menus, UWarlockStoryCampaignMenu::StaticClass());
@@ -455,14 +746,29 @@ namespace
         FAutomationTestBase& Test;
         double Deadline;
         double FinishTravelAfter = 0.0;
+        const FName Job=FParse::Param(FCommandLine::Get(),TEXT("TestStonebrook")) ? TEXT("Miner") :
+            FParse::Param(FCommandLine::Get(),TEXT("TestMistwood")) ? TEXT("Herbalist") : TEXT("Farmer");
+        const FName Expected=Job==TEXT("Miner") ? TEXT("Stonebrook") : Job==TEXT("Herbalist") ? TEXT("Mistwood") : TEXT("Briarhaven");
+        uint64 SceneFrame=0;
+        double SceneTime=0;
+        int32 PriorStage=-1;
+        double Mark=0;
+        bool bTop=false,bFlee=false,bTrailShot=false;
+        ACameraActor* Overhead=nullptr;
         double LightAt = 0, ImpactAt = 0;
         bool bWalked = false, bAttack = false, bMagic = false, bFell = false;
+        bool bReturning=false, bSelectedCharacters=false;
+        double VistaStart=0.;
+        bool bCrack=false,bDrop=false;
+        bool bSawPrologue=false;
+        bool bArch=false,bVista=false,bKnife=false,bRush=false;
         bool bPreparedCampaign = false;
         double CreationAt = 0, PauseAt = 0;
         bool bCreationShot = false, bPauseShot = false;
         double DungeonShotAt = 0.0;
         bool bCapturedDungeon = false;
         bool bCapturedSetup = false;
+        bool bPortrait=false,bAltarView=false,bAltarShot=false,bStandView=false,bStandShot=false,bFallShot=false;
         bool bRequestedDungeon = false;
     };
 }
@@ -557,7 +863,7 @@ bool FWarlockStoryTitleScreen::RunTest(const FString& Parameters)
     TArray<UUserWidget*> Widgets;
     UWidgetBlueprintLibrary::GetAllWidgetsOfClass(World, Widgets, UWarlockStoryOpeningWidget::StaticClass());
     if (!TestEqual(TEXT("Title visible"), Widgets.Num(), 1)) return false;
-    auto* Select = Cast<UButton>(Widgets[0]->GetWidgetFromName(TEXT("Characters")));
+    auto* Select = Cast<UButton>(Widgets[0]->GetWidgetFromName(TEXT("BeginStory")));
     if (!TestNotNull(TEXT("Characters shortcut"), Select)) return false;
     TakePresentationScreenshot(TEXT("WarlockTitle.png"));
     ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(0.4f));
@@ -573,7 +879,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarlockStoryOpeningStory, "WarlockStory.Openin
     EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FWarlockStoryOpeningStory::RunTest(const FString& Parameters)
 {
-    if (VerifyOpeningRoute(*this, false))
+    if (VerifyOpeningRoute(*this, false, true))
     {
         ADD_LATENT_AUTOMATION_COMMAND(FWatchOpeningCinematic(*this));
         ADD_LATENT_AUTOMATION_COMMAND(FWaitForCampaignSetupFromOpening(*this));
@@ -585,7 +891,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarlockStoryOpeningSkip, "WarlockStory.Opening
     EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FWarlockStoryOpeningSkip::RunTest(const FString& Parameters)
 {
-    if (VerifyOpeningRoute(*this, true))
+    if (VerifyOpeningRoute(*this, true, true))
     {
         ADD_LATENT_AUTOMATION_COMMAND(FWaitForCampaignSetupFromOpening(*this));
     }

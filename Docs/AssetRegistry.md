@@ -223,3 +223,133 @@ Scripts/MarkTarnHands.py creates M_TarnMarkedLeather separately from the existin
 ## Watch rehearsal
 
 Scripts/CreateAwakening.py assembles /Game/WarlockStory/Dev/Opening/L_Awakening from project ArcaneKit pillars, ogives and a hooded silhouette using the dungeon servant mesh with shadow material, benchmark masonry and timber door, campaign title braziers and engine primitives. The hooded figure is an encounter proxy. No imported external art or named character.
+
+## Tarn trail ambience and collision
+
+Assets/TarnAmbience/generate.py synthesizes A_TarnWind.wav and A_TarnWater.wav from deterministic filtered noise without recordings. Original project audio, 24 kHz mono PCM16, 23 and 17 seconds respectively. Scripts/ImportTarnAmbience.py imports the looping waves into Dev/Effects/Audio. Scripts/TarnFirCollision.py authors one capsule on the existing SM_TarnFir and enables blocking on the two trail variants. No visual mesh changes.
+
+## Tarn landing
+
+Original Blender 5.3.1 study in Assets/TarnLanding. The build script reuses the project's TarnSanctum mesh and UV helper. The source is TarnLanding.blend, the interchange file is SM_TarnLanding.fbx and the Unreal mesh is /Game/WarlockStory/Dev/Highland/SM_TarnLanding. 19,792 triangles. Existing Vigil stone materials. Provisionally uses per-triangle collision for the stepped profile. No campaign location assigned.
+
+## Tarn shore terrain variant
+
+Assets/TarnShore/TarnShore.blend, SM_TarnBanks.fbx and SM_TarnShingle.fbx are original Blender outputs from Scripts/BuildHighlandTerrain.py --shore and Scripts/TarnShore.py. 185,217 terrain vertices and 1,303 decorative shingle pieces combined in one mesh. Scripts/DressTarnShore.py imports both, creates M_HighlandTarnBank with a damp gravel margin and places the existing slate, fire and brazier assets. Source and partition maps use the same layout. The original SM_TarnBasin remains available. The importer preserves existing meshes on rerun, so use explicit reimport for subsequent FBX changes.
+
+
+## Starting village and Black Dawn studies
+
+- Original Blender sources, generators and interchange meshes in Assets/VillageKit. VillageKit.blend supplies the watch cottage and wattle fence. IntroBossBlockouts.blend supplies the provisional stag, ram and spider silhouettes. The masked villagers reuse the grave servant mesh and remain character proxies.
+- Scripts/VillageSurfaces.py supplies procedural plaster, iron, reed, stone and timber finishes. Scripts/BuildVillageIntro.py creates the L_Intro maps and LS_Robbery sequences in Dev/Villages. Scripts/ImportVillageBosses.py imports the boss studies.
+- Assets/VillageKit/lancet.py builds LancetStudy.blend and the original SM_LancetRelief (34,044 triangles) and SM_IronLantern (2,620 triangles). Unreal import bounds measured 230 x 23.9 x 309 cm and 28.1 x 37.2 x 64.7 cm. Scripts/DressVillagePaths.py adds noncolliding trim with existing Vigil masonry, grave iron, shadow and Everlight amber. Rerun after regenerating maps. Existing mesh assets require explicit reimport when the FBX changes.
+- Scripts/RenderBlackDawn.py bakes the existing original opening into Dev/BlackDawnMRQ/Review01. Scripts/EncodeBlackDawn.py encodes the local review with captions. No external art or paid dependencies introduced.
+
+
+## Village cast and dungeon prop studies
+
+Original Blender 5.3 studies, sources and FBXs in Assets/VillageKit. All are prototype presentation assets. Scripts/ImportVillageCast.py imports into Dev/Highland and updates the practice manikin in L_DungeonBlockout. The helper skips existing meshes on rerun. Use explicit reimport for geometry revisions.
+
+- travellers.py and Travellers.blend generate SM_TravellerCoat, Cowl, SleeveA/B and GloveA/B using original GraveServant procedural helpers. Reuses the Walker thigh, shin and boot meshes, worn materials and village plaster for the guide's light sash.
+- stag_study.py and StagStudy.blend generate SM_StagStudy for the Briarhaven boss. 63,212 triangles, 2.51 m to antler tips. Reuses hide, bone, shadow and eyes materials. This mesh remains rigid.
+- crypt_target.py and CryptTarget.blend generate SM_CryptTarget. 31,054 triangles, 1.8 m high, 1.12 m bullseye centre. Existing oak, brass, iron, sash and thatch materials. No mesh collision. The original hidden practice volume receives spell hits.
+
+
+## Creature rig, traveller heads and carved stations
+
+All meshes are original provisional Blender 5.3 studies in Assets/VillageKit. Existing source packs are unchanged.
+
+- stag_rig.py reads StagStudy.blend and generates StagRig.blend and SK_Stag.fbx. Sixteen bones, fifteen driven joints, 32,856 Blender vertices with normalized weights. Scripts/ImportStagRig.py imports into Dev/Highland. Its dedicated material copies enable skeletal mesh usage.
+- ram_study.py generates RamStudy.blend and SM_RamStudy.fbx, 62,228 triangles, about 207 x 95 x 145 cm. spider_study.py generates SpiderStudy.blend and SM_SpiderStudy.fbx, 52,604 triangles, about 277 x 318 x 138 cm. Each uses the original hide, keratin, eye and shadow slots with a grounded pivot. Both are static meshes.
+- faces.py and review_faces.py generate VillageFaces.blend, SM_TravellerGuide.fbx, SM_TravellerOutlaw.fbx and FaceStudy.png. Built on the original hood and wearable-part export code. Separate eye, lip, hair and skin materials. Head pivots remain at the neck. These are visual stand-ins with fixed expressions.
+- font_study.py generates FontStudy.blend and SM_CryptFont.fbx. Manifold mesh with 5,832 triangles and 2.4 m texture tiling, 82 x 82 x 139 cm. Two instances distinguish refill and drain using cyan and dark red liquid and insets.
+- Scripts/ImportChapterStudies.py installs the ram, spider, heads and basins, hides the blockout courses and preserves the existing gameplay stations. Reapply after regenerating the dungeon. Import helpers retain existing meshes. Reimport changed FBX geometry explicitly.
+
+
+## Chapter creature motion and altar study
+
+All sources are original project studies in Assets/VillageKit. Geometry generation and action previews use Blender 5.3.1. Gameplay fallback meshes remain in Dev/Highland.
+
+- ram_rig.py produces RamRig.blend and SK_Ram.fbx, 32,248 weighted vertices, Root and 15 driven bones. ram_trot.py saves RamTrot.blend, a 36-frame diagonal trot at 60 fps with frame 37 repeating the initial pose. Preview stride 90 cm.
+- spider_rig.py produces SpiderRig.blend and SK_Spider.fbx with 28,928 weighted vertices, Root and 26 driven bones. spider_skitter.py saves SpiderSkitter.blend with a 106 cm cycle over 56 frames at 120 fps. The contact validation excludes the overlapping sockets inside the body. review_motion.py renders a silent side-view action study into Saved/Artifacts. Unreal computes motion independently.
+- faces.py now exports separate SM_GuideHead, SM_OutlawHead, SM_GuideLids and SM_OutlawLids and saves VillagePerformers.blend. review_faces.py renders FaceStudy.png. Earlier TravellerGuide and TravellerOutlaw assets are retained. Neck and brow pivots have different origins. Use the runtime lid offset when assembling the head.
+- altar_study.py builds AltarStudy.blend and SM_CryptAltar.fbx. 15,464 triangles, 175 x 110 x 90 cm, centered floor pivot. Reuses FontStone, FontIron, FontTrim and FontLiquid. AltarReview.png shows the Blender finish.
+- ApplyChapterMotion.py runs after ImportChapterStudies.py. It imports the weighted creatures using ImportStagRig.import_creature, maps the face slots to existing study finishes, replaces the two display meshes and hides their world text. It preserves interaction boxes and the underlying actors. The optional -RefreshSpider flag explicitly reimports the corrected mesh with its existing skeleton.
+
+
+### Village and crypt detail studies
+
+Original local Blender 5.3.1 studies under Assets/VillageKit. No third-party imports. face_detail.py produces HeadDetail.blend, SM_GuideHeadDetail and SM_OutlawHeadDetail (96,388 and 120,124 triangles), retaining existing blink meshes. clothing_detail.py produces CoatDetail.blend and SM_TravellerCoatDetail (28,560 triangles). conduit_study.py produces ConduitStudy.blend and SM_CryptConduit (8,186 triangles, floor pivot). The corresponding FBXs were imported to Dev/Highland using Scripts/ApplyEncounterDetail.py. M_CryptAmethyst is a provisional rough reflective violet material. The original assets remain available. Import helper reuses existing packages, so use a deliberate reimport for changed geometry.
+
+
+ApplyEncounterFinish.py adds Assets/VillageKit/LOD/face_lod.py outputs as level 1 to each detail face (28,916 guide and 36,037 outlaw triangles in Blender). The new 2,772-triangle SM_CryptSurround from surround_study.py and SurroundStudy.blend uses the first three socket materials. Blender measured 0.55 cm minimum gap around the pedestal. Unreal verified a floor origin, no collision and 8.70 cm rear clearance. SleeveDetail.blend, sleeve_detail.py and SM_TravellerSleeveADetail / BDetail are separate Blender studies pending animated fit checks. All are original project work.
+
+
+### Creature surface and fitting pass
+
+Original Blender Python / NumPy synthesis in Assets/VillageKit/creature_grain.py creates six 512 px seamless masks and tangent normals for pelt, horn and chitin. ApplyCreatureSurfaces.py uses the existing creature UVs and two material slots per rig under Dev/Highland/Creature. Eyes and shadow slots retained. ImportStagRig.py now prefers the chapter materials if present. The two sleeve FBXs were refined by sleeve_detail.py. stand_study.py creates StandStudy.blend, SM_CryptStand.fbx and a preview with the existing wand. The 4,564-triangle carved oak stand uses the project oak, iron and brass materials. The wand is separate.
+
+
+### Origin cards
+
+Scripts/ImportVillageCards.py imports three original 1920 x 1080 game captures from Assets/VillageKit/T_Origin_*.png to the CampaignSetup UI folder. BriarVillageStart, StoneVillageStart and MistVillageStart supplied the respective Briarhaven, Stonebrook and Mistwood images. UMG crops out the HUD using brush UVs. The scenes are provisional blockouts with shared architecture. The background reuses the project's T_BlackDawnNight.
+
+
+### First Passage studies
+
+All original local Blender 5.3.1 work in Assets/VillageKit. The grip-pivoted SM_OutlawDagger (5,436 triangles) comes from outlaw_dagger.py and OutlawDagger.blend. SM_CryptExitArch (8,724 triangles, 240 cm clear width) uses exit_arch.py and ExitArch.blend. SM_RidgeKeep (44,480 triangles) is a provisional distant silhouette from ridge_keep.py and RidgeKeep.blend. The keep has no story identity. vale_field.py and vale_mesh.py generate ValeApproach.blend, SM_ValeApproach and SM_ValeGrasses. The terrain mesh spans 220 by 232 metres and reuses a world-space road and meadow shader system. SM_ValeGrasses is static. Scripts/BuildFirstPassage.py imports these into Dev/Highland and places them on Campaign/L_FirstPassage using existing surface, tree, water and stone assets. This is a small visual prototype, separate from full regional terrain production.
+
+
+### Village head comparison
+
+Assets/VillageKit/village_portraits.py uses the existing original face_detail.py and servant generators. VillagePortraits.blend, VillagePortraits.png and SM_GuidePortrait.fbx / SM_OutlawPortrait.fbx are local comparison studies only. No external character assets imported.
+
+
+### Briarhaven villager study
+
+MH_VillagerStudy and MH_VillagerWool in /Game/WarlockStory/Dev/Cast are local UE 5.9 MetaHuman Creator studies derived from Epic's installed Walter preset. The dressed study uses Core Data wardrobe items S_RecedeMessy, M_Unruly brows, S_Full beard and S_Full mustache. Keep this Epic content under the applicable Unreal Engine terms. The original open hood mesh SM_VillageMantle comes from Assets/VillageKit/villager_mantle.py, VillageMantle.blend and the exported FBX. The static clothing reuses the existing traveller components. No third-party purchases or cloud rig requests.
+
+
+### Opening voice and graded terrain
+
+The owner selected ChatGPT Sound audition A (The Old Storyteller). Assets/TitleAtmosphere/BlackDawn-Hearth.wav preserves the 21-second edit of two generated performances with adjusted pauses and levels. Scripts/SplitDawnVoice.py writes A_DawnVoice0 through 2 as seven-second 48 kHz stereo 16-bit PCM WAVs. Scripts/ImportDawnVoice.py imports these as non-looping Sound Waves under /Game/WarlockStory/Campaign/Opening. Scripts/VoiceBlackDawn.ps1 now writes only to Assets/TitleAtmosphere/George/ for manual timing reference. Keep those older Microsoft George files out of distribution.
+
+The original ValeApproachGraded.blend, SM_ValeApproachGraded and SM_ValeGrassesGraded use the shared vale_field.py lattice and provisional structure locations.
+
+
+### Rain court and clothing studies
+
+Original Blender 5.3.1 arch in Assets/RainArch with generator, .blend and SM_RainArch.fbx. The mesh has 86,912 triangles, three material slots and a ground pivot. Scripts/ImportRainArch.py imports it under Dev/VisualBenchmark. Unreal bounds measure 154 × 874 × 647 cm. Scripts/CreateRainArch.py builds L_RainArch with separate simple collision, project slate, bark, needle, water, lamp and lancet assets. Decoration is non-blocking. No external art or reference assets used.
+
+[Village rain hood](../Assets/VillageKit/RainWear/README.md) includes the original Blender generator, source, FBX, render and regeneration command. Blender verified the 43,020-triangle close-up study, four slots, UVs and neck pivot on reimport. Unreal import, hair and shoulder clearance during animation, fabric shading and lower LODs are pending.
+
+
+### Wet Everlight and fog boundary
+
+Scripts/CreateBlackDawnOpening.py reuses SM_RainArch, SM_IronLantern, M_Vigil stone surfaces and M_HighlandTarn in L_BlackDawnOpening. Scripts/CreateRainArch.py uses the same animated water plane beyond all four edges of L_RainArch. The arch asset stays in the existing VisualBenchmark folder and is now a direct campaign map dependency. Check inclusion during packaging. No additional external content.
+
+
+### Village companion in standalone
+
+Scripts/PrepareVillageCast.py imports the original SM_VillageRainHood from Assets/VillageKit/RainWear. It takes a neutral static mesh from the local Epic Walter-based MH_VillagerWool preview and renders the editable base colour and normal into 1024 × 1024 textures. SM_EscortFace and T_EscortBasecolor / T_EscortNormal live in Dev/Cast. Scripts/FinishEscort.py creates M_EscortSkin, M_EscortEye and M_EscortHidden to shade this local study without the preview editor. The assets derived from MetaHuman remain subject to Epic terms. No cloud rig or external upload. Keep this separate from final rigged character assembly.
+
+
+### Village attacker and expression materials
+
+Scripts/PrepareVillageCast.py -VillageAttacker derives MH_Assailant from the installed MetaHuman Creator Victor preset. SM_AssailantFace, T_AssailantBasecolor and T_AssailantNormal are local static study assets in Dev/Cast. The companion retains the Walter study. Both share SM_VillageRainHood with separate cloth finishes. Scripts/FinishEscort.py builds skin and eye materials for both heads. No paid dependency or rig upload. Preserve Epic content terms.
+
+
+### First Passage gallery reuse
+
+Existing project Ossuary torso and eight limb pieces now animate the two provisional enemy guards. No new imports, licences, or generated assets. Existing First Passage scaffold and five movable lights remain in the map.
+
+
+### Gallery fixtures
+
+Reused VillageKit SM_IronLantern and SM_LancetRelief with the existing Everlight amber, grave iron, shadow and Vigil masonry finishes. Scripts/PassageLanterns.py updates L_FirstPassage by actor label. BuildFirstPassage invokes the same function. Existing M_WornGraveBone applied on the hostile walker components only. No changes to shared source meshes or spell summons.
+
+
+### First Passage village architecture
+
+Original, reversible procedural studies. Source of truth is Source/WarlockStory/Private/PassageArchitecture.h. Scripts/CheckPassageGeometry.cmd builds Scripts/PassageGeometryCheck.cpp and exports temporary OBJ geometry in metres under Saved/Artifacts/PassageKit. Assets/PassageKit/review.py turns those objects into editable Crypt.blend, Fortress.blend and BuriedSettlement.blend. Blender 5.3.1 produced all three with CPU preview frames. The collection named Offline framing only adds context and review lighting. Blender preview materials approximate the project finishes.
+
+The engine constructs geometry in centimetres directly. No new asset imports, map rebakes or external licences. PassageDressing.cpp references the existing Vigil cross, side and floor stone, benchmark oak, grave iron, brass and shadow, Highland slate and animated tarn water. Triangle totals per selected route are 53,168 for the crypt, 41,272 for the fortress and 47,808 for the settlement. Only the selected kit is built.

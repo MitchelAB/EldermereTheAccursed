@@ -1,5 +1,8 @@
 #include "WarlockStoryOpening.h"
 
+#include "VillageRoute.h"
+#include "WarlockStoryCampaignSave.h"
+#include "WarlockStoryCampaignStore.h"
 #include "Camera/CameraActor.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Engine/GameViewportClient.h"
@@ -83,7 +86,36 @@ void AWarlockStoryOpeningController::ReceivedPlayer()
         ShowCinematicShot(1, 0.42f);
         OpeningWidget->ShowTitle(true);
         OpeningWidget->StartAtmosphere();
+        // Only a new character carries this option. Resolve the destination
+        // from the saved profession, never from a map supplied in travel options.
+        const FString Slot = GetWorld()->URL.GetOption(TEXT("PrologueSlot="), TEXT(""));
+        UWarlockStoryCampaignSave* Record = nullptr;
+        int32 Index = INDEX_NONE;
+        if (!Slot.IsEmpty() && LexTryParseString(Index, *Slot) && Index >= 0
+            && Index < UWarlockStoryCampaignSave::SlotCount
+            && WarlockStoryCampaignStore::Read(Index, Record)==EWarlockStoryCampaignSlot::Ready && Record)
+        {
+            for (const auto& Route : FVillageRoute::All())
+            {
+                if (!Record->StoryGates.Contains(Route.Gate())) continue;
+                PrologueSlot = Index;
+                VillageMap = Route.Map();
+                RestartCinematic();
+                break;
+            }
+        }
     }
+}
+
+void AWarlockStoryOpeningController::ContinueStory()
+{
+    if (PrologueSlot != INDEX_NONE)
+    {
+        UGameplayStatics::OpenLevel(this, FName(*VillageMap), true,
+            FString::Printf(TEXT("DungeonRehearsalSlot=%d"), PrologueSlot));
+        return;
+    }
+    UGameplayStatics::OpenLevel(this, TEXT("/Game/WarlockStory/Maps/L_CampaignSetup"));
 }
 
 void AWarlockStoryOpeningController::RestartCinematic()
@@ -178,7 +210,7 @@ void AWarlockStoryOpeningController::ShowCinematicShot(int32 Beat, float Alpha)
         CinematicCamera->GetCameraComponent()->NotifyCameraCut();
         if (OpeningWidget)
         {
-            OpeningWidget->SetCaptionBeat(Beat);
+            if (!bAtTitle) OpeningWidget->SetCaptionBeat(Beat);
         }
         CinematicCamera->GetCameraComponent()->SetFieldOfView(Shot.FieldOfView);
         if (KeyLight)

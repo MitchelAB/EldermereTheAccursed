@@ -98,7 +98,7 @@ private:
     double NextPathRequest = 0.0;
     double NextSenseTime = 0.0;
     double NextAttackTime = 0.0;
-    // Only the isolated Tarn encounter uses a committed swing.
+    // Committed swings for Tarn patrols and passage guards.
     TWeakObjectPtr<APawn> SwingTarget;
     double ImpactAt = 0.;
     double RecoveryEnds = 0.;

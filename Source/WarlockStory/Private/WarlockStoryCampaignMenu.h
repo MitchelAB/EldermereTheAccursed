@@ -31,6 +31,19 @@ private:
     UFUNCTION()
     void ChooseThird() { EntitiesSelect(3); }
     void EntitiesSelect(int32 Index);
+    UFUNCTION()
+    void PreviousOrigin() { MoveOrigin(-1); }
+    UFUNCTION()
+    void NextOrigin() { MoveOrigin(1); }
+    void MoveOrigin(int32 Direction);
+    UPROPERTY(Transient)
+    TObjectPtr<UImage> VillageArt;
+    UPROPERTY(Transient)
+    TObjectPtr<UTextBlock> OriginName;
+    UPROPERTY(Transient)
+    TObjectPtr<class UHorizontalBox> OriginControls;
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UButton>> Cards;
     void Refresh();
     void RefreshSlots(int32 SelectedSlot);
     void RefreshEquipment();
@@ -70,6 +83,8 @@ private:
 
     UPROPERTY(Transient)
     TObjectPtr<UComboBoxString> Slots;
+    UPROPERTY(Transient)
+    TObjectPtr<UComboBoxString> Professions;
 
     UPROPERTY(Transient)
     TObjectPtr<UComboBoxString> Entities;

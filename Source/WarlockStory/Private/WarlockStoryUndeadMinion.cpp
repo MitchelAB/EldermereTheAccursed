@@ -1,4 +1,5 @@
 #include "WarlockStoryUndeadMinion.h"
+#include "VillageRoute.h"
 #include "HighlandServant.h"
 #include "Engine/TargetPoint.h"
 
@@ -81,6 +82,13 @@ void AWarlockStoryUndeadMinion::InitializeSummon(AWarlockStoryCharacter& Caster,
     Summoner = &Caster;
     SummoningSpell = &Spell;
     bBloodAppearance = Spell.bBloodConstruct;
+    if (GetWorld()->GetMapName()==TEXT("L_FirstPassage"))
+    {
+        // Allow the owner and servant to pass in the narrow bridge and gate openings.
+        GetCapsuleComponent()->IgnoreActorWhenMoving(&Caster,true);
+        Caster.GetCapsuleComponent()->IgnoreActorWhenMoving(this,true);
+        SetActorTickInterval(0.f);
+    }
     RefreshAppearance();
     MaxHealth = BaseHealth;
     if (const auto* State = Caster.GetPlayerState<AWarlockStoryPlayerState>())
@@ -124,7 +132,7 @@ void AWarlockStoryUndeadMinion::RefreshAppearance()
     const TCHAR* Path = bBloodAppearance
         ? TEXT("/Game/WarlockStory/Dev/ArcaneKit/SM_ArcaneBloodConstruct.SM_ArcaneBloodConstruct")
         : TEXT("/Game/WarlockStory/Dev/ArcaneKit/SM_ArcaneUndeadServant.SM_ArcaneUndeadServant");
-    const bool bCrypt = !bBloodAppearance && GetWorld() && GetWorld()->GetMapName() == TEXT("L_DungeonBlockout");
+    const bool bCrypt = !bBloodAppearance && GetWorld() && FVillageRoute::InDungeon(GetWorld());
     if (bCrypt && Summoner && GetNetMode()==NM_Standalone && FApp::CanEverRender() &&
         HighlandServant::BindDungeonBody(*this))
     {
@@ -191,6 +199,14 @@ AWarlockStoryTestEnemy* AWarlockStoryUndeadMinion::FindEnemy(const FVector& Cast
         if (It->GetHealth() > 0.0f && Distance < Best
             && FVector::DistSquared2D(CasterPosition, It->GetActorLocation()) < FMath::Square(OwnerLeash))
         {
+            if (GetWorld()->GetMapName()==TEXT("L_FirstPassage"))
+            {
+                FHitResult Block;
+                FCollisionQueryParams Sight(SCENE_QUERY_STAT(PassageServantSight),false,this);
+                Sight.AddIgnoredActor(Summoner.Get());
+                if (GetWorld()->LineTraceSingleByChannel(Block,GetActorLocation(),It->GetActorLocation(),
+                    ECC_Visibility,Sight) && Block.GetActor()!=*It) continue;
+            }
             Best = Distance;
             Closest = *It;
         }
@@ -218,11 +234,34 @@ void AWarlockStoryUndeadMinion::Tick(float DeltaSeconds)
     const FVector Position = GetActorLocation();
     const FVector CasterPosition = Caster->GetActorLocation();
     const double OwnerDistance = FVector::Dist2D(Position, CasterPosition);
+    const bool bPassage=GetWorld()->GetMapName()==TEXT("L_FirstPassage");
+    if (bPassage && (Trail.IsEmpty() || FVector::DistSquared2D(Trail.Last(),CasterPosition)>FMath::Square(50.)))
+    {
+        Trail.Add(CasterPosition);
+        if (Trail.Num()>64) Trail.RemoveAt(0);
+    }
     auto* Enemy = OwnerDistance < OwnerLeash ? FindEnemy(CasterPosition) : nullptr;
+    // Approach across the player's sightline instead of parking in the reticle.
+    // Keep the original attack distance and line-of-sight tests.
+    FVector Flank=FVector::ZeroVector;
+    if (bPassage && Enemy)
+    {
+        const FVector Target=Enemy->GetActorLocation();
+        const FVector Forward=(Target-CasterPosition).GetSafeNormal2D();
+        const FVector Side=FVector::CrossProduct(FVector::UpVector,Forward);
+        const double ApproachSide=FVector::DotProduct(Position-Target,Side)<0. ? -1. : 1.;
+        const FVector Candidate=Target-Forward*44.+Side*(ApproachSide*78.);
+        FCollisionQueryParams Clear(SCENE_QUERY_STAT(PassageFlank),false,this);
+        Clear.AddIgnoredActor(Caster);
+        Clear.AddIgnoredActor(Enemy);
+        if (!GetWorld()->SweepTestByChannel(Position,Candidate,FQuat::Identity,ECC_Pawn,
+            FCollisionShape::MakeSphere(29.f),Clear)) Flank=Candidate-Position;
+    }
     if (Enemy && FVector::DistSquared(Position, Enemy->GetActorLocation()) <= FMath::Square(AttackRange))
     {
         FHitResult Hit;
-        const FCollisionQueryParams Query(SCENE_QUERY_STAT(UndeadFixtureAttack), false, this);
+        FCollisionQueryParams Query(SCENE_QUERY_STAT(UndeadFixtureAttack), false, this);
+        if (bPassage) Query.AddIgnoredActor(Caster);
         if (!GetWorld()->LineTraceSingleByChannel(Hit, Position, Enemy->GetActorLocation(), ECC_Visibility, Query)
             || Hit.GetActor() == Enemy)
         {
@@ -230,12 +269,22 @@ void AWarlockStoryUndeadMinion::Tick(float DeltaSeconds)
             {
                 AI->StopMovement();
             }
+            if (Flank.Size2D()>24.) AddMovementInput(Flank.GetSafeNormal2D(),.45f);
             SetActorRotation((Enemy->GetActorLocation() - Position).GetSafeNormal2D().Rotation());
             const double Now = GetWorld()->GetTimeSeconds();
             if (Now >= NextAttack)
             {
                 NextAttack = Now + AttackInterval;
-                UGameplayStatics::ApplyDamage(Enemy, AttackDamage * AttackDamageMultiplier, Caster->GetController(), this, nullptr);
+                const float Applied=UGameplayStatics::ApplyDamage(Enemy, AttackDamage * AttackDamageMultiplier, Caster->GetController(), this, nullptr);
+                if (Applied>0.f && bPassage)
+                {
+                    if (auto* Rig=FindComponentByClass<UHighlandWalkerBody>())
+                    {
+                        Rig->StrikePoint=Enemy->GetActorLocation()+FVector(0,0,32);
+                        Rig->StrikeAge=0.;
+                        Rig->StrikeArm=1-Rig->StrikeArm;
+                    }
+                }
             }
             return;
         }
@@ -248,6 +297,29 @@ void AWarlockStoryUndeadMinion::Tick(float DeltaSeconds)
         {
             AI->StopMovement();
         }
+        return;
+    }
+    if (bPassage)
+    {
+        // This level has no baked navigation. Skip to the newest reachable point
+        // on the player's path, keeping capsule clearance around the gallery turns.
+        FVector Destination=Flank.IsNearlyZero() ? Goal->GetActorLocation() : Position+Flank;
+        if (!Enemy)
+        {
+            FCollisionQueryParams Query(SCENE_QUERY_STAT(PassageTrail),false,this);
+            Query.AddIgnoredActor(Caster);
+            for (int32 I=Trail.Num()-1;I>=0;--I)
+            {
+                if (!GetWorld()->SweepTestByChannel(Position,Trail[I],FQuat::Identity,ECC_Pawn,
+                    FCollisionShape::MakeSphere(30.f),Query))
+                {
+                    Destination=Trail[I];
+                    Trail.RemoveAt(0,I);
+                    break;
+                }
+            }
+        }
+        AddMovementInput((Destination-Position).GetSafeNormal2D());
         return;
     }
     if (PreviousGoal.Get() != Goal || AI->GetMoveStatus() == EPathFollowingStatus::Idle)

@@ -2,6 +2,7 @@
 #include "Components/ActorComponent.h"
 #include "HighlandMagicComponent.generated.h"
 
+class UAudioComponent;
 class UNiagaraComponent;
 class UNiagaraSystem;
 class UPointLightComponent;
@@ -42,11 +43,18 @@ public:
     bool KillingBlow() const { return bKill; }
     FVector DamageSource() const { return HitSource; }
 private:
+    UPROPERTY(Transient) TObjectPtr<UAudioComponent> Wind;
+    UPROPERTY(Transient) TObjectPtr<UAudioComponent> Shore;
+    float AmbienceDelay = 0.f;
+    void UpdateAmbience();
+    void CheckLakeDepth();
+    TOptional<FVector> LastDryGround;
+    bool bLakeDemo = false;
     FString CastHint;
     double NoticeUntil=0., HurtAt=-1., HitAt=-1.;
     FVector HitSource=FVector::ZeroVector;
     bool bKill=false;
-    bool bTrail=false, bLearned=false;
+    bool bTrail=false, bLearned=false, bRainArch=false;
     int32 Strikes=0;
     double NextAttack=0., NextSpawn=0.;
     TArray<TWeakObjectPtr<class AWarlockStoryTestEnemy>> Patrol;

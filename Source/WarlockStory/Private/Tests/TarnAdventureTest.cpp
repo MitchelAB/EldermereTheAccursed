@@ -1,6 +1,10 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/AudioComponent.h"
+#include "Sound/SoundWave.h"
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Animation/AnimationAsset.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -123,6 +127,30 @@ bool FTarnAdventureTest::RunTest(const FString&)
                 Aim(Book);
                 if (Now < Next) return false;
                 if (!TestTrue(TEXT("In reading range"), FVector::Dist(Pos, Book) < 250.)) return true;
+                TInlineComponentArray<UAudioComponent*> Layers(Pawn);
+                TSet<FName> Loops;
+                for (auto* Layer : Layers)
+                    if (const auto* Wave = Cast<USoundWave>(Layer->GetSound()); Wave && Wave->bLooping)
+                        Loops.Add(Wave->GetFName());
+                TestTrue(TEXT("Both ambient loops attached"), Loops.Contains(TEXT("A_TarnWind")) && Loops.Contains(TEXT("A_TarnWater")));
+                int32 Trees = 0, Blocked = 0, Clear = 0;
+                for (TActorIterator<AStaticMeshActor> It(World); It; ++It)
+                {
+                    auto* Mesh = It->GetStaticMeshComponent();
+                    if (!Mesh->GetStaticMesh() || Mesh->GetStaticMesh()->GetFName() != TEXT("SM_TarnFir")) continue;
+                    ++Trees;
+                    const auto Transform = Mesh->GetComponentTransform();
+                    auto Sweep = [&](double Y)
+                    {
+                        FHitResult Hit;
+                        return Mesh->SweepComponent(Hit,Transform.TransformPosition(FVector(-180,Y,200)),
+                            Transform.TransformPosition(FVector(180,Y,200)),FQuat::Identity,FCollisionShape::MakeCapsule(42.f,96.f));
+                    };
+                    if (Mesh->GetCollisionResponseToChannel(ECC_Pawn)==ECR_Block && Sweep(0)) ++Blocked;
+                    if (!Sweep(125)) ++Clear;
+                }
+                AddInfo(FString::Printf(TEXT("Fir sweeps loaded=%d blocked=%d clear=%d"), Trees,Blocked,Clear));
+                TestTrue(TEXT("Trunks block player capsules with room under branches"), Trees>0 && Blocked==Trees && Clear==Trees);
                 View->ReadBook();
                 if (!TestTrue(TEXT("The book unlocks Bone Spear"), View->Learned())) return true;
                 Stage = 6;

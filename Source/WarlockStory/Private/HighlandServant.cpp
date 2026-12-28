@@ -1,8 +1,11 @@
 #include "HighlandServant.h"
+#include "Components/CapsuleComponent.h"
+#include "WarlockStoryTestEnemy.h"
 
 #include "CollisionShape.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Materials/MaterialInterface.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "HighlandMagicComponent.h"
@@ -83,7 +86,11 @@ namespace HighlandServant
         void Pose(UHighlandWalkerBody& Body, AActor& Owner, double Age, double Dt, FVector Travel)
         {
             // Brief shoulder draw, crossing rake and slower recovery.
-            const double Time = Body.StrikeAge;
+            // Hold the draw before the fast crossing stroke. Contact at 0.40 seconds.
+            const double Time = Body.bGuard ? (Body.StrikeAge < .29 ? Body.StrikeAge * (.07/.29) : Body.StrikeAge-.22) : Body.StrikeAge;
+            const double Flinch = FMath::SmoothStep(0.,.055,Body.HitAge)*(1.-FMath::SmoothStep(.055,.34,Body.HitAge));
+            const double Kneel = FMath::SmoothStep(0.,.41,Body.FallAge);
+            const double Fold = FMath::SmoothStep(.19,.71,Body.FallAge);
             const double Draw = FMath::SmoothStep(0., .07, Time) * (1. - FMath::SmoothStep(.07, .18, Time));
             const double Rake = FMath::SmoothStep(.055, .18, Time) * (1. - FMath::SmoothStep(.22, .61, Time));
             const double Follow = FMath::SmoothStep(.16, .32, Time) * (1. - FMath::SmoothStep(.32, .71, Time));
@@ -121,13 +128,16 @@ namespace HighlandServant
             }
             const double Below = (Progress - 1.) * 185.;
             const double Unfold = FMath::SmoothStep(.19,.88,Age);
-            const double Lean = -23. * (1.-Unfold) - 3. * Pace + 4. * Draw - 12. * Rake;
-            const double Bob = -3. - 4. * Pace + 2.6 * Lift - 7. * (1.-Unfold) - 4. * Rake;
+            // Blend out the forward lean on impact so a hit during the rake still reads.
+            // The hand continues through its arc and the attack clock is unchanged.
+            const double Lean = (Body.bGuard ? -7.*(1.-Flinch)*(1.-Kneel) : 0.) + 12.*Flinch - 68.*Fold - 23.*(1.-Unfold) - 3.*Pace
+                + (4.*Draw - 12.*Rake)*(1.-Flinch);
+            const double Bob = -46.*Kneel - 3.*Flinch - 3. - 4. * Pace + 2.6 * Lift - 7. * (1.-Unfold) - 4. * Rake;
             const double Shift = (Body.Leg ? Body.SideA : -Body.SideA) * Lift * 2.4;
             const FVector Base = Body.Ground + FVector::UpVector * (Below + Bob)
                 + Forward * (12. * Rake - 3. * Draw) + Right * Shift;
             const FVector Pelvis = Base + FVector::UpVector * 92.;
-            const FRotator Torso(Lean, Body.Facing + Hand * (14. * Draw - 26. * Rake - 8. * Follow),
+            const FRotator Torso(Lean, Body.Facing + 14.*Body.HitSide*Flinch + Hand * (14. * Draw - 26. * Rake - 8. * Follow),
                 (Body.Leg ? -1. : 1.) * Lift * 1.55 + Hand * (6. * Follow - 4. * Draw));
             Body.SetWorldLocationAndRotation(Pelvis - Torso.RotateVector(FVector(0,0,92)), Torso);
             for (int32 I = 0; I < 2; ++I)
@@ -154,8 +164,22 @@ namespace HighlandServant
                 Body.Parts[I*4+3]->SetWorldLocationAndRotation(Foot, FRotator(Toe, Body.Facing, 0.));
                 const double Swing = FMath::Clamp(FVector::DotProduct(Body.Soles[1-I]-Body.Soles[I], Forward)*.36,-24.,24.);
                 const FVector Shoulder = Body.GetComponentTransform().TransformPosition(FVector(3.,21.1*Side,141.5));
-                FRotator Arm(Swing - 11. + (1.-Unfold)*42., Body.Facing, -Side * 2.);
-                if (Time < .71 && I == Body.StrikeArm)
+                FRotator Arm(15.*Flinch - 32.*Fold + Swing - 11. + (1.-Unfold)*42., Body.Facing, -Side * 2.);
+                if (Body.bGuard)
+                {
+                    // Both ossuary arms have the same straight rest pose. Raise
+                    // the striking hand wide, then sweep across at chest height.
+                    Arm.Pitch += (I ? 29. : 21.)*(1.-Fold);
+                    if (I == Body.StrikeArm && Time < .71)
+                    {
+                        const double Aim=FMath::Clamp((Body.StrikePoint-Shoulder).Rotation().Pitch,-20.,15.);
+                        Arm.Pitch += 83.*Draw + (75.+Aim)*Rake - 11.*Follow;
+                        Arm.Yaw += Side*(12.*Draw - 19.*Rake - 29.*Follow);
+                        Arm.Roll -= Side*9.*Draw;
+                    }
+                    else Arm.Pitch += 19.*Draw - 15.*Rake;
+                }
+                else if (Time < .71 && I == Body.StrikeArm)
                 {
                     const double Aim = FMath::Clamp((Body.StrikePoint - Shoulder).Rotation().Pitch, -24., 18.);
                     // The two original arm meshes have different resting elbow angles.
@@ -209,12 +233,34 @@ namespace HighlandServant
         }
     }
 
-    bool BindDungeonBody(AActor& Owner)
+    bool BindDungeonBody(AActor& Owner, bool bGuard)
     {
         if (Owner.FindComponentByClass<UHighlandWalkerBody>()) return true;
-        auto* Rig=Walker(Owner,Owner.GetActorLocation()-FVector(0,0,72));
+        const auto* Capsule=Owner.FindComponentByClass<UCapsuleComponent>();
+        const double Depth=bGuard && Capsule ? Capsule->GetScaledCapsuleHalfHeight() : 72.;
+        auto* Rig=Walker(Owner,Owner.GetActorLocation()-FVector(0,0,Depth),bGuard);
         if (!Rig) return false;
         Rig->Facing=Owner.GetActorRotation().Yaw;
+        Rig->GroundDepth=Depth;
+        Rig->bGuard=bGuard;
+        if (bGuard)
+        {
+            if (auto* Bone=LoadObject<UMaterialInterface>(nullptr,
+                TEXT("/Game/WarlockStory/Dev/Highland/Servant/M_WornGraveBone.M_WornGraveBone")))
+            {
+                const auto AgeBone=[Bone](UStaticMeshComponent* Part)
+                {
+                    const int32 Slot=Part->GetMaterialIndex(TEXT("GraveBone"));
+                    if (Slot!=INDEX_NONE) Part->SetMaterial(Slot,Bone);
+                };
+                AgeBone(Rig);
+                for (auto& Part:Rig->Parts) AgeBone(Part);
+            }
+            const FVector Offset=Owner.GetActorRightVector()*12.*Rig->SideA;
+            Rig->Soles[0]=FloorPoint(Owner,Rig->Ground+Offset);
+            Rig->Soles[1]=FloorPoint(Owner,Rig->Ground-Offset);
+            Pose(*Rig,Owner,2.,0.,FVector::ZeroVector);
+        }
         Rig->SetComponentTickEnabled(true);
         return true;
     }
@@ -325,9 +371,20 @@ void UHighlandWalkerBody::TickComponent(float Dt,ELevelTick TickType,FActorCompo
     Super::TickComponent(Dt,TickType,Fn);
     AActor* Pawn=GetOwner();
     if (!Pawn || Parts.Num()!=8 || Dt<=0.f) return;
-    const FVector Next=Pawn->GetActorLocation()-FVector(0,0,72);
+    StrikeAge=FMath::Min(2.,StrikeAge+Dt);
+    if (bGuard)
+    {
+        HitAge+=Dt;
+        if (CastChecked<AWarlockStoryTestEnemy>(Pawn)->GetState()==EWarlockStoryTestEnemyState::Defeated)
+        {
+            FallAge+=Dt;
+            StrikeAge=2.;
+        }
+    }
+    const FVector Next=Pawn->GetActorLocation()-FVector(0,0,GroundDepth);
     const FVector Travel=Next-Ground;
     Ground=Next;
     Facing=Pawn->GetActorRotation().Yaw;
-    HighlandServant::Pose(*this,*Pawn,Pawn->GetGameTimeSinceCreation(),Dt,Travel);
+    HighlandServant::Pose(*this,*Pawn,bGuard ? 2. : Pawn->GetGameTimeSinceCreation(),Dt,Travel);
+    if (FallAge>=.75) SetComponentTickEnabled(false);
 }

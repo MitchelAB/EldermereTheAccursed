@@ -12,7 +12,9 @@ name=DEST+"/L_TarnTrail"
 if LIB.does_asset_exist(name):
     raise RuntimeError("Preserving existing authored trail")
 ruin=imported("TarnSanctum","SM_TarnSanctum",True)
+from TarnFirCollision import trunk
 fir=imported("TarnSanctum","SM_TarnFir")
+trunk(fir)
 needles=surface_material("FirNeedles","""
 float v=field.cloud(m.xy*2+m.z)+.36*field.n(m.xz*37.);
 return float4(float3(.033,.059,.045)*v,.89);""",True)
@@ -69,7 +71,7 @@ def create():
         if z<-5: continue
         points.append((x,y))
         size=rng.uniform(.66,1.48)
-        dress(prop(f"Mountain fir {i}",fir,(x,y,z-.5),scale=size,yaw=rng.uniform(0,360)),
+        dress(prop(f"Mountain fir {i}",fir,(x,y,z-.5),scale=size,yaw=rng.uniform(0,360),solid=True),
               {"TarnBark":bark,"TarnNeedles":needles,"TarnTips":tips})
     cube=load("/Engine/BasicShapes/Cube")
     prop("Flagstone",cube,(228,-12.6,3.52),cut,(11.6,7.7,.32),solid=True)

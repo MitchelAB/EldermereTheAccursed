@@ -46,3 +46,15 @@ Run Scripts/AuthorVoidStudy.py through UnrealEditor-Cmd -run=pythonscript -NullR
 The owner accepted the Void study as the reference for every Void effect. Use [Preview Magic Schools](../Preview%20Magic%20Schools.cmd) for the comparative studies. Left and right step through six Accursed presentations, seven conventional presentations and six isolated Accursed contacts. The same room, camera start and materials remain in place. Only the sample and its local bounce change. [Preview Void Study](../Preview%20Void%20Study.cmd) preserves the original moving composition.
 
 Inspect edge clipping from the side, contrast against the target and light thresholds under movement. The study uses camera-facing animated materials. Illusion simulates optical displacement inside its sprite. Actual scene refraction, full volumetric depth, pose-driven hand animation and a dedicated accessibility pass remain open.
+
+
+### Rain arch review
+
+Launch [Preview Rain Arch](../Preview%20Rain%20Arch.cmd) for the isolated first-person study. Start with Void, hold right mouse to inspect, click left to cast and use wheel or arrows to change schools. Compare the five PNGs under Saved/Artifacts/RainArch at native size. Inspect hand highlights, visibility of the target through the arch, lantern mounting and the return to ambient light. This is an original non-canon environment. Owner review precedes wider use.
+
+The first capture clipped the arch tip and the lamps obscured stone detail. The second moved the camera back 180 cm, reduced the lamp power and fitted a pierced stone lancet to the far target. Wet paving edges, tree silhouettes, water highlights and hand detail need review in motion.
+
+
+### Village expressions
+
+Scripts/ReviewCastMotion.py creates an unsaved PIE study in Briarhaven, with the companion on the left and attacker on the right. Three stills isolate the neutral, closed-eye and reaction states from the campaign camera. These are staged head-and-shoulder checks with fixed poses. In-game movement uses the encounter clock and player position. The first study showed the attacker's irises obscured during neutral gaze. Re-measured the rendered openings and verified that both eyes now open and shut. The hood silhouette, mouth motion and eyelid seams still need production polish.

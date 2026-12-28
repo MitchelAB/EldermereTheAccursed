@@ -1,5 +1,9 @@
 #include "WarlockStoryTestEnemy.h"
+#include "HighlandServant.h"
+#include "VillageRoute.h"
 #include "TarnEnemies.h"
+#include "ChapterCreatureMotion.h"
+#include "PassageStrike.h"
 #include "TarnBeastMotion.h"
 #include "HighlandMagicComponent.h"
 
@@ -86,6 +90,12 @@ void AWarlockStoryTestEnemy::ApplyEncounterPresentation()
         Body->SetRelativeScale3D(FVector::OneVector);
         Body->SetRelativeLocation(FVector(0, 0, -GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight()));
         Sign->SetRelativeLocation(FVector(0, 0, 125));
+        if ((ActorHasTag(TEXT("PassageGuard")) && GetNetMode()!=NM_DedicatedServer
+            && HighlandServant::BindDungeonBody(*this,true)) || UChapterCreatureMotion::Install(*this,*Body))
+        {
+            Body->SetVisibility(false);
+            Sign->SetVisibility(false);
+        }
         if (TarnEnemies::IsPatroller(*this))
         {
             Sign->SetVisibility(false);
@@ -180,10 +190,11 @@ AWarlockStoryCharacter* AWarlockStoryTestEnemy::FindTarget() const
 
 void AWarlockStoryTestEnemy::RequestMove(const FVector& Destination, double Now)
 {
-    if (TarnEnemies::IsPatroller(*this))
+    // Both rehearsal spaces are authored without baked navigation. Use character
+    // movement in the open boss chamber, retaining collision, roots and leash.
+    const bool bChamber = EncounterDefinition && FVillageRoute::InDungeon(GetWorld());
+    if (bChamber || TarnEnemies::IsPatroller(*this))
     {
-        // The non-canon route has no navmesh. Keep normal collision and gravity
-        // while approaching the visible target or returning to the patrol.
         if (!bRooted && GetCharacterMovement()->IsMovingOnGround())
         {
             const FVector Direction=(Destination-GetActorLocation()).GetSafeNormal2D();
@@ -230,7 +241,7 @@ void AWarlockStoryTestEnemy::Tick(float DeltaSeconds)
         bMagicSuppressed &= !bSuppressionExpired;
         UpdatePresentation();
     }
-    if (BeastMotion && ImpactAt>0. && Now>=ImpactAt)
+    if (ImpactAt>0. && Now>=ImpactAt)
     {
         // Commit to the original direction and victim. No damage on a dodge or blocked swing.
         APawn* Victim=SwingTarget.Get();
@@ -329,17 +340,27 @@ void AWarlockStoryTestEnemy::Tick(float DeltaSeconds)
     }
     if (Now >= NextAttackTime && !bMagicSuppressed)
     {
-        if (TarnEnemies::IsPatroller(*this))
+        if (TarnEnemies::IsPatroller(*this) || (EncounterDefinition && !bPracticeCaster && !ToOpponent.IsNearlyZero()))
         {
             SetActorRotation(ToOpponent.GetSafeNormal2D().Rotation());
         }
         NextAttackTime = Now + Definition->AttackInterval;
-        if (BeastMotion)
+        // The map/encounter owns melee timing even when a visual rig is unavailable.
+        const bool bChapterMelee=EncounterDefinition && !bPracticeCaster
+            && GetWorld()->GetMapName()==TEXT("L_FirstPassage");
+        if (auto* Creature=FindComponentByClass<UChapterCreatureMotion>()) Creature->Strike(bChapterMelee);
+        if (BeastMotion || bChapterMelee || ActorHasTag(TEXT("PassageGuard")))
         {
             SwingTarget=Opponent;
-            ImpactAt=Now+.40;
-            RecoveryEnds=Now+.83;
-            BeastMotion->Strike();
+            ImpactAt=Now+PassageStrike::Contact;
+            RecoveryEnds=Now+PassageStrike::Recovery;
+            if (BeastMotion) BeastMotion->Strike();
+            else if (auto* Guard=FindComponentByClass<UHighlandWalkerBody>())
+            {
+                Guard->StrikeArm=1-Guard->StrikeArm;
+                Guard->StrikePoint=Opponent->GetActorLocation()+FVector(0,0,36);
+                Guard->StrikeAge=0.;
+            }
         }
         else UGameplayStatics::ApplyDamage(Opponent, Definition->AttackDamage, GetController(), this, nullptr);
     }
@@ -357,6 +378,18 @@ float AWarlockStoryTestEnemy::TakeDamage(float DamageAmount, const FDamageEvent&
     const float Adjusted = DamageAmount * (1.0f - Resistance);
     const float Applied = FMath::Clamp(Super::TakeDamage(Adjusted, DamageEvent, EventInstigator, DamageCauser), 0.0f, Health);
     Health -= Applied;
+    if (Applied>0.f && Health>0.f)
+    {
+        const AActor* Source=EventInstigator && EventInstigator->GetPawn() ? EventInstigator->GetPawn() : DamageCauser;
+        const double Side=Source ? FVector::DotProduct(GetActorRightVector(),
+            (GetActorLocation()-Source->GetActorLocation()).GetSafeNormal2D()) : 0.;
+        if (auto* Creature=FindComponentByClass<UChapterCreatureMotion>()) Creature->Recoil(Side);
+        if (auto* Guard=FindComponentByClass<UHighlandWalkerBody>())
+        {
+            Guard->HitAge=0.;
+            Guard->HitSide=Side;
+        }
+    }
     if (auto* Caster = EventInstigator ? Cast<AWarlockStoryCharacter>(EventInstigator->GetPawn()) : nullptr;
         Caster && Applied > 0.0f)
     {
@@ -366,10 +399,17 @@ float AWarlockStoryTestEnemy::TakeDamage(float DamageAmount, const FDamageEvent&
     }
     if (Health <= 0.0f)
     {
+        SwingTarget.Reset();
+        ImpactAt=0.;
         SetActorTickEnabled(false);
         StopMoving();
         GetCharacterMovement()->DisableMovement();
         SetState(EWarlockStoryTestEnemyState::Defeated);
+        if (ActorHasTag(TEXT("PassageGuard")))
+        {
+            SetActorEnableCollision(false);
+            Body->SetVisibility(false);
+        }
         if (TarnEnemies::IsPatroller(*this))
         {
             // Keep the actor alive for encounter completion, but clear the road
@@ -377,8 +417,6 @@ float AWarlockStoryTestEnemy::TakeDamage(float DamageAmount, const FDamageEvent&
             SetActorEnableCollision(false);
             if (BeastMotion)
             {
-                SwingTarget.Reset();
-                ImpactAt=0.;
                 BeastMotion->Collapse();
             }
             else

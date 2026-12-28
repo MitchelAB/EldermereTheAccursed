@@ -48,15 +48,21 @@ bool UWarlockStorySpellcastingComponent::TryPull(AWarlockStoryCharacter& Caster,
     auto* Campaign = Cast<AWarlockStoryCampaignController>(Caster.GetController());
     if (Campaign && Prop->ActorHasTag(TEXT("CampaignTutorialStone")))
     {
-        FTimerHandle CheckMovement;
-        GetWorld()->GetTimerManager().SetTimer(CheckMovement, FTimerDelegate::CreateWeakLambda(Campaign,
+        // Physics may publish its first displacement after a long frame.
+        // Check a bounded interval. RecordTutorialAction is idempotent.
+        const auto CheckMovement = FTimerDelegate::CreateWeakLambda(Campaign,
             [Campaign, Stone = TWeakObjectPtr<AWarlockStoryArcanePhysicsProp>(Prop), Origin, TowardCaster]()
             {
                 if (Stone.IsValid() && FVector::DotProduct(Stone->GetActorLocation() - Origin, TowardCaster) > 5.0)
                 {
                     Campaign->RecordTutorialAction(TEXT("GravityObstacles"));
                 }
-            }), 0.15f, false);
+            });
+        for (float Delay : {0.08f, 0.15f, 0.30f, 0.50f})
+        {
+            FTimerHandle Sample;
+            GetWorld()->GetTimerManager().SetTimer(Sample, CheckMovement, Delay, false);
+        }
     }
     return true;
 }

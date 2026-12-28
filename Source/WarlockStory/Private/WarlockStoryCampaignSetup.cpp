@@ -1,6 +1,9 @@
 #include "WarlockStoryCampaignSetup.h"
 
 #include "Blueprint/UserWidget.h"
+#include "VillageRoute.h"
+#include "Engine/AssetManager.h"
+#include "Engine/StreamableManager.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
@@ -21,6 +24,7 @@
 
 namespace
 {
+    constexpr TCHAR FirstPassage[] = TEXT("/Game/WarlockStory/Campaign/L_FirstPassage");
     constexpr TCHAR AwakeningMap[] = TEXT("/Game/WarlockStory/Dev/Opening/L_Awakening");
     const FName AwakeningGate(TEXT("RehearsalAwakened"));
     constexpr TCHAR DungeonRehearsalMap[] = TEXT("/Game/WarlockStory/Dev/Dungeon/L_DungeonBlockout");
@@ -31,7 +35,7 @@ namespace
     {
         FGuid RunId;
         return FParse::Param(FCommandLine::Get(), TEXT("WarlockChapterRehearsal"))
-            && WarlockStoryCampaignStore::TryGetIsolatedProfile(RunId);
+            && (WarlockStoryCampaignStore::TryGetIsolatedProfile(RunId) || WarlockStoryCampaignStore::IsLocalChapterProfile());
     }
 }
 
@@ -71,6 +75,14 @@ void AWarlockStoryCampaignController::OnPossess(APawn* InPawn)
     Super::OnPossess(InPawn);
     if (auto* DungeonPawn = Cast<AWarlockStoryCharacter>(InPawn); DungeonPawn && IsDungeonBlockout())
     {
+        // Load the rehearsal rig before first sight of the boss so its material
+        // permutations can finish compiling during the introductory lesson.
+        if (IsLocalController() && !CreaturePreload)
+            CreaturePreload=UAssetManager::GetStreamableManager().RequestAsyncLoad(
+                TArray<FSoftObjectPath>{
+                    FSoftObjectPath(TEXT("/Game/WarlockStory/Dev/Highland/SK_Stag.SK_Stag")),
+                    FSoftObjectPath(TEXT("/Game/WarlockStory/Dev/Highland/SK_Ram.SK_Ram")),
+                    FSoftObjectPath(TEXT("/Game/WarlockStory/Dev/Highland/SK_Spider.SK_Spider"))});
         DungeonPawn->GetResources()->OnHealthDepleted.RemoveAll(this);
         DungeonPawn->GetResources()->OnHealthDepleted.AddUObject(this, &ThisClass::OnDungeonHealthDepleted);
     }
@@ -131,7 +143,7 @@ bool AWarlockStoryCampaignController::ApplyCampaign(int32 Slot, UWarlockStoryCam
     return true;
 }
 
-bool AWarlockStoryCampaignController::CreateCampaign(int32 Slot, const FString& CharacterName, FName EntityId, FText& Message)
+bool AWarlockStoryCampaignController::CreateCampaign(int32 Slot, const FString& CharacterName, FName EntityId, FText& Message, FName Profession)
 {
     auto* State = GetPlayerState<AWarlockStoryPlayerState>();
     if (!CanManageCampaign() || !State || HasCampaign() || State->GetAncientEntity())
@@ -152,6 +164,12 @@ bool AWarlockStoryCampaignController::CreateCampaign(int32 Slot, const FString& 
     Record->CampaignId = FGuid::NewGuid();
     Record->CharacterName = Name;
     Record->EntityId = EntityId;
+    if (!Profession.IsNone())
+    {
+        const auto* Route=FVillageRoute::Find(Profession);
+        if (!Route) { Message=LOCTEXT("BadProfession","Choose a valid profession."); return false; }
+        Record->StoryGates.Add(Route->Gate());
+    }
     if (!WarlockStoryCampaignStore::Write(Slot, *Record, true))
     {
         Message = LOCTEXT("CreateFailed", "Could not create the campaign. Check that the slot is empty and writable.");
@@ -163,6 +181,7 @@ bool AWarlockStoryCampaignController::CreateCampaign(int32 Slot, const FString& 
         return false;
     }
 
+    bNewCharacter = true;
     Message = LOCTEXT("CampaignCreated", "Campaign created. Your entity binding has been saved.");
     return true;
 }
@@ -222,6 +241,7 @@ bool AWarlockStoryCampaignController::SaveCampaign()
 
 void AWarlockStoryCampaignController::PrepareStarterSpells()
 {
+    if (FVillageRoute::InVillage(GetWorld())) return;
     auto* CampaignPawn = Cast<AWarlockStoryCharacter>(GetPawn());
     auto* Casting = CampaignPawn ? CampaignPawn->GetSpellcasting() : nullptr;
     if (!Casting || !Casting->HasBegunPlay() || !ActiveCampaign)
@@ -271,7 +291,8 @@ bool AWarlockStoryCampaignController::CanEnterDungeonRehearsal() const
 
 bool AWarlockStoryCampaignController::EnterDungeonRehearsal(FText& Message)
 {
-    if ((NeedsAwakening() && !FPackageName::DoesPackageExist(AwakeningMap)) || !CanEnterDungeonRehearsal() || !FPackageName::DoesPackageExist(DungeonRehearsalMap))
+    const auto* Route=FVillageRoute::Find(ProfessionName());
+    if ((NeedsAwakening() && !FPackageName::DoesPackageExist(Route ? Route->Map() : FString(AwakeningMap))) || !CanEnterDungeonRehearsal() || !FPackageName::DoesPackageExist(Route ? FirstPassage : DungeonRehearsalMap))
     {
         Message = LOCTEXT("RehearsalUnavailable", "Dungeon rehearsal is unavailable.");
         return false;
@@ -282,13 +303,34 @@ bool AWarlockStoryCampaignController::EnterDungeonRehearsal(FText& Message)
         return false;
     }
 
+    if (bNewCharacter && NeedsAwakening() && Route)
+    {
+        bDungeonTravelRequested = true;
+        UGameplayStatics::OpenLevel(this, TEXT("/Game/WarlockStory/Campaign/Opening/L_BlackDawnOpening"),
+            true, FString::Printf(TEXT("PrologueSlot=%d"), ActiveSlot));
+        return true;
+    }
     OpenRehearsalMap(NeedsAwakening());
     return true;
 }
 
+FName AWarlockStoryCampaignController::ProfessionName() const
+{
+    if (ActiveCampaign)
+        for (const auto& Route:FVillageRoute::All())
+            if (ActiveCampaign->StoryGates.Contains(Route.Gate())) return Route.Profession;
+    return NAME_None;
+}
+
+FName AWarlockStoryCampaignController::VillageName() const
+{
+    const auto* Route=FVillageRoute::Find(ProfessionName());
+    return Route ? Route->Village : NAME_None;
+}
+
 bool AWarlockStoryCampaignController::NeedsAwakening() const
 {
-    return FParse::Param(FCommandLine::Get(), TEXT("WarlockAwakening"))
+    return (HasVillageRoute() || FParse::Param(FCommandLine::Get(), TEXT("WarlockAwakening")))
         && ActiveCampaign && !ActiveCampaign->StoryGates.Contains(AwakeningGate)
         && !ActiveCampaign->StoryGates.Contains(TutorialStartedGate);
 }
@@ -296,7 +338,9 @@ bool AWarlockStoryCampaignController::NeedsAwakening() const
 void AWarlockStoryCampaignController::OpenRehearsalMap(bool bOpening)
 {
     bDungeonTravelRequested = true;
-    UGameplayStatics::OpenLevel(this, FName(bOpening ? AwakeningMap : DungeonRehearsalMap), true,
+    const auto* Route=FVillageRoute::Find(ProfessionName());
+    const FName Target=bOpening && Route ? FName(*Route->Map()) : FName(bOpening ? AwakeningMap : (Route ? FirstPassage : DungeonRehearsalMap));
+    UGameplayStatics::OpenLevel(this, Target, true,
         FString::Printf(TEXT("%s=%d%s"), RehearsalSlotOption, ActiveSlot,
             !bOpening && IsAwakening() ? TEXT("?FromAwakening") : TEXT("")));
 }
@@ -328,6 +372,11 @@ bool AWarlockStoryCampaignController::TryResumeDungeonRehearsal()
         if (auto* PC = thisWeak.Get())
         {
             PC->EnterStaging();
+            if (PC->GetWorld()->GetMapName()==TEXT("L_FirstPassage"))
+            {
+                PC->BeginTutorialTrial();
+                PC->PreparePassage();
+            }
             if (PC->IsDungeonBlockout() && UGameplayStatics::HasOption(PC->GetWorld()->GetAuthGameMode()->OptionsString, TEXT("FromAwakening")))
             {
                 PC->PlayerCameraManager->StartCameraFade(1,0,1.3f,FLinearColor::Black);
@@ -342,7 +391,7 @@ bool AWarlockStoryCampaignController::TryResumeDungeonRehearsal()
 
 bool AWarlockStoryCampaignController::IsDungeonBlockout() const
 {
-    return AWarlockStoryCampaignGameMode::IsCampaignStaging(this) && GetWorld()->GetMapName() == TEXT("L_DungeonBlockout");
+    return AWarlockStoryCampaignGameMode::IsCampaignStaging(this) && FVillageRoute::InDungeon(GetWorld());
 }
 
 void AWarlockStoryCampaignController::OnDungeonHealthDepleted()
@@ -362,7 +411,7 @@ void AWarlockStoryCampaignController::OnDungeonHealthDepleted()
 
 void AWarlockStoryCampaignController::ReloadDungeonCheckpoint()
 {
-    UGameplayStatics::OpenLevel(this, FName(DungeonRehearsalMap), true,
+    UGameplayStatics::OpenLevel(this, FName(GetWorld()->GetMapName()==TEXT("L_FirstPassage") ? FirstPassage : DungeonRehearsalMap), true,
         FString::Printf(TEXT("%s=%d"), RecoverySlotOption, ActiveSlot));
 }
 

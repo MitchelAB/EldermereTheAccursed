@@ -79,6 +79,7 @@ private:
     UPROPERTY(EditDefaultsOnly, Category = "Summon")
     float AttackInterval = 0.8f;
 
+    TArray<FVector> Trail;
     TWeakObjectPtr<AActor> PreviousGoal;
     double NextAttack = 0.0;
     float AttackDamageMultiplier = 1.0f;

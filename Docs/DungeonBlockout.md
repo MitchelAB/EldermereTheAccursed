@@ -4,7 +4,7 @@ The [first playable chapter](FirstPlayableChapter.md) calls for a dungeon tutori
 
 ## Start a rehearsal
 
-Run `Scripts/LaunchDungeonBlockout.ps1 -FromOpening` to rehearse the chapter handoff. Select **Begin story** or **Characters**, create or load a character, and select **Enter the dungeon**. For a stable local profile, use [Play Eldermere.cmd](../Play%20Eldermere.cmd). The game saves the selected slot and loads it on arrival, keeping the character's permanent binding, starter kit, and saved progress. The route is an opt-in development shortcut. The approved first encounter and dungeon fall will be authored when their story and background inputs are available.
+Run the dungeon launcher with the -FromOpening switch for the older setup-to-blockout shortcut. Select **Begin story**, create or load a character and select **Enter the dungeon**. For the profession routes, cinematic and First Passage use the [village preview](Demo.md).
 
 Run the script without `-FromOpening` to enter the blockout directly and use its Campaign Setup menu. Both routes use a fresh isolated profile by default. Pass the same GUID printed by the launcher as `-Profile <GUID>` to continue a previous rehearsal. The rehearsal action appears only when opening the game with a valid isolated development profile and the opt-in launch mode.
 
@@ -12,7 +12,7 @@ Run the script without `-FromOpening` to enter the blockout directly and use its
 2. Resolve the physical lesson at the **Lesson exit** mechanism, then cross the span and interact with the far-side **Trial exit** to save.
 3. Go through the south arcade to the **Practice beast encounter** marker. Defeat the beast and interact with the marker again to save the victory.
 4. Return through the lesson room to the northwest **Escape passage** gate. Press **E**, turn into the obstacle passage, and cross the ruined exit. Passing the ordered thresholds saves the rehearsal.
-5. Press **E** at **Surface access gate** after the escape saves. Climb the stairs to the exterior landing, where the rehearsal ends. The landing is a development endpoint while village routing is pending.
+5. Press **E** at **Surface access gate** after the escape saves. Climb to the exterior landing. This older development map ends there. First Passage continues into the meadow.
 
 The passage doors read existing practice prerequisites. On reload, use the same profile GUID and reopen an eligible door by interacting. The normal opening, staging map, village routes, and campaign co-op admission retain their existing entry points. The blockout does not stand in for the approved background-specific dungeon fall.
 

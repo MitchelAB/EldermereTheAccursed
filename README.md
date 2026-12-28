@@ -1,8 +1,8 @@
 # Eldermere: The Accursed
 
-**Local single-player demo** · [Launch Eldermere](Play%20Eldermere.cmd) · [Controls and walkthrough](Docs/Demo.md)
+**Single-player chapter** | [Fresh village preview](Play%20Village%20Preview.cmd) | [Controls and walkthrough](Docs/Demo.md) | [Current verification](Docs/Roadmap.md)
 
-On the development PC, double-click Play Eldermere.cmd to reuse three isolated slots. Requires the existing UE 5.9 editor build.
+Use **Play Village Preview.cmd** on the development PC for a new three-slot profile each launch. Use [LaunchChapter.ps1](Scripts/LaunchChapter.ps1) to keep the same three rehearsal slots across launches. **Play Eldermere.cmd** runs the older watch scene for regression testing. These local launchers require the existing UE 5.9 editor build.
 
 
 A Windows PC first-person dark fantasy action RPG in Unreal Engine 5.9. Standalone campaign development is the priority. Co-op remains a background workstream with existing listen-server fixtures.
@@ -27,11 +27,13 @@ Use the explicit editor path if Windows has no registered association for `.upro
 
 ## Create or load a campaign
 
+Choose **Begin story** from the title menu, select an empty slot, enter a name, cycle professions and select an entity portrait. **Bind character** saves the permanent choice. Choose **Assign spell** and then **Start campaign**. The Black Dawn prologue plays before arrival in the chosen profession's village. To resume, select an occupied slot in the same profile and choose **Load campaign**. Persistent chapter slots live under `Saved/ChapterRehearsal`.
+
 Run the [Campaign Setup launcher](Scripts/LaunchCampaignSetup.ps1) for the separate setup map. Choose a slot, enter a name, and bind one of the approved ancient entities. The campaign can be loaded again after restarting. [Campaign setup and save behavior](Docs/CampaignSetup.md)
 
 ## Start the campaign prototype
 
-Launching the project as a game without an explicit map plays the real-time Black Dawn prologue and then opens Campaign Setup. Use **Skip opening** or **Esc** to go straight to creation or load an existing character. The setup panels show the provisional character and entity previews and the active character's staging spells. [Campaign setup controls](Docs/CampaignSetup.md)
+The default game map opens the title menu. Use the village preview or persistent chapter launcher for the profession routes. The dedicated [Campaign Setup](Docs/CampaignSetup.md) map and Arcane Testing Grounds remain available for isolated practice.
 
 ## Play the movement test map
 

@@ -44,6 +44,44 @@ def grid(n,m):
 
 
 coords=range(-LIMIT,LIMIT+1)
+if "--shore" in sys.argv:
+    from TarnShore import bank, shoreline, surface as strand
+    from math import tau
+    dst=dst.parent/"TarnShore"
+    dst.mkdir(exist_ok=True)
+    bpy.context.preferences.filepaths.save_version=0
+    bpy.context.preferences.filepaths.file_preview_type='NONE'
+    xs=range(-LIMIT,417)
+    export("SM_TarnBanks",[(x,y,bank(x,y)) for x in xs for y in coords],list(grid(len(xs),len(coords))))
+    # Scatter low, partially buried flakes around patches of exposed shore.
+    ends=shoreline()[1]
+    verts,faces=[],[]
+    for _ in range(182):
+        cx=rng.uniform(156,303)
+        cy=ends[round(cx)]+rng.uniform(-3.8,6)
+        for piece in range(rng.randint(4,12)):
+            x=cx+rng.gauss(0,.76)
+            y=cy+rng.gauss(0,.47)
+            z=strand(x,y)
+            if z<-6.13 or z>-3.2 or abs(x-242)<3: continue
+            yaw=.36*sin(x*.17)+rng.uniform(-.65,.65)
+            a=rng.uniform(.06,.36)
+            b=a*rng.uniform(.42,.85)
+            h=a*rng.uniform(.21,.47)
+            n=len(verts)
+            for j in range(6):
+                angle=tau*(j+rng.uniform(-.16,.16))/6
+                u,v=a*cos(angle),b*sin(angle)
+                dx,dy=u*cos(yaw)-v*sin(yaw),v*cos(yaw)+u*sin(yaw)
+                for scale,lift in ((1,-a),(.94,.21*h),(.7,h)):
+                    verts.append((x+scale*dx,y+scale*dy,z+lift+.15*dx-.19*dy))
+                i,k=n+j*3,n+(j+1)%6*3
+                faces.extend([(i,k,k+1,i+1),(i+1,k+1,k+2,i+2)])
+            faces.append(tuple(n+j*3+2 for j in range(6)))
+    export("SM_TarnShingle",verts,faces)
+    bpy.ops.wm.save_as_mainfile(filepath=str(dst/"TarnShore.blend"))
+    sys.exit(0)
+
 if "--cells" in sys.argv:
     for i in range(4):
         start = -LIMIT + 80*i

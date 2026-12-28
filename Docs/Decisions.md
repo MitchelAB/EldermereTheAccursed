@@ -49,3 +49,33 @@ The owner approved the first-person Void test as the art reference for all Void 
 ## Tarn presentation decisions
 
 Owner accepted the Void and Blood flight profiles. Preserve those materials while independently tuning the remaining schools. Keep the broader study art selectable without granting spells. The standalone intro uses the same forward profiles for Shadow and Soul while preserving their trace targeting. The viewer uses an articulated local body with terrain checks. The standalone dungeon attaches the same visual parts to its authoritative pawn without transferring navigation or damage to the mesh. These are development presentation choices.
+
+
+## Village preview isolation
+
+Use the approved profession mapping in VillageRouting.md. Keep village entry opt-in for the demo until replacements for proxy characters and route-specific dungeon spaces are reviewed. Preserve the previous watch encounter and isolate the village slots. The historical opening can be reviewed offline. The robbery stays in live Sequencer so village and bond can vary. Visual dressing has no blocking collision or gameplay authority.
+
+
+### Campaign tutorial and flight
+
+Owner direction extends the automatic awakening sequence through flight and collapse, superseding the earlier player-controlled stretch between manifestation and fall. Control returns for the dungeon lesson. Keep the development blockout and its tools separate from the chapter. A temporary shared Valemere overlook demonstrates the outdoor reveal. Its layout, landmarks, opponents and placement are provisional. No final regional exit routing or Stage 7 enemy design is established.
+
+
+### Character-first prologue
+
+Owner direction places the Black Dawn after confirming a new character. Begin story opens the shared creation and load panel. Starting the new character saves the binding and chosen spell before travel. A previously loaded character skips the film. A local British male timing voice is provisional. No narrator identity or new historical facts are established.
+
+
+### Black Dawn narrator selection
+
+The owner chose audition A (The Old Storyteller) for the opening. Retain the audition edit and existing shot timings. The choice establishes no narrator identity or canonical pronunciation.
+
+
+### Chapter review
+
+Keep the village preview as the fresh-start path and LaunchChapter.ps1 as the persistent rehearsal. Keep the watch fixture available separately. Respect saved display settings in all three. Preserve the cinematic flight requested after the original village handover. Treat player-controlled flight as a documented difference until the chapter is reviewed. No story, balance, save schema or spell access changes.
+
+
+### Three first dungeon studies
+
+Keep one First Passage traversal shell for the first village art pass. Select architecture with the profession route, never the bond. Preserve the authored lesson prop selection and physical seals. Geometry, timing and mood remain adjustable. Review sightlines and traversal before introducing divergent floor plans or changing level travel.

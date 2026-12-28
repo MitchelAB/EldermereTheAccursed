@@ -1,5 +1,7 @@
 # WarlockStory design integration audit
 
+> **Historical audit.** This snapshot predates the approved village routes, later content packages and current chapter. Keep the original findings and percentages as historical evidence. Use the [live roadmap](Roadmap.md) for status and the [chapter guide](Demo.md) for controls.
+
 ## Scope and classification
 
 Status applies to the requirement named in each row. A verified development fixture is distinct from a campaign feature. **Not integrated** means no working system or approved local integration was located. **Documented only** means the requirement appears in a verified design reference. **Planned** means the implementation is on the roadmap. **Partially implemented** identifies working or authored portions with outstanding acceptance. **Implemented but untested** means the relevant code and assets exist without gameplay verification. **Implemented and tested** is limited to the named scope and cited evidence. **Blocked** identifies a dependency preventing verification. **Conflicting with approved design** identifies an actual contradiction, including stale documentation where marked.

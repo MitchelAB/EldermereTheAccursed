@@ -1,5 +1,5 @@
 # First playable chapter — specification
-Approved sequence: Black Dawn cinematic → character creation (all approved entities/backgrounds) → background-dependent settlement and ordinary activity → background-specific attacker encounter → unwitnessed accidental magical self-defence → fall into abandoned dungeon after first Accursed interaction → entity-specific tutorial guidance/challenges and instinctive starting spells → first boss is corrupted supernatural beast → dungeon escape unlocks co-op immediately → leave region to travel alone or optionally cooperate. Boss placement in dungeon is proposed, not fixed. Chapter duration is determined by natural tutorial pacing.
+Approved sequence: character creation (all approved entities/backgrounds) → Black Dawn cinematic → background-dependent settlement and ordinary activity → background-specific attacker encounter → unwitnessed accidental magical self-defence → fall into abandoned dungeon after first Accursed interaction → entity-specific tutorial guidance/challenges and instinctive starting spells → first boss is corrupted supernatural beast → dungeon escape unlocks co-op immediately → leave region to travel alone or optionally cooperate. Boss placement in dungeon is proposed, not fixed. Chapter duration is determined by natural tutorial pacing.
 
 ## Shell acceptance (proposed engineering gate, not final first playable)
 - The shell supports the three approved entity records and can use a clearly labelled fixture background while character creation and the introductory variants are built.
@@ -8,13 +8,15 @@ Approved sequence: Black Dawn cinematic → character creation (all approved ent
 - Test boss can be defeated with fixture abilities; temporary assets and text/voice stand-ins clearly labelled.
 - Save/load, basic UI, input and corruption event hooks work; no final art required.
 
-Campaign Setup rehearses the tutorial, beast fight and escape in staging. Its optional practice victory and ordered passage use their own saved flags. Boss mechanics, location, final presentation, and the chapter gate that opens campaign co-op remain open.
+## Current standalone route
 
-The [standalone dungeon blockout](DungeonBlockout.md) tests those mechanics with blocking walls and passage doors before the authored dungeon is produced. The isolated launcher can now rehearse opening, character creation or load, and dungeon arrival in one run. Its development shortcut carries the selected save across maps. The approved first encounter, fall, and first entry into the dungeon still rely on the background package and story work.
+[Play Village Preview](Demo.md) runs the profession route. A new character binds one entity, chooses a starter and enters the Black Dawn prologue before arriving in the village. Loading a saved character uses saved flags. The [Black Dawn](BlackDawn.md) began in Everlight exactly 15 years before the campaign. Its cause remains reserved for mandatory story design.
 
-The blockout lesson span tests physical progression for each binding with stone clearance, a nearby raised servant, or a proxy blood bridge. The route and interaction presentation remain provisional. [Playtest details](DungeonBlockout.md#entity-mechanisms)
+After the worktable and companion interactions the player follows the escort outside. The automatic robbery, manifestation, flight and breaking ground lead to First Passage. The later owner direction extended the cinematic through the flight. The original handover describes playable flight. Keep the distinction visible during acceptance.
 
-The real-time standalone opening takes the player through Everlight 15 years before the campaign, one catastrophic night, the brief black sunrise and restored daylight, then enters Campaign Setup. The present acceptance focus is the single-player path. Co-op admission stays covered by the separate background fixture. Save the definitive Black Dawn explanation for the mandatory campaign path after the story team establishes it. [Black Dawn continuity](BlackDawn.md)
+Each profession selects a crypt, fortress or partially submerged settlement. [Dungeon landmarks](Demo.md#find-each-dungeon) vary across the lesson hall, gallery, beast hall and escape. All three still share collision, two guard positions, the escape stairs and a prototype meadow. The stone, servant and blood bridge depend on the bond. Save at the far altar and again after the beast. Unique layouts, full set dressing and [exit destinations](ValemereExitBrief.md) remain open.
+
+The [standalone blockout](DungeonBlockout.md), practice room and watch scene remain separate regression fixtures.
 
 ## Full first playable acceptance (proposed test checklist)
 All three [approved entities](AncientEntities.md) and all approved backgrounds must be playable from character creation through the escape. Each entity needs its permanent passive, three exclusive ultimates, corruption behaviour, distinctive starting spells, guidance, and dungeon challenge. Each background needs its approved encounter. Verify the boss, escape, and save/load of the bound entity in standalone. Placeholder assets are allowed. Tutorial length follows the time needed to teach the mechanics.
@@ -23,12 +25,8 @@ The background [co-op admission fixture](CoopAdmissionFixture.md) covers the pro
 
 Defeat in the first dungeon returns the player to the dungeon entrance. The standalone rehearsal reloads saved progress and resets transient combat. [Dungeon retry](DungeonBlockout.md#defeat-and-retry)
 
-## What village routing means
+## Approved opening route update
 
-After character creation, the campaign uses the chosen background to select the opening settlement, everyday activity and attacker encounter. The bound ancient entity determines magical access and tutorial guidance. Choosing an entity alone does not choose a village. The demo skips this introduction and enters the dungeon rehearsal. The exterior landing after the dungeon is a separate transition.
+[Starting village routing and awakening](VillageRouting.md) supersedes earlier pending assignments and the watch rehearsal. Farmer, Woodcutter and Carpenter begin in Briarhaven (burial crypt, corrupted stag). Blacksmith and Miner begin in Stonebrook (mountain fortress, corrupted ram). Herbalist and Fisherman begin in Mistwood (partially submerged settlement, corrupted giant wetland spider). Profession never limits the permanent bond. All seven can select any of the three entities.
 
-Routing remains pending. Keep the background-to-settlement assignments, locations and encounter details open until the background package is approved and available. Terrain studies do not establish campaign destinations.
-
-## Standalone awakening rehearsal
-
-The local demo bridges setup and dungeon with an isolated watch scene. The unlit brazier, generic attacker, location, colours and timing are reversible proxies for the ordinary task and unwitnessed reflex. No cause of the curse, background or settlement is assigned. The menu preselects a starter for testing. Manual spell controls begin in the dungeon. Background-specific village and forest routing remains pending.
+The villager leads the player outside the settlement. Sequencer presents the robbery, the companion's death, the threat and an involuntary lethal manifestation without surviving witnesses. The handover calls for player-controlled flight before the accidental fall. See the current rehearsal change above. Controlled spells start in the dungeon with one two-handed slot. The Withered King's awakening uses deep crimson and charcoal. Escape must unlock private co-op. The rehearsal records eligibility locally. Joining a live campaign remains open. The specific village plans, dialogue and performance direction remain provisional. Stage 7 is on hold.

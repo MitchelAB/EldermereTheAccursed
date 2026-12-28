@@ -7,6 +7,8 @@
 #include "WarlockStoryCampaignSetup.h"
 #include "WarlockStoryCharacter.h"
 #include "WarlockStoryEnemyDefinition.h"
+#include "VillageRoute.h"
+#include "Engine/StaticMesh.h"
 #include "WarlockStoryPlayerState.h"
 #include "WarlockStoryResourcesComponent.h"
 #include "WarlockStoryTestEnemy.h"
@@ -58,10 +60,12 @@ FText AWarlockStoryTutorialCheckpoint::GetInteractionPrompt_Implementation() con
 {
     if (EncounterDefinition)
     {
-        return LOCTEXT("InspectBeast", "Use beast encounter marker");
+        if (const auto* Opponent=ActiveEnemy.Get())
+            return Opponent->GetHealth()>0.f ? FText::GetEmpty() : LOCTEXT("ClaimBeast", "Save victory");
+        return LOCTEXT("InspectBeast", "Touch the beast altar");
     }
-    return bExitCheckpoint ? LOCTEXT("InspectExit", "Inspect trial exit")
-        : LOCTEXT("InspectEntry", "Begin practice trial");
+    return bExitCheckpoint ? LOCTEXT("InspectExit", "Save at the altar")
+        : LOCTEXT("InspectEntry", "Inspect the altar");
 }
 
 void AWarlockStoryTutorialCheckpoint::Interact_Implementation(APawn* InstigatorPawn)
@@ -138,9 +142,22 @@ void AWarlockStoryTutorialCheckpoint::UseEncounter(AWarlockStoryCampaignControll
         Campaign.ClientMessage(LOCTEXT("BlockedBeast", "The beast's spawn is blocked. Clear the area and try again.").ToString());
         return;
     }
-    Enemy->ConfigureEncounter(*EncounterDefinition);
+    UWarlockStoryEnemyDefinition* Selected=EncounterDefinition.Get();
+    if (const auto* Route=FVillageRoute::Find(Campaign.ProfessionName()))
+    {
+        const FString Name=TEXT("SM_")+Route->Boss.ToString()+TEXT("Study");
+        const FString Path=FString::Printf(TEXT("/Game/WarlockStory/Dev/Highland/%s.%s"),*Name,*Name);
+        if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Path))
+        {
+            Selected=DuplicateObject<UWarlockStoryEnemyDefinition>(Selected,Enemy);
+            Selected->BodyMesh=Mesh;
+            Selected->DisplayName=FText::FromString(TEXT("Corrupted ")+Route->Boss.ToString());
+        }
+    }
+    Enemy->ConfigureEncounter(*Selected);
     Enemy->FinishSpawning(SpawnTransform);
     ActiveEnemy = Enemy;
+    Campaign.EncounterOpponent=Enemy;
     Resources->RestoreHealth(Resources->GetMaxHealth());
     Resources->RestoreMana(Resources->GetMaxMana());
 }

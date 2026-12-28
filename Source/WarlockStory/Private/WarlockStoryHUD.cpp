@@ -41,6 +41,10 @@ void AWarlockStoryHUD::OpenSpellLoadout()
     {
         LoadoutInput->BindKey(Key, IE_Pressed, this, &AWarlockStoryHUD::HandleLoadoutKey);
     }
+    const FKey Bound=UWarlockStoryInputBindings::GetBoundKey(Player,UWarlockStoryInputBindings::SpellLoadoutMapping);
+    if (Bound.IsValid() && Bound!=EKeys::Tab && Bound!=EKeys::Escape && Bound!=EKeys::Enter
+        && Bound!=EKeys::Left && Bound!=EKeys::Right && Bound!=EKeys::Down && Bound!=EKeys::Up)
+        LoadoutInput->BindKey(Bound,IE_Pressed,this,&AWarlockStoryHUD::CloseSpellLoadout);
     Player->PushInputComponent(LoadoutInput);
 }
 
@@ -82,6 +86,9 @@ void AWarlockStoryHUD::HandleLoadoutKey(FKey Key)
     UWarlockStorySpellcastingComponent& Spells = *Character->GetSpellcasting();
     const auto& Available = Spells.GetAvailableSpells();
     LoadoutStatus = FText::GetEmpty();
+    const bool bPassage=GetWorld()->GetMapName()==TEXT("L_FirstPassage");
+    if (bPassage && (Key==EKeys::Up || Key==EKeys::Down))
+        Key=Key==EKeys::Up ? EKeys::Left : EKeys::Right;
     if (Key == EKeys::Up || Key == EKeys::Down)
     {
         if (AWarlockStoryCampaignGameMode::IsCampaignStaging(this))
@@ -98,7 +105,7 @@ void AWarlockStoryHUD::HandleLoadoutKey(FKey Key)
         for (int32 Step = 0; Step < Available.Num(); ++Step)
         {
             SelectedSpell = (SelectedSpell + Available.Num() + Direction) % Available.Num();
-            if (!bPractice || Spells.CanUseSpell(Available[SelectedSpell]))
+            if ((!bPractice && !bPassage) || Spells.CanUseSpell(Available[SelectedSpell]))
             {
                 break;
             }
@@ -117,11 +124,13 @@ void AWarlockStoryHUD::HandleLoadoutKey(FKey Key)
             if ((Index == SelectedSlot || Spells.GetSlotSpell(Slot) == Available[SelectedSpell])
                 && Spells.GetSlotCooldownRemaining(Slot) > 0.0f)
             {
-                LoadoutStatus = LOCTEXT("WaitForCooldown", "Wait for both slots to finish cooling.");
+                LoadoutStatus = bPassage ? LOCTEXT("WaitForPrimary", "Your current spell is still cooling down.")
+                    : LOCTEXT("WaitForCooldown", "Wait for both slots to finish cooling.");
                 return;
             }
         }
         Spells.RequestEquipSpell(static_cast<EWarlockStorySpellSlot>(SelectedSlot), SelectedSpell);
+        if (bPassage && Spells.GetPrimarySpell()==Available[SelectedSpell].Get()) CloseSpellLoadout();
     }
 }
 
@@ -277,6 +286,42 @@ void AWarlockStoryHUD::DrawHUD()
             FLinearColor::White,22+14*S,Top+39*S,nullptr,S);
         return;
     }
+    if (GetWorld()->GetMapName()==TEXT("L_FirstPassage"))
+    {
+        if (IsSpellLoadoutOpen()) DrawPassageSpells(*Character->GetSpellcasting());
+        else DrawPassagePanel(*Character);
+    }
+    else DrawStandardPanel(Character);
+    if (IsSpellLoadoutOpen()) return;
+    const float CenterX = Canvas->ClipX * 0.5f;
+    const float CenterY = Canvas->ClipY * 0.5f;
+    DrawRect(FLinearColor(0, 0, 0, 0.75f), CenterX - 3.0f, CenterY - 3.0f, 6.0f, 6.0f);
+    DrawRect(FLinearColor::White, CenterX - 1.0f, CenterY - 1.0f, 2.0f, 2.0f);
+
+    if (AActor* Target = Character->FindInteractionTarget())
+    {
+        const FText Action = IWarlockStoryInteractable::Execute_GetInteractionPrompt(Target);
+        if (!Action.IsEmpty())
+        {
+            const FKey Key = UWarlockStoryInputBindings::GetBoundKey(GetOwningPlayerController(),
+                UWarlockStoryInputBindings::InteractMapping);
+            const FString Prompt = Key.IsValid()
+                ? FText::Format(LOCTEXT("Prompt", "[{0}] {1}"), Key.GetDisplayName(), Action).ToString()
+                : Action.ToString();
+            float Width = 0.0f;
+            float Height = 0.0f;
+            const float PromptScale = FMath::Clamp(Canvas->ClipX / 1260.f, 1.f, 1.45f);
+            GetTextSize(Prompt, Width, Height, nullptr, PromptScale);
+            const float Left = CenterX - Width * 0.5f;
+            const float Top = CenterY + 24.0f;
+            DrawRect(FLinearColor(0, 0, 0, 0.72f), Left - 8.0f, Top - 4.0f, Width + 16.0f, Height + 8.0f);
+            DrawText(Prompt, FLinearColor::White, Left, Top, nullptr, PromptScale);
+        }
+    }
+}
+
+void AWarlockStoryHUD::DrawStandardPanel(const AWarlockStoryCharacter* Character)
+{
     const UWarlockStoryResourcesComponent* Resources = Character->GetResources();
     if (const auto* Campaign = Cast<AWarlockStoryCampaignController>(GetOwningPlayerController()))
     {
@@ -378,31 +423,6 @@ void AWarlockStoryHUD::DrawHUD()
     DrawSlot(EWarlockStorySpellSlot::AbilityTwo, LOCTEXT("AbilityTwo", "Ability 2"),
         UWarlockStoryInputBindings::CastAbilityTwoMapping, Canvas->ClipY - 119.0f);
 
-    const float CenterX = Canvas->ClipX * 0.5f;
-    const float CenterY = Canvas->ClipY * 0.5f;
-    DrawRect(FLinearColor(0, 0, 0, 0.75f), CenterX - 3.0f, CenterY - 3.0f, 6.0f, 6.0f);
-    DrawRect(FLinearColor::White, CenterX - 1.0f, CenterY - 1.0f, 2.0f, 2.0f);
-
-    if (AActor* Target = Character->FindInteractionTarget())
-    {
-        const FText Action = IWarlockStoryInteractable::Execute_GetInteractionPrompt(Target);
-        if (!Action.IsEmpty())
-        {
-            const FKey Key = UWarlockStoryInputBindings::GetBoundKey(GetOwningPlayerController(),
-                UWarlockStoryInputBindings::InteractMapping);
-            const FString Prompt = Key.IsValid()
-                ? FText::Format(LOCTEXT("Prompt", "[{0}] {1}"), Key.GetDisplayName(), Action).ToString()
-                : Action.ToString();
-            float Width = 0.0f;
-            float Height = 0.0f;
-            const float PromptScale = FMath::Clamp(Canvas->ClipX / 1260.f, 1.f, 1.45f);
-            GetTextSize(Prompt, Width, Height, nullptr, PromptScale);
-            const float Left = CenterX - Width * 0.5f;
-            const float Top = CenterY + 24.0f;
-            DrawRect(FLinearColor(0, 0, 0, 0.72f), Left - 8.0f, Top - 4.0f, Width + 16.0f, Height + 8.0f);
-            DrawText(Prompt, FLinearColor::White, Left, Top, nullptr, PromptScale);
-        }
-    }
 }
 
 void AWarlockStoryHUD::DrawResource(const FText& Label, float Current, float Max, FLinearColor Color, float Y)
@@ -414,6 +434,126 @@ void AWarlockStoryHUD::DrawResource(const FText& Label, float Current, float Max
     DrawText(Value, FLinearColor::White, Left, Y);
     DrawRect(FLinearColor(0.03f, 0.03f, 0.04f, 0.8f), Left, Y + 17.0f, Width, 8.0f);
     DrawRect(Color, Left, Y + 17.0f, Width * FMath::Clamp(Current / Max, 0.0f, 1.0f), 8.0f);
+}
+
+// Keep the reading area inside a centred 2:1 frame on ultrawide screens.
+// World-space reticle and interaction prompts remain on the true view centre.
+void AWarlockStoryHUD::DrawPassagePanel(const AWarlockStoryCharacter& Hero)
+{
+    const auto* PC=Cast<AWarlockStoryCampaignController>(GetOwningPlayerController());
+    if (!PC || !PC->HasCampaign()) return;
+    const float S=FMath::Clamp(FMath::Min(Canvas->ClipX/1280.f,Canvas->ClipY/850.f),.8f,2.5f);
+    const float X=FMath::RoundToFloat(FMath::Max(0.f,(Canvas->ClipX-Canvas->ClipY*2.f)*.5f)+26*S);
+    const FLinearColor Ink(.008f,.006f,.009f,.81f),Gold(.88f,.61f,.30f),Paper(.98f,.91f,.78f);
+    const FString Goal=PC->GetTutorialObjective().ToString();
+    if (!Goal.IsEmpty())
+    {
+        float W,H;
+        GetTextSize(Goal,W,H,nullptr,1.f);
+        const float FontScale=FMath::Min(S*1.25f,(Canvas->ClipX-2*X-40*S)/FMath::Max(1.f,W));
+        DrawRect(Ink,X,24*S,W*FontScale+32*S,H*FontScale+20*S);
+        DrawRect(Gold,X,24*S,2*S,H*FontScale+20*S);
+        DrawText(Goal,Paper,X+16*S,33*S,nullptr,FontScale);
+    }
+
+    const auto* Casts=Hero.GetSpellcasting();
+    const auto* Spell=Casts->GetPrimarySpell();
+    const auto* Vitals=Hero.GetResources();
+    const auto* State=Hero.GetPlayerState<AWarlockStoryPlayerState>();
+    const auto* Entity=State ? State->GetActiveEntity() : nullptr;
+    const bool Corruption=Entity && !Entity->CorruptionEventDeltas.IsEmpty();
+    const float Top=Canvas->ClipY-(Corruption ? 189.f : 161.f)*S;
+    const float Left=X+15*S;
+    DrawRect(Ink,X,Top,334*S,(Corruption?162.f:134.f)*S);
+    DrawRect(Gold,X,Top,334*S,S);
+    const auto Key=[PC](FName Mapping)
+    {
+        const auto Bound=UWarlockStoryInputBindings::GetBoundKey(PC,Mapping);
+        return Bound.IsValid() ? Bound.GetDisplayName().ToString() : FString(TEXT("Unbound"));
+    };
+    const FString CastKey=Key(UWarlockStoryInputBindings::CastPrimaryMapping);
+    const FString BookKey=Key(UWarlockStoryInputBindings::SpellLoadoutMapping);
+    const FString Title=Spell ? Spell->DisplayName.ToString() : TEXT("Choose a spell");
+    const FString Book=FString::Printf(TEXT("[%s]  Spells"),*BookKey);
+    float TextWidth,TextHeight;
+    GetTextSize(Book,TextWidth,TextHeight,nullptr,1.f);
+    const float BookScale=FMath::Min(1.f,122.f/FMath::Max(TextWidth,1.f));
+    const float BookWidth=TextWidth*BookScale;
+    DrawText(Book,Gold,X+(319.f-BookWidth)*S,Top+13*S,nullptr,S*BookScale);
+    GetTextSize(Title,TextWidth,TextHeight,nullptr,1.f);
+    DrawText(Title,Paper,Left,Top+9*S,nullptr,S*FMath::Min(1.35f,(292.f-BookWidth)/FMath::Max(TextWidth,1.f)));
+    if (Spell)
+    {
+        const float Wait=Casts->GetPrimaryCooldownRemaining();
+        const bool Low=Vitals->GetMana()<Spell->ManaCost;
+        const FString Status=Casts->IsCharging() ? TEXT("Release to cancel") : Wait>0.f ?
+            FString::Printf(TEXT("%.1f s"),Wait) : Low ? TEXT("Low mana") : TEXT("Ready");
+        const FString Line=FString::Printf(TEXT("[%s]    %g mana    /    %s"),*CastKey,Spell->ManaCost,*Status);
+        GetTextSize(Line,TextWidth,TextHeight,nullptr,1.f);
+        DrawText(Line,Low ? FLinearColor(1.f,.51f,.33f) : Paper,Left,Top+36*S,nullptr,
+            S*FMath::Min(1.06f,304.f/FMath::Max(1.f,TextWidth)));
+    }
+    const auto Meter=[&](const TCHAR* Name,float Value,float Maximum,FLinearColor Color,int32 Row)
+    {
+        const float Y=Top+(62.f+28.f*Row)*S;
+        const float Fill=Maximum>0 ? FMath::Clamp(Value/Maximum,0.f,1.f) : 0.f;
+        DrawText(Name,Paper,Left,Y,nullptr,S);
+        DrawRect(FLinearColor(.074f,.061f,.066f),Left+88*S,Y+5*S,137*S,7*S);
+        DrawRect(Color,Left+88*S,Y+5*S,137*S*Fill,7*S);
+        const FString Readout=FString::Printf(TEXT("%d / %d"),FMath::RoundToInt(Value),FMath::RoundToInt(Maximum));
+        GetTextSize(Readout,TextWidth,TextHeight,nullptr,S);
+        DrawText(Readout,Paper,X+319*S-TextWidth,Y,nullptr,S);
+    };
+    Meter(TEXT("Health"),Vitals->GetHealth(),Vitals->GetMaxHealth(),FLinearColor(.69f,.102f,.073f),0);
+    Meter(TEXT("Mana"),Vitals->GetMana(),Vitals->GetMaxMana(),FLinearColor(.115f,.39f,.73f),1);
+    if (Corruption) Meter(TEXT("Corruption"),State->GetCorruption(),AWarlockStoryPlayerState::MaxCorruption,
+        FLinearColor(.49f,.17f,.61f),2);
+}
+
+void AWarlockStoryHUD::DrawPassageSpells(const UWarlockStorySpellcastingComponent& Spells)
+{
+    const auto& Options=Spells.GetAvailableSpells();
+    if (!Options.IsValidIndex(SelectedSpell) || !Options[SelectedSpell]) { CloseSpellLoadout(); return; }
+    const auto* Focus=Options[SelectedSpell].Get();
+    const auto* Equipped=Spells.GetPrimarySpell();
+    const auto* State=GetOwningPlayerController()->GetPlayerState<AWarlockStoryPlayerState>();
+    const auto* Entity=State ? State->GetActiveEntity() : nullptr;
+    const float S=FMath::Clamp(FMath::Min(Canvas->ClipY/790.f,Canvas->ClipX/1100.f),.65f,2.5f);
+    const float X=Canvas->ClipX*.5f-324*S,Y=Canvas->ClipY*.5f-203*S;
+    const FLinearColor Gold(.93f,.65f,.33f),Ivory(.94f,.883f,.77f),Muted(.63f,.57f,.50f);
+    auto Label=[&](const FString& Value,float U,float V,float FontSize,FLinearColor Color,float Width)
+    {
+        float W,H;
+        GetTextSize(Value,W,H,nullptr,1.f);
+        DrawText(Value,Color,X+U*S,Y+V*S,nullptr,S*FMath::Min(FontSize,Width/FMath::Max(W,1.f)));
+    };
+    DrawRect(FLinearColor(.004f,.003f,.006f,.38f),0,0,Canvas->ClipX,Canvas->ClipY);
+    DrawRect(FLinearColor(.016f,.012f,.014f,.98f),X,Y,648*S,406*S);
+    for (float V:{0.f,404.f}) DrawRect(Gold,X,Y+V*S,648*S,2*S);
+    Label(TEXT("Spellbook"),28,20,1.85f,Gold,280);
+    if (Entity) Label(Entity->DisplayName.ToString(),374,26,1.24f,Ivory,244);
+    const int32 First=FMath::Clamp(SelectedSpell-2,0,FMath::Max(0,Options.Num()-5));
+    for (int32 I=First;I<Options.Num() && I<First+5;++I)
+    {
+        const auto* Item=Options[I].Get();
+        if (!Item) continue;
+        const float V=72.f+41.f*(I-First);
+        const bool Chosen=I==SelectedSpell;
+        if (Chosen)
+        {
+            DrawRect(FLinearColor(.16f,.092f,.047f),X+20*S,Y+V*S,608*S,37*S);
+            DrawRect(Gold,X+20*S,Y+V*S,2*S,37*S);
+        }
+        const auto* Schools=StaticEnum<EWarlockStoryMagicSchool>();
+        Label(Item->DisplayName.ToString(),35,V+8,1.24f,Chosen ? Gold : Ivory,238);
+        Label(Schools->GetDisplayNameTextByValue(static_cast<int64>(Item->School)).ToString(),282,V+9,1.05f,Muted,154);
+        if (Item==Equipped) Label(TEXT("Equipped"),486,V+9,1.08f,Gold,126);
+    }
+    const FString Stats=FString::Printf(TEXT("%g mana     /     %g s cooldown"),Focus->ManaCost,Focus->CooldownSeconds);
+    Label(Stats,30,283,1.14f,Gold,570);
+    Label(LoadoutStatus.IsEmpty()?Focus->Description.ToString():LoadoutStatus.ToString(),30,313,1.06f,Ivory,586);
+    DrawRect(FLinearColor(.25f,.16f,.09f),X+28*S,Y+351*S,592*S,S);
+    Label(TEXT("Arrow keys   Choose        Enter   Equip        Esc   Close"),30,367,1.1f,Ivory,580);
 }
 
 #undef LOCTEXT_NAMESPACE
