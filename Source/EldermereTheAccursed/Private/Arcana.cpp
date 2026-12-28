@@ -95,6 +95,7 @@ bool UArcana::Validate(EAim Mode,float Range,const FMark& Mark) const
     else if(Mode!=EAim::Direction)
     {
         if(!Object || Object->ActorHasTag("Protected"))return false;
+        if(Mode==EAim::Vitality && (!Hero()->Range || !Hero()->Range->Story || !Hero()->Range->Story->DrainEligible(Object)))return false;
         if(Mode==EAim::Enemy && !Object->ActorHasTag("Enemy"))return false;
         if(Mode==EAim::Ally && (!Object->ActorHasTag("Ally") || Object->GetOwner()!=GetOwner()))return false;
         if(Mode==EAim::Remains && !Object->ActorHasTag("Remains"))return false;
@@ -129,11 +130,21 @@ bool UArcana::Start(int32 Slot,FMark Mark)
     if(!Hero()->Walking() && Hero()->GetVelocity().Size2D()<5)
         Hero()->SetActorRotation(FRotator(0,Facing,0));
     if(A.Heavy)Hero()->GetCharacterMovement()->MaxWalkSpeed=Hero()->WalkSpeed*HeavySpeed;
-    if(A.Rhythm==ERhythm::Instant)Release();
+    if(A.Aim==EAim::Vitality)
+    {
+        Mana-=A.Cost;
+        ChannelKey=Keys[Slot];
+        LastArt=Id;Gesture=0;
+        ++Releases;
+        if(Deliver)Deliver(Id,Pending);
+    }
+    else if(A.Rhythm==ERhythm::Instant)Release();
     return true;
 }
 void UArcana::Interrupt()
 {
+    if(Active==Starter::Drain && OnInterrupted)OnInterrupted();
+    ChannelKey=EKeys::Invalid;
     Active=-1;
     Clock=0;
     Hero()->GetCharacterMovement()->MaxWalkSpeed=Hero()->WalkSpeed;
@@ -256,12 +267,21 @@ void UArcana::TickComponent(float Dt,ELevelTick Type,FActorComponentTickFunction
         else
         {
             const FArt& Art=Library[Active];
-            if(Art.Rhythm==ERhythm::Sustained && Channel)
+            if(Art.Aim==EAim::Vitality)
+            {
+                if(!GetOwner()->HasAuthority() || !Channel || !Validate(Art.Aim,Art.Range,Pending))Interrupt();
+                else
+                {
+                    Facing=(Pending.Object->GetActorLocation()-Hero()->GetActorLocation()).Rotation().Yaw;
+                    Channel(Active,Pending,Dt);
+                }
+            }
+            else if(Art.Rhythm==ERhythm::Sustained && Channel)
             {
                 if(!Validate(Art.Aim,Art.Range,Pending)){Interrupt();return;}
                 Channel(Active,Pending,FMath::Min(Dt,Art.Duration-Clock+Dt));
             }
-            if(Active>=0 && Clock>=Art.Duration)Release();
+            if(Active>=0 && Art.Aim!=EAim::Vitality && Clock>=Art.Duration)Release();
         }
     }
     Pose();

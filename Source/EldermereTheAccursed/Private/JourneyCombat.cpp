@@ -26,27 +26,34 @@ void UDemoJourney::OnHit(int Id,APracticeUnit& Target)
     if(!CanUse(Id) || Target.bDummy || Target.Load || !Target.ActorHasTag(TEXT("Enemy")))return;
     if(Id==Starter::Bolt){GrantMana(HitMana);++State.BoltMastery;}
     if(Id==Starter::Soul)++State.SoulMastery;
-    if(Target.Life<=0 && Won())GrantMana(R->Hunger);
+    if(Id==Starter::Drain)++State.DrainMastery;
+    if(!Crimson() && Target.Life<=0 && Won())GrantMana(R->Hunger);
 }
 
 void UDemoJourney::RefreshAccess()
 {
     C->Library[Starter::Bolt].Cost=0;
     C->Library[Starter::Bolt].Recharge=0;
-    C->Library[Starter::Soul].Hue={.75f,.52f,1};
+    R->BondId=Crimson()?2:0;
+    C->Profile=BondName();
+    C->Library[Starter::Soul].Hue=Crimson()?FLinearColor(1,.56f,.47f):FLinearColor(.75f,.52f,1);
     C->Available.Reset();C->Slots.Init(-1,4);
-    if(Learned())C->Available.Add(Starter::Bolt);
+    if(Learned())C->Available.Add(StarterId());
     if(CanUse(Starter::Soul))C->Available.Add(Starter::Soul);
     for(int I=0;I<State.Loadout.Num() && I<4;++I)
     {
         if(!Escaped() && I>0)continue;
-        if(State.Loadout[I]==TEXT("VoidBolt") && Learned())C->Slots[I]=Starter::Bolt;
+        if(State.Loadout[I]==State.StarterKey() && Learned())C->Slots[I]=StarterId();
         if(State.Loadout[I]==TEXT("SoulStrike") && CanUse(Starter::Soul))C->Slots[I]=Starter::Soul;
     }
-    C->Eligible=[this](int Id,FMark Mark){return !Dead && !StoryLocked() && !FailedSave && CanUse(Id) && CastLock<=0;};
+    C->Eligible=[this](int Id,FMark Mark){return !Dead && !StoryLocked() && !FailedSave && CanUse(Id) && CastLock<=0 &&
+        (Id!=Starter::Drain || DrainEligible(Mark.Object.Get()));};
+    C->OnInterrupted=[this](){EndDrain();};
+    C->Channel=[this](int Id,FMark Target,float Dt){if(Id==Starter::Drain)SustainDrain(Target,Dt);};
     C->Deliver=[this](int Id,FMark Mark){
         CastLock=FMath::Clamp(CastSeconds,.1f,2.f);
         if(Escaped())C->Corruption=FMath::Clamp(C->Corruption+CorruptionGain,0.f,100.f);
+        if(Id==Starter::Drain){BeginDrain(Mark);return;}
         R->CastSpell(Id,Mark);
     };
 }
@@ -93,14 +100,16 @@ static void Seal(UDemoJourney& Journey)
     M->SetMaterial(0,Glow);
     SealActor->Tags.Add(TEXT("Selectable"));
     Journey.Sigil=SealActor;
+    if(Journey.Crimson())Journey.GrowHeart(SealActor);
 }
 void UDemoJourney::OnSeal(AActor* Object)
 {
     if(!Object || Object!=Sigil.Get() || State.Stage!=EJ::Seal || W->GetActorLocation().X>=-1600)return;
+    if(Crimson() && (C->Active!=Starter::Drain || DrainTarget.Get()!=Object || DrainElapsed<DrainSealSeconds))return;
     if(!Save(EJ::Gallery))return;
-    R->Burst(Starter::Bolt,Sigil->GetActorLocation(),FVector::UpVector);
+    if(!Crimson())R->Burst(Starter::Bolt,Sigil->GetActorLocation(),FVector::UpVector);
     Sigil->Destroy();Gate->Destroy();
-    Notify(TEXT("The Void    /    The seal breaks. Two more behind it. Do you hear them?"));
+    Notify(Crimson()?TEXT("A whisper    /    A thirsty little thing, wasn't it? Two more hearts beyond the door."):TEXT("The Void    /    The seal breaks. Two more behind it. Do you hear them?"));
     Encounter();
 }
 static void SizeCryptBeast(APracticeUnit& Unit,double Scale)
@@ -166,12 +175,12 @@ void UDemoJourney::Crypt(float Dt)
     if(State.Stage==EJ::Arrival && !SeenWhisper && Here.Y>-1100)
     {
         SeenWhisper=true;
-        Notify(TEXT("A whisper    /    You can lie down beside them, or you can listen."));
+        Notify(Crimson()?TEXT("A whisper    /    You've gone quite pale. Come closer. Let me show you a remedy."):TEXT("A whisper    /    You can lie down beside them, or you can listen."));
     }
     if(State.Stage==EJ::Seal && !SeenHall && Here.X>-3150)
     {
         SeenHall=true;
-        Notify(TEXT("Farmer    /    The roots are moving in a draught. There must be a way out."));
+        Notify(Crimson()?TEXT("Farmer    /    Something in the roots is beating. It's keeping the gate shut."):TEXT("Farmer    /    The roots are moving in a draught. There must be a way out."));
     }
     if(State.Stage==EJ::Victory && !SeenRoad && Here.X>3700)
     {
@@ -188,7 +197,7 @@ void UDemoJourney::Crypt(float Dt)
     if(State.Stage==EJ::First && !Combat())
     {
         State.XP+=25;
-        if(Save(EJ::Seal)){Encounter();Notify(TEXT("The Void    /    See the violet knot on the oak doors? Split it."));}
+        if(Save(EJ::Seal)){Encounter();Notify(Crimson()?TEXT("A whisper    /    Delicious. Now drain the beating growth from the gate. Don't let go."):TEXT("The Void    /    See the violet knot on the oak doors? Split it."));}
         return;
     }
 }

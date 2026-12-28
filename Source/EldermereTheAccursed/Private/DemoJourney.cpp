@@ -1,4 +1,5 @@
 #include "DemoJourney.h"
+#include "BloodFlow.h"
 #include "TrialRange.h"
 #include "Grounds.h"
 #include "Animation/SkeletalMeshActor.h"
@@ -8,6 +9,7 @@
 #include "Misc/CommandLine.h"
 
 using EJ=EJourney;
+int UDemoJourney::StarterId() const {return Crimson()?Starter::Drain:Starter::Bolt;}
 bool UDemoJourney::Combat() const
 {
     return State.Stage==EJ::Stag || R->Units.ContainsByPredicate([](const auto& Unit){return Unit->Life>0;});
@@ -18,7 +20,7 @@ bool UDemoJourney::CanEquip(int Index) const
 }
 bool UDemoJourney::CanUse(int Id) const
 {
-    return Learned() && (Id==Starter::Bolt || (Escaped() && State.Equipped && State.Claimed && Id==Starter::Soul));
+    return Learned() && (Id==StarterId() || (Escaped() && State.Equipped && State.Claimed && Id==Starter::Soul));
 }
 FVector UDemoJourney::Objective() const
 {
@@ -40,6 +42,7 @@ FVector UDemoJourney::Objective() const
 }
 FString UDemoJourney::Task() const
 {
+    if(Crimson())return ActionText();
     if(Won() && !State.Claimed)return TEXT("Void Hunger awakened    /    E   Take the conduit");
     switch(State.Stage)
     {
@@ -104,7 +107,8 @@ void UDemoJourney::Interact()
     {
         RefreshAccess();
         Encounter();
-        Notify(TEXT("A whisper    /    Hold out your hand. Let the dark in. Now, before it feeds."));
+        Notify(Crimson()?TEXT("A whisper    /    Such a faint little pulse. Borrow a stronger one. Hold on, darling."):
+            TEXT("A whisper    /    Hold out your hand. Let the dark in. Now, before it feeds."));
         return;
     }
     if(State.Stage==EJ::Farm && Save(EJ::Request))
@@ -134,6 +138,14 @@ bool UDemoJourney::Input(AGroundsPC& PC,FKey Key)
     {
         if(Key==EKeys::Up || Key==EKeys::Down){Slot=(Slot+(Key==EKeys::Up?1:3))%3+1;HintTime=0;}
         else if(Key==EKeys::Left || Key==EKeys::Right)State.Difficulty=(State.Difficulty+(Key==EKeys::Left?2:1))%3;
+        else if(Key==EKeys::PageUp || Key==EKeys::PageDown)
+        {
+            if(DescribeSlot()==TEXT("Empty"))
+            {
+                State.Bond=Key==EKeys::PageDown?TEXT("CrimsonSovereign"):TEXT("UnboundVoid");
+                C->Profile=BondName();
+            }
+        }
         else if(Key==EKeys::Tab){State.Cloth=(State.Cloth+1)%3;Place();}
         else if(Key==EKeys::Enter)Begin();
         else if(Key==EKeys::F12)Load();
@@ -153,8 +165,8 @@ bool UDemoJourney::Input(AGroundsPC& PC,FKey Key)
     }
     if(!FailedSave && Key==EKeys::K){LessFlash=!LessFlash;Notify(LessFlash?TEXT("Reduced flashes"):TEXT("Normal effects"));return true;}
     if(StoryLocked() || Dead || FailedSave)return true;
-    if(Key==EKeys::F && !Pack){Journal=true;W->StopRoute();return true;}
-    if(Key==EKeys::I){Pack=!Pack;W->StopRoute();return true;}
+    if(Key==EKeys::F && !Pack){C->Interrupt();Journal=true;W->StopRoute();return true;}
+    if(Key==EKeys::I){C->Interrupt();Pack=!Pack;W->StopRoute();return true;}
     if(Key==EKeys::F10)
     {
         if(Save(State.Stage,true))Notify(TEXT("Manual record saved   /   F11 on the character screen to load"));
@@ -209,7 +221,7 @@ void UDemoJourney::Step(float Dt)
         UE_LOG(LogTemp,Display,TEXT("JOURNEY death at stage %d"),int(State.Stage));
         if(auto* PC=Cast<AGroundsPC>(W->GetController())){PC->bBook=false;PC->Binding=-1;}
         W->StopRoute();C->Interrupt();Notify(TEXT("Defeated   /   Enter to retry or Esc for menu"));}
-    if(Dead || FailedSave){if(IsCheck())Check(Dt);return;}
+    if(Dead || FailedSave){if(Crimson())BloodFlow::Reset(*this);if(IsCheck())Check(Dt);return;}
     Clock+=Dt; CastLock=FMath::Max(0.f,CastLock-Dt);
     GrantMana((Combat()?FightRegen:PeaceRegen)*Dt);
     if(State.Stage<EJ::Arrival)Opening(Dt);
@@ -225,6 +237,12 @@ void UDemoJourney::Step(float Dt)
         {
             if(Save(EJ::Surface))Travel();
         }
+    }
+    if(!Travelling && Crimson())
+    {
+        DrainPulse=FMath::Max(0.f,DrainPulse-4.35f*Dt);
+        PulseHeart();
+        BloodFlow::Tick(*this,Dt);
     }
     if(!Travelling)UpdateGuide(Dt);
     if(IsCheck() && !Travelling)Check(Dt);

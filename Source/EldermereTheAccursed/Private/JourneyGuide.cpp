@@ -12,7 +12,11 @@ namespace
 using Stage=EJourney;
 int CellId(const UDemoJourney& J,int X,int Y)
 {
-    if(X< -128 || X>=128 || Y< -80 || Y>=80)return -1;
+    if(X< -128 || X>=128 || Y< -80 || Y>=80)
+    {
+        if(!J.Escaped() || X< -840 || X>=840 || Y< -840 || Y>=840)return -1;
+        return UDemoJourney::MapBytes*8+(X+840)*1680+Y+840;
+    }
     const int Sheet=J.Escaped()?2:J.R->bVale?0:1;
     return Sheet*256*160+(X+128)*160+Y+80;
 }
@@ -24,8 +28,9 @@ void UDemoJourney::ResetGuide()
     SurveyDelay=PathDelay=0;
     Terrain.Reset();GuidePath.Reset();
     Guided=Stage::Create;
-    if(State.Explored.IsEmpty() || !FBase64::Decode(State.Explored,Survey) || Survey.Num()!=MapBytes)
-        Survey.Init(0,MapBytes);
+    if(State.Explored.IsEmpty() || !FBase64::Decode(State.Explored,Survey) ||
+        (Survey.Num()!=MapBytes && Survey.Num()!=WideBytes))Survey.Init(0,MapBytes);
+    if(Escaped() && Survey.Num()==MapBytes)Survey.SetNumZeroed(WideBytes);
     UpdateGuide(0);
 }
 bool UDemoJourney::Known(int X,int Y) const
@@ -47,7 +52,8 @@ bool UDemoJourney::CanChart(FVector Spot) const
 void UDemoJourney::Chart()
 {
     auto* Nav=UNavigationSystemV1::GetCurrent(W->GetWorld());
-    if(!Nav || Survey.Num()!=MapBytes)return;
+    if(!Nav || Survey.Num()!=(Escaped()?WideBytes:MapBytes))return;
+    if(Terrain.Num()>6000)Terrain.Reset();
     const auto Here=W->GetCharacterMovement()->GetActorFeetLocation();
     const int North=FMath::RoundToInt(Here.X/Cell), East=FMath::RoundToInt(Here.Y/Cell);
     // Flood only connected walkable cells. Each static navigation sample is cached per map.
@@ -69,7 +75,7 @@ void UDemoJourney::Chart()
                 Terrain.Add(Id,Nav->ProjectPointToNavigation(Site,FloorPoint,FVector(24,24,900))
                     && FVector::DistSquared2D(Site,FloorPoint.Location)<26*26);
             }
-            if(!Terrain[Id] && I>0)continue;
+            if(!Terrain[Id] && I>0){if(Escaped())Terrain.Remove(Id);continue;}
             if(Terrain[Id])Survey[Id/8]|=1<<(Id%8);
         }
         for(auto Step:{FIntPoint(0,1),FIntPoint(1,0),FIntPoint(0,-1),FIntPoint(-1,0)})
@@ -85,7 +91,11 @@ void UDemoJourney::Chart()
 FString UDemoJourney::Area() const
 {
     const auto P=W->GetActorLocation();
-    if(Escaped())return P.X>1450?TEXT("Valemere road"):TEXT("The settlement");
+    if(Escaped())
+    {
+        if(FMath::Abs(P.X)>3900 || FMath::Abs(P.Y)>2400)return TEXT("Valemere");
+        return P.X>1450?TEXT("Valemere road"):TEXT("The settlement");
+    }
     if(R->bVale)return P.Y>950?TEXT("Mill path"):TEXT("Briarhaven");
     if(P.X< -5550)return P.Y< -900?TEXT("The breach"):TEXT("Whisper chamber");
     if(P.X< -3430)return P.Y>1150?TEXT("Ossuary"):TEXT("Catacombs");
@@ -114,12 +124,12 @@ FString UDemoJourney::Accomplished(EJourney S) const
     case Stage::Ambush:return TEXT("Survived the ambush");
     case Stage::Flight:return TEXT("Reached the old arch");
     case Stage::Fall:return TEXT("Survived the fall");
-    case Stage::Arrival:return TEXT("Learned Void Bolt");
+    case Stage::Arrival:return Crimson()?TEXT("Learned Sanguine Drain"):TEXT("Learned Void Bolt");
     case Stage::First:return TEXT("Defeated the first creature");
-    case Stage::Seal:return TEXT("Broke the violet seal");
+    case Stage::Seal:return Crimson()?TEXT("Drained the living seal"):TEXT("Broke the violet seal");
     case Stage::Gallery:return TEXT("Cleared the funeral gallery");
     case Stage::Threshold:return TEXT("Challenged the stag");
-    case Stage::Stag:return TEXT("Stag defeated   •   Void Hunger awakened");
+    case Stage::Stag:return FString::Printf(TEXT("Stag defeated   •   %s awakened"),PassiveName());
     case Stage::Victory:return TEXT("Escaped the crypt");
     case Stage::Surface:return TEXT("Spoke to the resident");
     default:return TEXT("");
@@ -140,15 +150,17 @@ FString UDemoJourney::ActionText() const
     case Stage::Request:return TEXT("Speak to your neighbour at the well");
     case Stage::Escort:return AwaitFriend?TEXT("Wait here for your neighbour"):TEXT("Lead your neighbour along the mill path");
     case Stage::Flight:return TEXT("Flee to the old stone arch");
-    case Stage::Arrival:return Distance>145?TEXT("Follow the whisper into the next chamber"):TEXT("Listen to the whisper to learn Void Bolt");
-    case Stage::First:return TEXT("Defeat the creature with Void Bolt");
-    case Stage::Seal:return Distance>775?TEXT("Reach the violet seal in the ritual hall"):TEXT("Aim Void Bolt at the violet seal");
+    case Stage::Arrival:return Distance>145?TEXT("Follow the whisper into the next chamber"):Crimson()?TEXT("Listen to learn Sanguine Drain"):TEXT("Listen to the whisper to learn Void Bolt");
+    case Stage::First:return Crimson()?TEXT("Drain the creature until it falls"):TEXT("Defeat the creature with Void Bolt");
+    case Stage::Seal:
+        if(Crimson())return Distance>775?TEXT("Find the beating growth in the ritual hall"):TEXT("Hold Sanguine Drain on the living seal");
+        return Distance>775?TEXT("Reach the violet seal in the ritual hall"):TEXT("Aim Void Bolt at the violet seal");
     case Stage::Gallery:return TEXT("Defeat both funeral gallery guardians");
     case Stage::Threshold:return Distance>145?TEXT("Enter the Vigil beyond the gallery"):TEXT("Challenge the stag at the Vigil");
-    case Stage::Stag:return TEXT("Dodge the stag and strike as it recovers");
+    case Stage::Stag:return Crimson()?TEXT("Dodge, then drain the recovering stag"):TEXT("Dodge the stag and strike as it recovers");
     case Stage::Victory:return TEXT("Climb the stone steps to daylight");
     case Stage::Surface:return Distance>450?TEXT("Follow the road to the lit houses"):TEXT("Speak to the resident by the well");
-    case Stage::Settlement:return TEXT("Introduction complete");
+    case Stage::Settlement:return TEXT("Explore Valemere freely");
     default:return TEXT("");
     }
 }
@@ -213,6 +225,11 @@ void UDemoJourney::UpdateGuide(float Dt)
     Guided=S;LastOrigin=Feet;LastGoal=Goal;
     GuidePath.Reset();HasGuide=false;AtCorner=false;
     FNavLocation End;
+    if(S==Stage::Surface && FVector::Dist2D(Feet,Goal)>4600)
+    {
+        GoalPoint=NextPoint=Goal;DistanceLeft=FVector::Dist2D(Feet,Goal);
+        HasGuide=true;PathDelay=.65f;return;
+    }
     if(!Nav->ProjectPointToNavigation(Goal,End,FVector(105,105,1300)))return;
     if(FVector::Dist2D(Feet,End.Location)>80)
     {

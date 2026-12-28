@@ -45,6 +45,7 @@ public:
     int32 Faded=0;
     UPROPERTY() TObjectPtr<UAnimationAsset> Idle;
     UPROPERTY() TObjectPtr<UAnimationAsset> Jog;
+    void TrackSight(class UStaticMeshComponent* Part);
 private:
     TArray<FVector> Points;
     TArray<TWeakObjectPtr<class UStaticMeshComponent>> Walls;

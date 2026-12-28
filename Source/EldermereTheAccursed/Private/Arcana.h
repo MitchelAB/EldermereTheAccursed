@@ -4,7 +4,7 @@
 #include "Arcana.generated.h"
 
 class AWalker;
-enum class EAim : uint8 { Direction, Floor, Enemy, Self, Remains, Ally, Stone, Pull, Raise };
+enum class EAim : uint8 { Direction, Floor, Enemy, Self, Remains, Ally, Stone, Pull, Raise, Vitality };
 enum class ERhythm : uint8 { Instant, Charged, Sustained, Ritual };
 
 struct FArt
@@ -47,6 +47,8 @@ public:
     bool Validate(EAim Mode,float Range,const FMark& Mark) const;
     bool Start(int32 Slot,FMark Mark);
     void Interrupt();
+    FKey ChannelKey;
+    TFunction<void()> OnInterrupted;
     void Restore();
     FVector Palm() const;
     UPROPERTY(EditDefaultsOnly) float ActionLength=.58f;

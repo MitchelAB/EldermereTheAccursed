@@ -1,8 +1,8 @@
 # Copy a verified three-map package out of an isolated build checkout.
-param([Parameter(Mandatory=$true)][string]$WindowsPackage,[switch]$InterfaceBuild,[switch]$Navigation)
+param([Parameter(Mandatory=$true)][string]$WindowsPackage,[switch]$InterfaceBuild,[switch]$CrimsonBuild,[switch]$Navigation)
 $ErrorActionPreference='Stop'
 $source=(Resolve-Path -LiteralPath $WindowsPackage).Path
-$target=if($Navigation){'Saved/Demo-0.2.1'}elseif($InterfaceBuild){'Saved/Demo-0.2-UI'}else{'Saved/Demo-0.2'}
+$target=if($CrimsonBuild){'Saved/Demo-0.2.2'}elseif($Navigation){'Saved/Demo-0.2.1'}elseif($InterfaceBuild){'Saved/Demo-0.2-UI'}else{'Saved/Demo-0.2'}
 $dest=Join-Path (Split-Path $PSScriptRoot) $target
 if(Test-Path -LiteralPath $dest){throw "Existing release preserved at $dest"}
 $binary='EldermereTheAccursed/Binaries/Win64/EldermereTheAccursed.exe'

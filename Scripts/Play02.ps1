@@ -1,8 +1,8 @@
-param([switch]$Fresh,[switch]$Navigation,[switch]$Light,[switch]$Native,[switch]$FullHistory,[switch]$InterfaceBuild)
+param([switch]$Fresh,[switch]$CrimsonBuild,[switch]$Navigation,[switch]$Light,[switch]$Native,[switch]$FullHistory,[switch]$InterfaceBuild)
 $ErrorActionPreference='Stop'
 if($Light -and $Native){throw 'Select either -Light or -Native.'}
 $root=Split-Path $PSScriptRoot
-$target=if($Navigation){'Saved/Demo-0.2.1'}elseif($InterfaceBuild){'Saved/Demo-0.2-UI'}else{'Saved/Demo-0.2'}
+$target=if($CrimsonBuild){'Saved/Demo-0.2.2'}elseif($Navigation){'Saved/Demo-0.2.1'}elseif($InterfaceBuild){'Saved/Demo-0.2-UI'}else{'Saved/Demo-0.2'}
 $build=Join-Path $root $target
 $exe=Join-Path $build 'Windows/EldermereTheAccursed/Binaries/Win64/EldermereTheAccursed.exe'
 if(!(Test-Path -LiteralPath $exe -PathType Leaf)){throw "Missing v0.2 package at $exe. See Docs/Interface02.md."}

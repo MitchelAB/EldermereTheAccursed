@@ -1,4 +1,5 @@
 #include "DemoJourney.h"
+#include "BloodFlow.h"
 #include "TrialRange.h"
 #include "Grounds.h"
 #include "JsonObjectConverter.h"
@@ -28,28 +29,29 @@ namespace JourneyFiles
         if(!S.Explored.IsEmpty())
         {
             TArray<uint8> Map;
-            if(!FBase64::Decode(S.Explored,Map) || Map.Num()!=UDemoJourney::MapBytes)return false;
+            if(!FBase64::Decode(S.Explored,Map) || (Map.Num()!=UDemoJourney::MapBytes &&
+                !(S.Stage>=EJourney::Surface && Map.Num()==UDemoJourney::WideBytes)))return false;
         }
         FGuid Id;
         if(!FGuid::Parse(S.Identity,Id) || !Id.IsValid() || S.Name.IsEmpty() || S.Name.Len()>18 ||
-            S.Profession!=TEXT("Farmer") || S.Bond!=TEXT("UnboundVoid") || S.Difficulty<0 || S.Difficulty>2 ||
+            S.Profession!=TEXT("Farmer") || (!S.IsCrimson() && S.Bond!=TEXT("UnboundVoid")) || S.Difficulty<0 || S.Difficulty>2 ||
             S.Cloth<0 || S.Cloth>2 || S.HP<=0 || S.HP>100 || S.MP<0 || S.MP>100 || S.Position.ContainsNaN() ||
             S.Stage<=EJourney::Create || S.Stage>EJourney::Settlement || S.Stage==EJourney::Ambush ||
             S.Stage==EJourney::Fall || S.Stage==EJourney::Stag)return false;
-        if(S.XP<0 || S.Gold<0 || S.Tonics<0 || S.Phials<0 || S.BoltMastery<0 || S.SoulMastery<0 ||
+        if(S.XP<0 || S.Gold<0 || S.Tonics<0 || S.Phials<0 || S.BoltMastery<0 || S.DrainMastery<0 || (S.IsCrimson()?S.BoltMastery:S.DrainMastery)!=0 || S.SoulMastery<0 ||
             (S.Claimed && S.Stage<EJourney::Victory) || (S.Equipped && !S.Claimed) ||
             S.Taint<0 || S.Taint>100 || (S.Stage<EJourney::Surface && (S.Taint>0 || S.SoulMastery>0)))return false;
         if(!FMath::IsFinite(S.HP) || !FMath::IsFinite(S.MP) || !FMath::IsFinite(S.Taint) ||
             S.Gold!=(S.Cache?6:0)+(S.Claimed?15:0) || S.Tonics>int(S.Cache)+int(S.Claimed) ||
             S.Phials>int(S.Vault) || ((S.Cache || S.Vault) && S.Stage<EJourney::Seal))return false;
-        if(S.Stage<EJourney::First)return S.Loadout.IsEmpty() && S.XP==0 && !S.Cache && !S.BoltMastery;
-        if(S.Loadout.Num()!=4 || !S.Loadout.Contains(TEXT("VoidBolt")))return false;
-        if(S.Stage<EJourney::Surface && S.Loadout[0]!=TEXT("VoidBolt"))return false;
+        if(S.Stage<EJourney::First)return S.Loadout.IsEmpty() && S.XP==0 && !S.Cache && !S.BoltMastery && !S.DrainMastery;
+        if(S.Loadout.Num()!=4 || !S.Loadout.Contains(S.StarterKey()))return false;
+        if(S.Stage<EJourney::Surface && S.Loadout[0]!=S.StarterKey())return false;
         TSet<FString> Seen;
         for(const FString& Spell:S.Loadout)
         {
             if(Spell.IsEmpty())continue;
-            if(Seen.Contains(Spell) || (Spell!=TEXT("VoidBolt") &&
+            if(Seen.Contains(Spell) || (Spell!=S.StarterKey() &&
                 !(S.Equipped && S.Stage>=EJourney::Surface && Spell==TEXT("SoulStrike"))))return false;
             Seen.Add(Spell);
         }
@@ -64,7 +66,7 @@ namespace JourneyFiles
     ERead Read(const FString& Path,FJourneyRecord& Out)
     {
         FString Text,Version,Rest,Checksum,Json;
-        if(IFileManager::Get().FileSize(*Path)>65536 || !FFileHelper::LoadFileToString(Text,*Path)
+        if(IFileManager::Get().FileSize(*Path)>1100000 || !FFileHelper::LoadFileToString(Text,*Path)
             || !Text.Split(TEXT("|"),&Version,&Rest))return ERead::Invalid;
         if(Version!=TEXT("ELD1"))return ERead::Unsupported;
         if(!Rest.Split(TEXT("|"),&Checksum,&Json) || Checksum!=FString::Printf(TEXT("%08X"),FCrc::StrCrc32(*Json)))return ERead::Invalid;
@@ -72,13 +74,15 @@ namespace JourneyFiles
         if(!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json),Object) || !Object.IsValid())return ERead::Invalid;
         // Older ELD1 snapshots have no map. All gameplay fields remain strictly required.
         if(!Object->HasField(TEXT("explored")))Object->SetStringField(TEXT("explored"),TEXT(""));
+        if(!Object->HasField(TEXT("drainMastery")) && Object->HasField(TEXT("bond")) &&
+            Object->GetStringField(TEXT("bond"))==TEXT("UnboundVoid"))Object->SetNumberField(TEXT("drainMastery"),0);
         if(!FJsonObjectConverter::JsonObjectToUStruct(Object.ToSharedRef(),&Out,0,0,true) || !Valid(Out))return ERead::Invalid;
         return ERead::Good;
     }
 }
 using namespace JourneyFiles;
 
-FString UDemoJourney::DescribeSlot() const
+FString UDemoJourney::DescribeSlot(FString* Bond) const
 {
     for(bool Manual:{false,true})
     {
@@ -89,6 +93,7 @@ FString UDemoJourney::DescribeSlot() const
             ERead Result=Read(Root(Slot,Manual)/File,S);
             if(Result==ERead::Unsupported)return TEXT("Newer version");
             if(Result==ERead::Invalid){Damaged=true;continue;}
+            if(Bond)*Bond=S.Bond;
             return S.Name+(Damaged?TEXT(" (backup)"):Manual?TEXT(" (manual)"):TEXT(""));
         }
         if(Damaged)return TEXT("Damaged record");
@@ -101,15 +106,15 @@ bool UDemoJourney::Save(EJourney Next,bool Manual)
     if(!W->HasAuthority() || Dead || Travelling || (Manual && (StoryLocked() || Combat() || Next!=State.Stage)))return false;
     FJourneyRecord S=State;
     S.Stage=Next;
-    if(Survey.Num()==MapBytes)S.Explored=FBase64::Encode(Survey);
+    if(Survey.Num()==MapBytes || (Next>=EJourney::Surface && Survey.Num()==WideBytes))S.Explored=FBase64::Encode(Survey);
     S.Position=W->GetActorLocation();
     S.HP=C->Life; S.MP=C->Mana; S.Taint=C->Corruption;
     if(Next==EJourney::Arrival && State.Stage==EJourney::Fall){S.HP=FMath::Clamp(FallHP,1.f,99.f);S.MP=100;S.Position=FVector(-6450,-1800,93);}
-    if(Next==EJourney::First && !Learned())S.Loadout={TEXT("VoidBolt"),TEXT(""),TEXT(""),TEXT("")};
+    if(Next==EJourney::First && !Learned())S.Loadout={S.StarterKey(),TEXT(""),TEXT(""),TEXT("")};
     else if(Learned())
     {
         S.Loadout.Reset();
-        for(int Id:C->Slots)S.Loadout.Add(Id==Starter::Bolt?TEXT("VoidBolt"):Id==Starter::Soul?TEXT("SoulStrike"):TEXT(""));
+        for(int Id:C->Slots)S.Loadout.Add(Id==StarterId()?S.StarterKey():Id==Starter::Soul?TEXT("SoulStrike"):TEXT(""));
     }
     if(Next==EJourney::Surface && !Escaped())S.Position=FVector(3014,736,0);
     if(Next==EJourney::Surface && !Escaped() && State.Equipped && S.Loadout.Num()==4)S.Loadout[1]=TEXT("SoulStrike");
@@ -149,7 +154,7 @@ bool UDemoJourney::Load(bool Manual,bool Retry)
         const ERead Result=Read(Root(Slot,Manual)/File,S);
         if(Result==ERead::Unsupported){LastIssue=TEXT("Unsupported record");Notify(TEXT("Unsupported version. Record preserved."));return false;}
         if(Result==ERead::Invalid){Backup=true;continue;}
-        if(State.Stage!=EJourney::Create && S.Identity!=State.Identity)
+        if(State.Stage!=EJourney::Create && (S.Identity!=State.Identity || S.Bond!=State.Bond))
         {
             LastIssue=TEXT("Character mismatch");
             Notify(TEXT("Different character in this record. Return to character selection."));
@@ -180,6 +185,8 @@ void UDemoJourney::Begin()
 }
 void UDemoJourney::Travel()
 {
+    C->Interrupt();
+    BloodFlow::Reset(*this);
     StopVoice();
     Travelling=true;
     const bool CryptMap=State.Stage>=EJourney::Arrival && !Escaped();
@@ -224,6 +231,22 @@ bool JourneyRecoveryProof(UDemoJourney& Journey)
        !FFileHelper::SaveStringToFile(TEXT("ELD2|reserved"),*Future) ||
        !FFileHelper::SaveStringToFile(TEXT("interrupted"),*Temp) ||
        !FFileHelper::SaveStringToFile(TEXT("bad record"),*Invalid))return false;
+    if(!Journey.Crimson())
+    {
+        // Exercise the old Void schema in this isolated run without touching a player record.
+        const FString Old=Other/TEXT("Legacy.fixture");
+        FString LegacyText;
+        TSharedRef<FJsonObject> Legacy=MakeShared<FJsonObject>();
+        if(!FJsonObjectConverter::UStructToJsonObject(FJourneyRecord::StaticStruct(),&Journey.State,Legacy))return false;
+        const TSharedRef<TJsonWriter<>> Writer=TJsonWriterFactory<>::Create(&LegacyText);
+        Legacy->RemoveField(TEXT("drainMastery"));
+        FJourneyRecord Prior;
+        if(!FJsonSerializer::Serialize(Legacy,Writer) ||
+            !FFileHelper::SaveStringToFile(FString::Printf(TEXT("ELD1|%08X|"),FCrc::StrCrc32(*LegacyText))+LegacyText,*Old) ||
+            JourneyFiles::Read(Old,Prior)!=JourneyFiles::ERead::Good || Prior.DrainMastery!=0 ||
+            Prior.Identity!=Journey.State.Identity || Prior.Loadout!=Journey.State.Loadout || Prior.IsCrimson())return false;
+        UE_LOG(LogTemp,Display,TEXT("JOURNEY prior Void record preserved"));
+    }
     Journey.Slot=2;
     bool Rejected=!Journey.Load() && Files.FileExists(*Future);
     Journey.Slot=1;

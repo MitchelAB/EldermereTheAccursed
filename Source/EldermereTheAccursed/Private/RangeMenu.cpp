@@ -10,6 +10,7 @@ void AGroundsPC::SetMenu(bool Open)
 {
     if(Open==bMenu)return;
     Following=false;
+    if(auto* Walker=GetPawn<AWalker>();Open && Walker && Walker->Arts->Active==Starter::Drain)Walker->Arts->Interrupt();
     SetPause(Open);
     bMenu=IsPaused();
     if(auto* Hero=GetPawn<AWalker>(); Hero && Hero->Range && Hero->Range->Story)

@@ -1,4 +1,5 @@
 #include "DemoJourney.h"
+#include "ValeMarch.h"
 #include "BurialDress.h"
 #include "Motion02.h"
 #include "Animation/AnimSingleNodeInstance.h"
@@ -38,7 +39,7 @@ FVector UDemoJourney::Floor(FVector P) const
 {
     FHitResult Hit;
     FCollisionQueryParams Q(SCENE_QUERY_STAT(DemoFloor),false,W);
-    if(W->GetWorld()->LineTraceSingleByObjectType(Hit,{P.X,P.Y,2100},{P.X,P.Y,-1450},FCollisionObjectQueryParams(ECC_WorldStatic),Q))
+    if(W->GetWorld()->LineTraceSingleByObjectType(Hit,{P.X,P.Y,Escaped()?4400.:2100.},{P.X,P.Y,Escaped()?-2900.:-1450.},FCollisionObjectQueryParams(ECC_WorldStatic),Q))
         return Hit.ImpactPoint;
     return P;
 }
@@ -63,13 +64,20 @@ void UDemoJourney::Enter(ATrialRange& Range)
     Windup=Heat=Rest=0;
     Age=SceneEnd=SceneTime=Busy=CastLock=Clock=0;
     Line.Empty();Gains.Reset();Trail.Reset();
-    C->Slots.Init(-1,4);C->Available.Reset();C->Profile=TEXT("The Unbound Void");
+    C->Slots.Init(-1,4);C->Available.Reset();C->Profile=BondName();
     C->Affinity=[this](int Id){return CanUse(Id);};
+    if(C->Library.Num()==Starter::Drain)
+        C->Library.Add(FArt{TEXT("Sanguine Drain"),EAim::Vitality,ERhythm::Sustained,
+            FMath::Clamp(DrainCost,.1f,C->MaxMana),0,FMath::Clamp(DrainRange,300.f,2200.f),
+            FMath::Clamp(DrainInterval,.1f,1.f),FMath::Max(1.f,DrainDamage),{1,.02f,.04f}});
     C->Restore();C->Regen=0;
+    Heart.Reset();DrainTarget.Reset();DrainPulse=DrainElapsed=FeedbackUntil=0;
     C->Life=State.HP;C->Mana=State.MP;C->Corruption=State.Taint;
     R->Cloth=UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/People02/M_Costume")),R);
     BurialDress::Fit(W->GetMesh(),TEXT("Farmer"),this,R->Cloth);
     RefreshAccess();
+    Marches.Reset();
+    if(Escaped()){Marches=MakeShared<FValeMarch>();Marches->Open(*this);}
     Place();
     RoadDressing();
     if(State.Stage==EJ::Request || State.Stage==EJ::Escort)Sack();
@@ -240,7 +248,7 @@ void UDemoJourney::Opening(float Dt)
             const float Bounce=Cue(2.27f,2.37f)*(1-Cue(2.37f,2.49f));
             Bag->SetActorLocationAndRotation(FMath::Lerp(Anchor-AttackLine*31,Land,Drop*Drop)+FVector(0,0,8*Bounce),FRotator(0,53+20*Drop,10-10*Drop));
         }
-        if(T>=5.8f && Last<5.8f)R->Burst(Starter::Bolt,A->GetActorLocation()+FVector(0,0,116));
+        if(!Crimson() && T>=5.8f && Last<5.8f)R->Burst(Starter::Bolt,A->GetActorLocation()+FVector(0,0,116));
         if(T>=SceneEnd && Save(EJ::Flight))W->DesiredArm=1690;
     }
     else if(State.Stage==EJ::Fall)

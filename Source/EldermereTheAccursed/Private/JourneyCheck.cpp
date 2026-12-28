@@ -1,6 +1,8 @@
 #include "DemoJourney.h"
 #include "Grounds.h"
 #include "Vellum.h"
+#include "InputKeyEventArgs.h"
+#include "Components/BoxComponent.h"
 #include "TrialRange.h"
 #include "Engine/World.h"
 #include "UnrealClient.h"
@@ -95,13 +97,22 @@ static void CaptureJourney(UDemoJourney& Journey,float Dt)
     const bool Capture=FParse::Value(FCommandLine::Get(),TEXT("ReviewDir="),Dir);
     if(Capture)
     {
+        static int Frame=-1;
+        if(Frame<0 && Step==EJourney::Stag && Journey.Crimson() && Journey.Checks==3 &&
+           Journey.DrainElapsed>.12f && FParse::Param(FCommandLine::Get(),TEXT("FlowReview")))Frame=0;
+        if(Frame>=0 && Frame<200 && Frame++%2==0)
+        {
+            FScreenshotRequest::RequestScreenshot(Dir/FString::Printf(TEXT("Flow%03d.png"),Frame/2),true,false);
+            return;
+        }
         if(Journey.Age<.65f || (Step==EJourney::Ambush && Journey.SceneTime<1.68f) ||
             (Step==EJourney::Fall && Journey.SceneTime<.78f) || (Step==EJourney::Dawn && Journey.SceneTime<3.3f) ||
-            (Step==EJourney::Stag && !Journey.Dead && Journey.Windup<=0))return;
+            (Step==EJourney::Stag && !Journey.Dead && Journey.Windup<=0 && Journey.DrainElapsed<=.66f))return;
         int Id=int(Step);
         const auto Here=Journey.W->GetActorLocation();
         if(Step==EJourney::Arrival && Here.Y>-350)Id=22;
         if(Step==EJourney::Dawn && Journey.SceneTime>8.42f)Id=36;
+        if(Step==EJourney::First && Journey.Crimson() && Journey.DrainElapsed>.42f)Id=23;
         if(Step==EJourney::First && Here.X>-5330 && Journey.R->Shots.Num() &&
             FVector::Dist2D(Here,Journey.R->Shots[0].P)>135)Id=23;
         if(Step==EJourney::Seal)
@@ -129,6 +140,9 @@ static void CaptureJourney(UDemoJourney& Journey,float Dt)
         if(Step==EJourney::Escort && Here.Y>980)Id=55;
         if(Step==EJourney::Request && !Journey.InteractText().IsEmpty())Id=56;
         if(Step==EJourney::Seal && Journey.Tour==6)Id=57;
+        if(Journey.Crimson() && Step==EJourney::Seal && Journey.DrainElapsed>.79f)Id=58;
+        if(Journey.Crimson() && Step==EJourney::Stag && Journey.DrainElapsed>.66f && Journey.Checks!=1)Id=59;
+        if(Journey.Crimson() && Step==EJourney::Gallery && Journey.DrainElapsed>.33f && !Saved.Contains(60))Id=60;
         if(Journey.Pack)Id=37;
         if(Journey.Journal)Id=46;
         if(Journey.Dead)Id=44;
@@ -248,6 +262,9 @@ void UDemoJourney::Check(float Dt)
     using EJ=EJourney;
     auto* PC=Cast<AGroundsPC>(W->GetController());
     if(!PC)return;
+    const bool Red=FParse::Param(FCommandLine::Get(),TEXT("CrimsonCheck"));
+    if(Red && State.Stage==EJ::Create && TestPhase==0 && !Crimson())PC->Controls(*W,EKeys::PageDown);
+    if(State.Stage!=EJ::Create && TestPhase!=13 && Red!=Crimson()){Fail(TEXT("bond identity"));return;}
     if(FailedSave){Fail(TEXT("write"));return;}
     if(!StoryLocked() && !Dead && Age>1.5f)
     {
@@ -275,6 +292,8 @@ void UDemoJourney::Check(float Dt)
     if(Age<1.5f || (State.Stage==EJ::Create && FApp::CanEverRender() && Age<5.f))return;
     if(State.Stage==EJ::Settlement && TestPhase<9){TestPhase=9;TestClock=FApp::CanEverRender()?4.f:1.f;return;}
     const bool Recovery=FParse::Param(FCommandLine::Get(),TEXT("DemoRecovery"));
+    if(State.Stage==EJ::Settlement && TestPhase==9 && FParse::Param(FCommandLine::Get(),TEXT("MarchCheck")) && TestClock<=0)
+    {CheckMarch(Dt);return;}
     if(Recovery && TestPhase>=10)
     {
         auto Press=[&](FKey K){PC->Controls(*W,K);};
@@ -301,8 +320,9 @@ void UDemoJourney::Check(float Dt)
         {
             Press(EKeys::Up);
             if(Slot!=3 || DescribeSlot()!=TEXT("Empty")){Fail(TEXT("select empty slot"));return;}
+            Press(Red?EKeys::PageUp:EKeys::PageDown);
             for(auto K:{EKeys::E,EKeys::L,EKeys::M,EKeys::Left,EKeys::Enter})Press(K);
-            if(State.Stage!=EJ::Dawn || State.Name!=TEXT("Elm") || State.Identity==CheckIdentity || State.Difficulty!=0 || Learned())
+            if(State.Stage!=EJ::Dawn || State.Name!=TEXT("Elm") || State.Identity==CheckIdentity || State.Difficulty!=0 || Learned() || Red==Crimson())
             {Fail(TEXT("second character"));return;}
             TestPhase=14;Menu();
         }
@@ -372,8 +392,10 @@ void UDemoJourney::Check(float Dt)
     {Fail(TEXT("premature access"));return;}
     if(State.Stage==EJ::Create)
     {
+        int Level=FParse::Param(FCommandLine::Get(),TEXT("StoryCheck"))?0:FParse::Param(FCommandLine::Get(),TEXT("HardCheck"))?2:1;
+        if(Level!=1)PC->Controls(*W,Level?EKeys::Right:EKeys::Left);
         for(auto K:{EKeys::A,EKeys::S,EKeys::H,EKeys::Tab,EKeys::Right,EKeys::Left,EKeys::Enter})PC->Controls(*W,K);
-        if(State.Stage!=EJ::Dawn || State.Name!=TEXT("Ash") || State.Cloth!=1 || State.Difficulty!=1)Fail(TEXT("creation"));
+        if(State.Stage!=EJ::Dawn || State.Name!=TEXT("Ash") || State.Cloth!=1 || State.Difficulty!=Level || Red!=Crimson())Fail(TEXT("creation"));
         return;
     }
     if(StoryLocked())return;
@@ -434,8 +456,8 @@ void UDemoJourney::Check(float Dt)
         else PC->Controls(*W,EKeys::E);
         return;
     }
-    if(Learned() && !Escaped() && (C->Available.Num()!=1 || C->Slots[0]!=Starter::Bolt || C->Equip(1,Starter::Bolt) ||
-        C->Allowed(Starter::Soul) || C->Corruption!=0 || R->BondId!=0 || C->Start(4,{Objective(),nullptr})))
+    if(Learned() && !Escaped() && (C->Available.Num()!=1 || C->Slots[0]!=StarterId() || C->Equip(1,StarterId()) || C->Allowed(Red?Starter::Bolt:Starter::Drain) ||
+        C->Allowed(Starter::Soul) || C->Corruption!=0 || R->BondId!=(Red?2:0) || C->Start(4,{Objective(),nullptr})))
     {Fail(TEXT("spell restriction"));return;}
     if(State.Stage==EJ::First && TestPhase==1)
     {
@@ -475,12 +497,56 @@ void UDemoJourney::Check(float Dt)
             if(!FMath::IsNearlyEqual(C->Mana,ManaLimit) || FightRegen>=PeaceRegen){Fail(TEXT("shared cap"));return;}
             Gains.Reset();C->Mana=0;
         }
+        if(Red)
+        {
+            auto* Unit=R->Units[0].Get();
+            FMark Aim{Unit->GetActorLocation(),Unit};
+            C->Mana=C->MaxMana;
+            if(C->Start(0,Aim) || C->Start(0,{Aim.Point,nullptr}) || C->Mana!=C->MaxMana || C->Life!=FallHP)
+            {Fail(TEXT("distant or empty target"));return;}
+            Gains.Reset();C->Mana=0;
+            if(C->Start(0,Aim) || C->Mana!=0 || C->Life!=FallHP){Fail(TEXT("unfunded channel"));return;}
+            TestPhase=2;return;
+        }
         if(C->Library[0].Cost!=0 || C->Library[0].Recharge!=0 ||
            C->Validate(EAim::Direction,1400,{{-5910,1120,0},nullptr}) ||
            !C->Start(0,{{-6330,100,0},nullptr})){Fail(TEXT("resource or LOS"));return;}
         TestPhase=2;return;
     }
-    if(State.Stage==EJ::First && TestPhase==2 && FParse::Param(FCommandLine::Get(),TEXT("DemoRecovery")))
+    if(Red && State.Stage==EJ::First && TestPhase==2)
+    {
+        const float Cost=C->Library[Starter::Drain].Cost;
+        if(C->Mana<Cost*2)return;
+        auto* Unit=R->Units[0].Get();
+        FMark Aim{Unit->GetActorLocation(),Unit};
+        if(FVector::Dist2D(Aim.Point,W->GetActorLocation())>940)
+        {
+            if(!W->Walking() && !W->Route({-5170,0,0}))Fail(TEXT("channel approach"));
+            return;
+        }
+        const float MP=C->Mana;
+        // Test-only opaque barrier blocks a real trace. It has no navigation or pawn collision.
+        auto* Wall=NewObject<UBoxComponent>(R);
+        Wall->SetCanEverAffectNavigation(false);
+        Wall->SetBoxExtent({14,145,140});
+        Wall->SetCollisionObjectType(ECC_WorldStatic);
+        Wall->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+        Wall->SetCollisionResponseToAllChannels(ECR_Block);
+        Wall->SetWorldLocation((W->GetActorLocation()+Aim.Point)*.5);
+        Wall->RegisterComponent();
+        const bool Obstructed=!C->Start(0,Aim);
+        Wall->DestroyComponent();
+        if(!Obstructed || C->Mana!=MP || !C->Start(0,Aim) || !FMath::IsNearlyEqual(C->Mana,MP-Cost))
+        {Fail(TEXT("channel LOS or investment"));return;}
+        FInputKeyEventArgs Up;Up.Key=C->Keys[0];Up.Event=IE_Released;
+        PC->InputKey(Up);
+        if(C->Active>=0 || State.DrainMastery || Unit->Life!=Unit->MaxLife || DrainTarget.IsValid() ||
+           !FMath::IsNearlyEqual(C->Mana,MP-Cost) || C->Cool[Starter::Drain]!=0)
+        {Fail(TEXT("release cancellation"));return;}
+        UE_LOG(LogTemp,Display,TEXT("JOURNEY Drain range, empty mark, LOS, zero mana, combat regen, investment and release passed"));
+        TestPhase=3;return;
+    }
+    if(!Red && State.Stage==EJ::First && TestPhase==2 && FParse::Param(FCommandLine::Get(),TEXT("DemoRecovery")))
     {
         if(CastLock>0)return;
         if(C->Mana>1 || State.BoltMastery){Fail(TEXT("miss gain"));return;}
@@ -493,7 +559,7 @@ void UDemoJourney::Check(float Dt)
     }
     if(State.Stage==EJ::Seal)
     {
-        if(!State.BoltMastery || State.XP!=25 || C->Mana<HitMana){Fail(TEXT("kill accounting"));return;}
+        if(!(Red?State.DrainMastery:State.BoltMastery) || State.XP!=25 || (!Red && C->Mana<HitMana) || (TestPhase<4 && C->Active!=-1) || C->Life>C->MaxLife || C->Mana>C->MaxMana){Fail(TEXT("kill accounting"));return;}
         if(Combat() || !Sigil.IsValid()){Fail(TEXT("seal state"));return;}
         if(W->Walking())return;
         static const FVector Route[]={{-4500,0,0},{-4500,2160,0},{-4500,0,0},{-2400,0,0},{-2400,-1940,0},{-2400,0,0}};
@@ -510,6 +576,28 @@ void UDemoJourney::Check(float Dt)
             ++Tour;return;
         }
         if(!State.Cache || !State.Vault || State.Phials!=1){Fail(TEXT("side chambers"));return;}
+        if(Red)
+        {
+            static int Mastery=0;
+            static float Life=0;
+            if(TestPhase<4)
+            {
+                Mastery=State.DrainMastery;Life=C->Life;
+                if(!C->Start(0,{Sigil->GetActorLocation(),Sigil.Get()})){Fail(TEXT("organism start"));return;}
+                TestPhase=4;return;
+            }
+            if(State.DrainMastery!=Mastery || Life!=C->Life || State.Gold!=6 || !Gate.IsValid())
+            {Fail(TEXT("organism farming"));return;}
+            if(TestPhase==4 && DrainElapsed>.52f)
+            {
+                PC->Controls(*W,EKeys::Escape);
+                if(C->Active>=0 || DrainElapsed!=0 || PC->bMenu){Fail(TEXT("seal cancellation"));return;}
+                UE_LOG(LogTemp,Display,TEXT("JOURNEY Drain organism interrupted, seal intact, no healing or mastery"));
+                TestPhase=5;return;
+            }
+            if(TestPhase==5 && C->Active<0 && !C->Start(0,{Sigil->GetActorLocation(),Sigil.Get()}))Fail(TEXT("organism retry"));
+            return;
+        }
         if(TestPhase<5)
         {
             if(C->Start(0,{{-2220,510,0},nullptr}))TestPhase=5;
@@ -551,7 +639,11 @@ void UDemoJourney::Check(float Dt)
             if(State.Tonics)PC->Controls(*W,EKeys::H);
             return;
         }
-        if(Pattern<4 && Boss->Life<135)return;
+        if(Pattern<4 && Boss->Life<135)
+        {
+            if(Red && C->Active==Starter::Drain)C->Interrupt();
+            return;
+        }
     }
     if(State.Stage==EJ::Victory)
     {
@@ -605,7 +697,7 @@ void UDemoJourney::Check(float Dt)
     {
         if(!R->bVale || !Won() || !Escaped() || !C->Allowed(Starter::Soul) || !C->Equip(3,Starter::Soul)){Fail(TEXT("escape access"));return;}
         PC->Controls(*W,EKeys::Q);
-        if(C->Slots.Contains(Starter::Soul) || C->Allowed(Starter::Soul) || !C->Allowed(Starter::Bolt) || C->Corruption!=0){Fail(TEXT("revocation"));return;}
+        if(C->Slots.Contains(Starter::Soul) || C->Allowed(Starter::Soul) || !C->Allowed(StarterId()) || C->Corruption!=0){Fail(TEXT("revocation"));return;}
         PC->Controls(*W,EKeys::Q);
         if(!C->Allowed(Starter::Soul) || !FriendNPC.IsValid()){Fail(TEXT("settlement load"));return;}
         TestPhase=8;Checks=0;return;
@@ -616,8 +708,10 @@ void UDemoJourney::Check(float Dt)
     }
     if(Combat())
     {
+        if(Red && C->Active==Starter::Drain)return;
         for(auto& U:R->Units)if(U->Life>0)
         {
+            if(Red && C->Mana<C->Library[Starter::Drain].Cost)return;
             if(!C->Start(0,{U->GetActorLocation(),U.Get()}) && CastLock<=0 && !W->Walking())
                 W->Route(Floor(U->GetActorLocation()));
             break;

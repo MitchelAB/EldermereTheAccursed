@@ -18,8 +18,8 @@ void UDemoJourney::Stag(float Dt)
         if(Gate.IsValid())Gate->Destroy();
         if(ExitDoor.IsValid())ExitDoor->Destroy();
         Windup=Heat=0;
-        Notify(TEXT("The Void    /    Feel that hunger? What dies now feeds you. Take the conduit."));
-        R->Burst(Starter::Bolt,W->GetActorLocation());
+        Notify(Crimson()?TEXT("The Sovereign    /    Forbidden Vitality. A little more life with every wound you deal in blood."):TEXT("The Void    /    Feel that hunger? What dies now feeds you. Take the conduit."));
+        R->Burst(Crimson()?Starter::Lance:Starter::Bolt,W->GetActorLocation());
         UE_LOG(LogTemp,Display,TEXT("JOURNEY victory patterns %d HP %.1f -> %.1f MP %.1f -> %.1f"),Pattern,Before,C->Life,Energy,C->Mana);
         return;
     }

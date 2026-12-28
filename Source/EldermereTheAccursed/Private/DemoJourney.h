@@ -9,6 +9,7 @@ class AGroundsPC;
 class AGroundsHUD;
 class AWalker;
 class UArcana;
+struct FMark;
 class ASkeletalMeshActor;
 class ULevelSequencePlayer;
 class UCanvas;
@@ -46,6 +47,9 @@ struct FJourneyRecord
     UPROPERTY() bool Claimed=false;
     UPROPERTY() bool Equipped=false;
     UPROPERTY() int32 BoltMastery=0;
+    UPROPERTY() int32 DrainMastery=0;
+    bool IsCrimson() const {return Bond==TEXT("CrimsonSovereign");}
+    const TCHAR* StarterKey() const {return IsCrimson()?TEXT("SanguineDrain"):TEXT("VoidBolt");}
     UPROPERTY() int32 SoulMastery=0;
     UPROPERTY() TArray<FString> Loadout;
     UPROPERTY() FVector Position=FVector::ZeroVector;
@@ -67,6 +71,37 @@ public:
     bool Won() const {return State.Stage>=EJourney::Victory;}
     bool Escaped() const {return State.Stage>=EJourney::Surface;}
     bool Combat() const;
+    bool Crimson() const {return State.IsCrimson();}
+    int StarterId() const;
+    const TCHAR* BondName() const {return Crimson()?TEXT("The Crimson Sovereign"):TEXT("The Unbound Void");}
+    const TCHAR* PassiveName() const {return Crimson()?TEXT("Forbidden Vitality"):TEXT("Void Hunger");}
+    const TCHAR* SpellName() const {return Crimson()?TEXT("Sanguine Drain"):TEXT("Void Bolt");}
+    bool DrainEligible(AActor* Target) const;
+    void BeginDrain(FMark Target);
+    void SustainDrain(FMark Target,float Dt);
+    void EndDrain();
+    void GrowHeart(AActor* SealActor);
+    void PulseHeart();
+    void DrainSound();
+    TWeakObjectPtr<class UBloodFlowComponent> BloodVisual;
+    TWeakObjectPtr<AActor> DrainTarget;
+    TWeakObjectPtr<class UStaticMeshComponent> Heart;
+    TWeakObjectPtr<class UAudioComponent> Breath;
+    TWeakObjectPtr<class USoundWaveProcedural> Hum;
+    int32 SoundIndex=0;
+    float DrainPulse=0,DrainElapsed=0,DrainSinceTick=0;
+    float RecoveredHP=0,RecoveredMP=0,FeedbackUntil=0;
+    bool FlowReversed=false;
+    UPROPERTY(Config) float DrainCost=6;
+    UPROPERTY(Config) float DrainInterval=.28f;
+    UPROPERTY(Config) float DrainRange=1080;
+    UPROPERTY(Config) float DrainDamage=14;
+    UPROPERTY(Config) float DrainHealing=1.65f;
+    UPROPERTY(Config) float DrainMana=3.5f;
+    UPROPERTY(Config) float VitalityShare=.12f;
+    UPROPERTY(Config) float DrainSealSeconds=1.65f;
+    UPROPERTY(Config) float DrainSurge=1.18f;
+    UPROPERTY(Config) float ReverseChance=.1f;
     bool CanEquip(int Slot) const;
     bool CanUse(int Id) const;
     bool IsCheck() const;
@@ -124,10 +159,13 @@ public:
     FString InteractText() const;
     FString Accomplished(EJourney Stage) const;
     void ConfirmObjective(EJourney Previous,EJourney Next);
+    void CheckMarch(float Dt);
+    TSharedPtr<struct FValeMarch> Marches;
     TArray<uint8> Survey;
     TMap<int,bool> Terrain;
     static constexpr int Cell=60;
     static constexpr int MapBytes=3*256*160/8;
+    static constexpr int WideBytes=MapBytes+1680*1680/8;
     float SurveyDelay=0,PathDelay=0,FeedbackTime=0;
     FString Feedback;
     EJourney Guided=EJourney::Create;
@@ -138,7 +176,8 @@ public:
     float DistanceLeft=0;
     int ShownSlot=0;
     FString SlotSummary;
-    FString DescribeSlot() const;
+    FString DescribeSlot(FString* Bond=nullptr) const;
+    FString PreviewBond;
     bool ManualCheckpoint=false;
     bool Diagnostics=false;
     float FrameMs=0;

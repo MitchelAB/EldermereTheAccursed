@@ -87,5 +87,5 @@ public:
 
 namespace Starter
 {
-    enum { Bolt,Gravity,Soul,Raise,Lash,Lance };
+    enum { Bolt,Gravity,Soul,Raise,Lash,Lance,Drain };
 }

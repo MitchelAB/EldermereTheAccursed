@@ -5,6 +5,7 @@
 #include "Animation/AnimationAsset.h"
 #include "DemoJourney.h"
 #include "Grounds.h"
+#include "TrialRange.h"
 
 UMotion02::UMotion02()
 {
@@ -106,6 +107,24 @@ struct FPerformance
         Chest(42*Drive+9*Land,-32*Drive+22*Land,19*Drive,-13*Drive);
         Arm(true,{-1,-1,-.6},{.4,-.6,-1},Drive);
         Arm(false,{.5,1,-.65},{-1,.6,.85},Drive);
+    }
+    void Drink(double Time,double Pulse)
+    {
+        // Counter the generic charged wind-up. Draw one wrist into the ribs
+        // while the other keeps the line taut, leaving both legs free to run.
+        const double Weight=Ease(Time,.025,.19);
+        const double Breath=FMath::Sin(Time*4.6);
+        const double Draw=Pulse*(1-Pulse)*4;
+        Chest((-7-6*Draw+2*Breath)*Weight,(-44+11*Draw)*Weight,4*Weight,4*Weight);
+        for(bool Right:{true,false})
+        {
+            const double S=Right?-1.:1.;
+            const double Pull=Right?.24+.23*Draw-.06*Breath:.48+.34*Draw+.09*Breath;
+            Arm(Right,{S*(.28+.53*Pull),1-1.5*Pull,-.16-.72*Pull},
+                {-S*(.28+.74*Pull),1-.36*Pull,.08+.62*Pull},Weight);
+            Turn(Right?TEXT("hand_r"):TEXT("hand_l"),
+                FRotator(S*8*Weight,S*12*Weight,Weight*(-14+20*Pull)).Quaternion());
+        }
     }
     void Down(double T,bool Attacker)
     {
@@ -225,7 +244,13 @@ void UMotion02::TickComponent(float Dt,ELevelTick TickType,FActorComponentTickFu
     }
     if(Casting)Rig->BoneSpaceTransforms=Gesture->BoneSpaceTransforms;
     else Rig->CopyPoseFromSkeletalComponent(Driver);
-    const FRotator Facing=Casting?Gesture->GetRelativeRotation():FRotator::ZeroRotator;
+    const bool Drinking=Casting && Journey->Crimson() && Journey->C->Active==Starter::Drain && Journey->DrainTarget.IsValid();
+    FRotator Facing=Casting?Gesture->GetRelativeRotation():FRotator::ZeroRotator;
+    if(Drinking)
+    {
+        const auto Aim=Journey->DrainTarget->GetActorLocation()-Driver->GetComponentLocation();
+        Facing.Yaw=FMath::FindDeltaAngleDegrees(Driver->GetComponentRotation().Yaw+90.,Aim.Rotation().Yaw);
+    }
     Rig->SetRelativeRotation(FMath::RInterpConstantTo(Rig->GetRelativeRotation(),Facing,Dt,1350));
     auto& Bones=Rig->BoneSpaceTransforms;
     if(BlendTime<.13f && Transition.Num()==Bones.Num())
@@ -256,6 +281,11 @@ void UMotion02::TickComponent(float Dt,ELevelTick TickType,FActorComponentTickFu
         else if(Stage==EJourney::Fall)Pose.BreakThrough(T);
         else if(Stage==EJourney::Arrival && Journey->RiseOnArrival && Journey->Age<1.45f)Pose.Recover(Journey->Age);
         else if(Hero->DodgeLeft>0 && Elapsed<.36)Pose.Evade(Elapsed);
+        else if(Drinking)
+        {
+            Pose.Drink(Journey->C->Clock,Journey->DrainPulse);
+            Previous=Bones; // Blend out of the actual last pull on interruption.
+        }
     }
     else if(Stage==EJourney::Ambush)
     {

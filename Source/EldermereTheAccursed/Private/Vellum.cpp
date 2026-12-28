@@ -1,4 +1,5 @@
 #include "Vellum.h"
+#include "ValeMarch.h"
 #include "DemoJourney.h"
 #include "Grounds.h"
 #include "TrialRange.h"
@@ -22,7 +23,7 @@ FLinearColor Paint(uint32 RGB,float A=1)
     C.A=A;return C;
 }
 const auto Ink=Paint(0x0d1015),Soft=Paint(0xc8bbb0),Bronze=Paint(0x957451),Pale=Paint(0xffdf94),Moss=Paint(0x98d6c1);
-FString Legend(FKey K)
+FString VellumKeyName(FKey K)
 {
     if(K==EKeys::RightMouseButton)return TEXT("RMB");
     if(K==EKeys::MiddleMouseButton)return TEXT("MMB");
@@ -30,7 +31,7 @@ FString Legend(FKey K)
     if(K==EKeys::ThumbMouseButton2)return TEXT("M5");
     return K.GetDisplayName(false).ToString();
 }
-FString Icon(int Id){return Id==Starter::Bolt?TEXT("Void"):TEXT("Soul");}
+FString Icon(int Id){return Id==Starter::Bolt?TEXT("Void"):Id==Starter::Drain?TEXT("Drain"):TEXT("Soul");}
 int Page(const AGroundsPC& P,const UDemoJourney& J)
 {
     return J.Travelling?9:P.bMenu?(P.bOptions?7:P.bQuitConfirm?8:6):J.Dead?5:J.State.Stage==EJ::Create?1:J.StoryLocked()?2:J.Journal?10:J.Pack?3:P.bBook?4:0;
@@ -168,17 +169,41 @@ struct FPage
             const bool Ready=C.Allowed(Id),Locked=!J.Learned() || (i>0 && !J.Escaped());
             const bool Hot=Hit(X,362,72,86,Action::Slot,i);
             Tile(Ready?FName(*Icon(Id)):Locked?FName("Lock"):FName("Hide"),X,351,70,Hot || (PC.bBook && PC.Selected==i));
-            Text(Legend(C.Keys[i]),X,395,15,Hot?Pale:White,66);
+            Text(VellumKeyName(C.Keys[i]),X,395,15,Hot?Pale:White,66);
             if(Ready && C.Cool[Id]>0){Box(X,351,61,43,Paint(0x080912,.85f));Text(FString::Printf(TEXT("%.1f"),C.Cool[Id]),X,351,20,White);}
             if(Hot)Tip(Ready?C.Library[Id].Label:Locked?TEXT("Sealed"):TEXT("Empty slot"),
                 Locked?(J.Learned()?TEXT("Escape the crypt to unlock this slot."):TEXT("Your magic has yet to awaken.")):
-                Ready?(Id==Starter::Bolt?TEXT("Aim a bolt of void energy. Hits restore mana."):TEXT("Strike one enemy with the equipped conduit.")):TEXT("Select a spell from your grimoire."));
+                Ready?(Id==Starter::Drain?TEXT("Hold on a living foe. Release to stop draining."):Id==Starter::Bolt?TEXT("Aim a bolt of void energy. Hits restore mana."):TEXT("Strike one enemy with the equipped conduit.")):TEXT("Select a spell from your grimoire."));
         }
-        if(C.Active>=0)
+        if(C.Active==Starter::Drain)
+        {
+            const bool Growth=J.Sigil.IsValid() && J.DrainTarget==J.Sigil;
+            const float Fraction=Growth?J.DrainElapsed/FMath::Max(.1f,J.DrainSealSeconds):J.DrainSinceTick/C.Library[Starter::Drain].Duration;
+            const float Fill=318*FMath::Clamp(Fraction,0.f,1.f);
+            Box(0,270,342,54,Ink);
+            Text(Growth?TEXT("Draining the living seal"):TEXT("Sanguine Drain    •    Release to stop"),0,258,16,White,322);
+            Box(0,281,320,8,Bronze);Box(-159+Fill*.5f,281,Fill,6,Paint(0xe1484e));
+        }
+        else if(C.Active>=0)
         {
             const auto& Spell=C.Library[C.Active];float W=246*FMath::Clamp(C.Clock/FMath::Max(Spell.Duration,.01f),0.f,1.f);
             Box(0,287,260,34,Ink);Box(-123+W/2,300,W,3,Spell.Hue);
             Text(Spell.Label+TEXT("    ·    Esc to cancel"),0,284,14,White,242);
+        }
+    }
+    void Recovery()
+    {
+        if(!J.Crimson() || !J.Learned() || (C.Active==Starter::Drain && J.Sigil.IsValid()))return;
+        const auto& Drain=C.Library[Starter::Drain];
+        if(J.FeedbackUntil>J.Clock && (J.RecoveredHP!=0 || J.RecoveredMP>0))
+        {
+            Box(0,-151,275,30,Paint(0x090910,.89f));
+            Text(FString::Printf(TEXT("%+.1f life     •     +%.1f mana"),J.RecoveredHP,J.RecoveredMP),0,-151,16,J.RecoveredHP<0?Paint(0xff847a):Moss,255);
+        }
+        else if(C.Active<0 && C.Mana<Drain.Cost)
+        {
+            Box(0,283,440,32,Ink);
+            Text(FString::Printf(TEXT("Mana recovering    •    Dodge until you have %.0f"),Drain.Cost),0,283,16,Pale,410);
         }
     }
     void Inventory()
@@ -210,13 +235,13 @@ struct FPage
             if(Hot)Tip(i==0?TEXT("Health draught"):i==1?TEXT("Mana phial"):TEXT("Gold"),i==0?TEXT("Restores up to 35 life."):i==1?TEXT("Restores up to 30 mana within your recovery limit."):TEXT("Coins found during your journey."));
         }
         Image("Line",0,196,540,16);
-        Text(FString::Printf(TEXT("Skill points   %d     •     Mastery    %d Void   /   %d Soul     •     %s"),D.XP/100,D.BoltMastery,D.SoulMastery,J.Won()?TEXT("Void Hunger"):TEXT("Passive dormant")),0,222,15,White,668);
+        Text(FString::Printf(TEXT("Skill points   %d     •     Mastery    %d %s   /   %d Soul     •     %s"),D.XP/100,J.Crimson()?D.DrainMastery:D.BoltMastery,J.Crimson()?TEXT("Blood"):TEXT("Void"),D.SoulMastery,J.Won()?J.PassiveName():TEXT("Passive dormant")),0,222,15,White,668);
         Button(TEXT("F10     Save in safety"),-134,265,232,39,Action::Key,0,EKeys::F10);
         Button(TEXT("I     Close"),134,265,232,39,Action::Key,0,EKeys::I);
     }
     void Creation()
     {
-        if(J.ShownSlot!=J.Slot){J.SlotSummary=J.DescribeSlot();J.ShownSlot=J.Slot;}
+        if(J.ShownSlot!=J.Slot){J.PreviewBond.Empty();J.SlotSummary=J.DescribeSlot(&J.PreviewBond);J.ShownSlot=J.Slot;}
         const bool Empty=J.SlotSummary==TEXT("Empty");
         Box(0,0,Edge*2,904,Paint(0x03070a,.31f));
         Plate(0,-313,480,178,false);
@@ -256,18 +281,28 @@ struct FPage
         }
         const float R=425;
         Plate(R,12,356,616);
-        Text(TEXT("The bond"),R,-238,28,White,312,true);
-        Image("Line",R,-200,274,15);
-        Image("Void",R,-94,137,137);
-        Image("Seal",R,-94,192,192,Gold,J.LessFlash?0:Time*.038f);
-        Text(TEXT("The Unbound Void"),R,26,24,White,316,true);
-        Text(TEXT("Void    •    Gravity    •    Soul"),R,65,16,Gold);
-        Image("Line",R,105,185,14);
-        Text(TEXT("Void Bolt"),R,145,19,White,300,true);
-        Text(TEXT("Learned beneath Briarhaven."),R,176,15,Soft);
-        Text(TEXT("Void Hunger"),R,213,19,White,300,true);
-        Text(TEXT("After victory, kills restore mana."),R,244,15,Soft);
-        Text(TEXT("This bond is permanent."),R,280,14,Gold);
+        const bool Red=Empty?J.Crimson():J.PreviewBond==TEXT("CrimsonSovereign");
+        Text(Empty?TEXT("Choose your bond"):TEXT("Permanent bond"),R,-244,24,White,308,true);
+        if(Empty)
+        {
+            Button(TEXT("Unbound Void"),R-76,-192,145,42,Action::Key,0,EKeys::PageUp,!Red);
+            Button(TEXT("Crimson Sovereign"),R+76,-192,151,42,Action::Key,0,EKeys::PageDown,Red);
+        }
+        else Text(TEXT("This character is already bound."),R,-192,15,Soft,292);
+        if(Empty || !J.PreviewBond.IsEmpty())
+        {
+            Image(Red?"Drain":"Void",R,-83,107,107);
+            Image("Seal",R,-83,153,153,Gold,J.LessFlash?0:Time*.038f);
+            Text(Red?TEXT("The Crimson Sovereign"):TEXT("The Unbound Void"),R,9,23,White,309,true);
+            Text(Red?TEXT("Blood    •    Gravity    •    Soul"):TEXT("Void    •    Gravity    •    Soul"),R,42,15,Gold,288);
+            Text(Red?TEXT("Steal vitality to survive at close range."):TEXT("Strike from range with precise bolts."),R,73,15,Soft,300);
+            Image("Line",R,97,204,14);
+            Text(Red?TEXT("Sanguine Drain"):TEXT("Void Bolt"),R,126,20,White,300,true);
+            Text(Red?TEXT("Hold to draw life and mana from a foe."):TEXT("Hits restore mana."),R,153,15,Soft,302);
+            Text(Red?TEXT("Forbidden Vitality"):TEXT("Void Hunger"),R,193,19,White,304,true);
+            Text(Red?TEXT("After victory, Blood damage heals you."):TEXT("After victory, kills restore mana."),R,220,15,Soft,305);
+        }
+        if(Empty)Text(TEXT("This bond is permanent."),R,265,15,Gold);
         Plate(0,242,336,92,false);
         Text(!Empty?J.SlotSummary:D.Name.IsEmpty()?TEXT("The Farmer"):D.Name,0,225,23,White,298,true);
         Text(TEXT("Briarhaven    •    Valemere"),0,261,16,Gold);
@@ -279,7 +314,7 @@ struct FPage
         Plate(0,-64,844,627);
         Image("Seal",0,-329,68,68);
         Text(TEXT("Grimoire"),0,-269,34,White,540,true);
-        Text(J.Escaped()?FString::Printf(TEXT("The Unbound Void     •     Corruption %d%%"),int(C.Corruption)):TEXT("The Unbound Void"),0,-227,16,Gold);
+        Text(J.Escaped()?FString::Printf(TEXT("%s     •     Corruption %d%%"),J.BondName(),int(C.Corruption)):J.BondName(),0,-227,16,Gold);
         Image("Line",0,-195,685,16);
         Text(FString::Printf(TEXT("Equip to slot %d"),PC.Selected+1),-148,-151,21,Gold,326,true);
         Text(TEXT("Key bindings"),243,-151,21,Gold,240,true);
@@ -288,7 +323,7 @@ struct FPage
         {
             float Y=-94+i*52;
             FString Title=i==4?TEXT("Ultimate (sealed)"):FString::Printf(TEXT("Slot %d"),i+1);
-            Button(PC.Binding==i?TEXT("Press a key..."):Title+TEXT("     ·     ")+Legend(C.Keys[i]),244,Y,239,43,Action::Bind,i,EKeys::Invalid,PC.Binding==i);
+            Button(PC.Binding==i?TEXT("Press a key..."):Title+TEXT("     ·     ")+VellumKeyName(C.Keys[i]),244,Y,239,43,Action::Bind,i,EKeys::Invalid,PC.Binding==i);
         }
         for(int i=0;i<C.Available.Num();++i)
         {
@@ -303,9 +338,9 @@ struct FPage
             if(i==UI.Focus)Box(-370,Y,4,104,Gold);
             Tile(*Icon(Id),-317,Y,83,Hot || Selected);
             Text(Art.Label,-256,Y-31,20,White,252,true,-1);
-            Text(Id==Starter::Bolt?TEXT("Learned    •    Generator"):FString::Printf(TEXT("Conduit    •    %.0f mana    •    %.1fs cooldown"),Art.Cost,Art.Recharge),-256,Y+1,14,Gold,308,false,-1);
-            Text(Id==Starter::Bolt?TEXT("Aim a bolt. Hits restore mana."):TEXT("Target an enemy to strike its soul."),-256,Y+30,15,Soft,306,false,-1);
-            if(Hot)Tip(Art.Label,Id==Starter::Bolt?FString::Printf(TEXT("Restores up to %.0f mana on hit. Misses give no mana."),J.HitMana):TEXT("A temporary spell lost when the conduit is removed."));
+            Text(Id==Starter::Drain?FString::Printf(TEXT("Generator   •   %.0f mana to begin"),Art.Cost):Id==Starter::Bolt?TEXT("Learned    •    Generator"):FString::Printf(TEXT("Conduit    •    %.0f mana    •    %.1fs cooldown"),Art.Cost,Art.Recharge),-256,Y+1,14,Gold,308,false,-1);
+            Text(Id==Starter::Drain?TEXT("Hold to siphon life and mana."):Id==Starter::Bolt?TEXT("Aim a bolt. Hits restore mana."):TEXT("Target an enemy to strike its soul."),-256,Y+30,15,Soft,306,false,-1);
+            if(Hot)Tip(Art.Label,Id==Starter::Drain?TEXT("Keep your target in sight. Release or dodge to break contact."):Id==Starter::Bolt?FString::Printf(TEXT("Restores up to %.0f mana on hit. Misses give no mana."),J.HitMana):TEXT("A temporary spell lost when the conduit is removed."));
         }
         if(!J.Escaped())Text(TEXT("Only the first slot is open in the crypt."),-150,80,15,Soft,404);
         else if(!D.Equipped)Text(TEXT("Equip the conduit in your pack for Soul Strike."),-150,80,15,Soft,410);
@@ -332,7 +367,7 @@ struct FPage
             auto* Percent=IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
             Labels={FString::Printf(TEXT("TSR render scale     /     %.0f%%"),Percent?Percent->GetFloat():100.f),
               Flag(TEXT("Enemy health bars"),J.R->ShowBars),Flag(TEXT("Damage numbers"),J.R->Numbers),
-              J.Learned()?TEXT("Spell bindings     /     Resume"):TEXT("Bindings unlock with Void Bolt"),
+              J.Learned()?TEXT("Spell bindings     /     Resume"):TEXT("Bindings unlock with your starter"),
               Flag(TEXT("Context hints"),!J.HiddenTips),Flag(TEXT("Reduce flashes"),J.LessFlash),
               Flag(TEXT("Minimal HUD"),J.ReducedHUD),Flag(TEXT("Large subtitles"),J.LargeText),
               Flag(TEXT("Minimap"),J.ShowMap),Flag(TEXT("Quest tracker"),J.ShowTracker),TEXT("Back")};
@@ -445,6 +480,7 @@ struct FPage
                     double N=I*J.Cell*.01,E=K*J.Cell*.01;
                     bool Road=FMath::Abs(E-3.6*FMath::Sin(.26*N)-.13*N)<1.45 ||
                         (E> -6 && FMath::Abs(N+3-1.55*FMath::Sin(.33*E))<1.05);
+                    if(J.Escaped())Road=March::Road(N,E)<1.6;
                     Colour=Outside?(Road?2:1):(N>35.5 && N<44?4:3);
                 }
                 if(Colour!=Run)
@@ -490,6 +526,17 @@ struct FPage
                     Stroke({{X+P.X-5,Y+P.Y+6},{X+P.X-5,Y+P.Y-2},{X+P.X,Y+P.Y-7},{X+P.X+5,Y+P.Y-2},{X+P.X+5,Y+P.Y+6}},White,2);
             }
         }
+        if(D.Stage==EJ::Settlement)
+        {
+            auto Home=Local(J.Objective());
+            if(Home.Size()>93)Home=Home.GetSafeNormal()*93.f;
+            if(Home.Size()>16)
+            {
+                float HX=X+Home.X,HY=Y+Home.Y;
+                Box(HX,HY,19,19,Ink);
+                Stroke({{HX-5,HY+5},{HX-5,HY-1},{HX,HY-6},{HX+5,HY-1},{HX+5,HY+5},{HX-5,HY+5}},Pale,2);
+            }
+        }
         Needle(X,Y,10,FMath::DegreesToRadians(float(J.W->GetActorRotation().Yaw)));
         Image("Rim",X,Y,303,303);
         Box(X,Y-109,27,22,Ink);Text(TEXT("N"),X,Y-109,17,Pale,23,true);
@@ -532,7 +579,7 @@ struct FPage
             FString Cue;
             if(Claim)Cue=TEXT("E   Claim conduit   •   Optional");
             else if(D.Stage==EJ::First || D.Stage==EJ::Seal || D.Stage==EJ::Gallery || D.Stage==EJ::Stag)
-                Cue=Legend(C.Keys[0])+TEXT("   Void Bolt");
+                Cue=(J.Crimson()?FString(TEXT("Hold ")):FString())+VellumKeyName(C.Keys[0])+TEXT("   ")+J.SpellName();
             else if(J.HasGuide && J.DistanceLeft>145)Cue=FString::Printf(TEXT("%.0f m along the path"),J.DistanceLeft/100);
             else Cue=J.InteractText();
             Text(Cue,X-60,Y+36,15,Moss,191);
@@ -561,7 +608,7 @@ struct FPage
         const bool TravelPin=!Hunt && D.Stage!=EJ::Seal;
         const bool Hot=TravelPin && Hit(P.X,P.Y-7,122,51,Action::Waypoint,int(D.Stage));
         Box(P.X,P.Y-19,122,24,Hot?Paint(0x644122):Paint(0x06080a,.89f));
-        FString Name=J.AtCorner?TEXT("Path"):D.Stage==EJ::Seal?TEXT("Violet seal"):NPC?TEXT("Speak"):Hunt?TEXT("Defeat"):D.Stage==EJ::Farm?TEXT("Grain"):D.Stage==EJ::Arrival?TEXT("Whisper"):D.Stage==EJ::Escort?TEXT("Mill path"):D.Stage==EJ::Flight?TEXT("Old arch"):D.Stage==EJ::Victory?TEXT("Daylight"):TEXT("Vigil");
+        FString Name=J.AtCorner?TEXT("Path"):D.Stage==EJ::Seal?(J.Crimson()?TEXT("Living seal"):TEXT("Violet seal")):NPC?TEXT("Speak"):Hunt?TEXT("Defeat"):D.Stage==EJ::Farm?TEXT("Grain"):D.Stage==EJ::Arrival?TEXT("Whisper"):D.Stage==EJ::Escort?TEXT("Mill path"):D.Stage==EJ::Flight?TEXT("Old arch"):D.Stage==EJ::Victory?TEXT("Daylight"):TEXT("Vigil");
         if(Hot)Name=TEXT("Walk here");
         else if(Clamp>1)Name+=FString::Printf(TEXT("  %.0f m"),J.DistanceLeft/100);
         Text(Name,P.X,P.Y-19,14,Pale,102);
@@ -578,7 +625,7 @@ struct FPage
             Plate(L,-385,302,84,false);
             Image("Seal",L-108,-386,65,65);
             Text(D.Name,L+32,-401,21,White,203,true);
-            Text(TEXT("The Unbound Void"),L+32,-370,15,Gold,198);
+            Text(J.BondName(),L+32,-370,15,Gold,198);
             Button(TEXT("Esc    Menu"),L-90,-316,121,34,Action::Key,0,EKeys::Escape);
             if(J.Learned())Button(TEXT("Tab    Spells"),L+54,-316,143,34,Action::Key,0,EKeys::Tab);
         }
@@ -607,7 +654,7 @@ struct FPage
                 const bool Seal=J.Sigil.Get()==Target;
                 const bool Remains=Target->ActorHasTag("Remains");
                 Box(0,145,252,33,Paint(0x08090e,.89f));
-                Text(Seal?TEXT("Unstable seal"):Remains?TEXT("Remains"):TEXT("Hostile creature"),0,145,16,Gold,225,true);
+                Text(Seal?(J.Crimson()?TEXT("Living seal"):TEXT("Unstable seal")):Remains?TEXT("Remains"):TEXT("Hostile creature"),0,145,16,Gold,225,true);
             }
         }
         if(!J.HiddenTips && !J.ReducedHUD && J.HintTime<=0 && C.Active<0 && Tooltip.IsEmpty())
@@ -616,10 +663,10 @@ struct FPage
             if(D.Stage<=EJ::Flight)TipText=TEXT("Click or hold to walk    •    Wheel to zoom    •    Space to dodge    •    J to hide hints");
             else if(D.Stage==EJ::Arrival)TipText=TEXT("My ribs... I can't climb back. Where is that voice coming from?");
             else if(D.Stage==EJ::Seal)TipText=Here.Y>1300?(D.Cache?TEXT("The offering is gone. Return to the hall."):TEXT("Search beyond the rows of urns.")):
-                Here.Y<-1300?(D.Vault?TEXT("Return to the doors."):TEXT("Examine the inscribed tomb between the lamps.")):Legend(C.Keys[0])+TEXT("    Aim at the violet seal. Explore the side tombs before leaving.");
-            else if(D.Stage==EJ::First || D.Stage==EJ::Gallery)TipText=Legend(C.Keys[0])+TEXT("    Aim at an enemy and cast. Dodge a gold warning with Space.");
-            else if(Stag)TipText=J.Task();
-            else if(J.Escaped())TipText=TEXT("Tab    Four spell slots    •    Corruption awakened    •    Void Hunger active");
+                Here.Y<-1300?(D.Vault?TEXT("Return to the doors."):TEXT("Examine the inscribed tomb between the lamps.")):J.Crimson()?TEXT("Hold ")+VellumKeyName(C.Keys[0])+TEXT(" on the pulsing growth until it withers. Release resets it."):VellumKeyName(C.Keys[0])+TEXT("    Aim at the violet seal. Explore the side tombs before leaving.");
+            else if(D.Stage==EJ::First || D.Stage==EJ::Gallery)TipText=J.Crimson()?FString::Printf(TEXT("Hold %s on a foe   •   %.0f mana to begin   •   Release or dodge to stop   •   Keep in sight"),*VellumKeyName(C.Keys[0]),C.Library[Starter::Drain].Cost):VellumKeyName(C.Keys[0])+TEXT("    Aim at an enemy and cast. Dodge a gold warning with Space.");
+            else if(Stag)TipText=J.Crimson()?TEXT("Space to dodge. Hold your cast during the stag’s recovery."):J.Task();
+            else if(J.Escaped())TipText=FString::Printf(TEXT("Tab    Four spell slots    •    Corruption awakened    •    %s active"),J.PassiveName());
             else if(J.Won())TipText=TEXT("I    Pack    •    Q    Conduit    •    F10    Save in safety");
             else TipText=TEXT("Press E to face the stag. A checkpoint protects your progress.");
             Box(0,236,698,41,Paint(0x090b0f,.86f));Text(TipText,0,236,16,White,672);
@@ -660,7 +707,7 @@ void UVellum::NativeOnInitialized()
 {
     Super::NativeOnInitialized();
     SetVisibility(ESlateVisibility::HitTestInvisible);
-    for(const TCHAR* Name:{TEXT("Rim"),TEXT("Line"),TEXT("Corner"),TEXT("Hide"),TEXT("Seal"),TEXT("Socket"),TEXT("Void"),TEXT("Soul"),TEXT("Tonic"),TEXT("Phial"),TEXT("Bag"),TEXT("Dodge"),TEXT("Conduit"),TEXT("Stag"),TEXT("Lock"),TEXT("Coin"),TEXT("Quill")})
+    for(const TCHAR* Name:{TEXT("Rim"),TEXT("Line"),TEXT("Corner"),TEXT("Hide"),TEXT("Seal"),TEXT("Socket"),TEXT("Drain"),TEXT("Void"),TEXT("Soul"),TEXT("Tonic"),TEXT("Phial"),TEXT("Bag"),TEXT("Dodge"),TEXT("Conduit"),TEXT("Stag"),TEXT("Lock"),TEXT("Coin"),TEXT("Quill")})
     {
         auto* Texture=FImageUtils::ImportFileAsTexture2D(FPaths::ProjectContentDir()/TEXT("Vellum")/(FString(Name)+TEXT(".png")));
         if(!Texture){UE_LOG(LogTemp,Error,TEXT("Missing Vellum image %s"),Name);continue;}
@@ -682,6 +729,7 @@ int32 UVellum::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSlat
     {
         if(!J->ReducedHUD)Draw.Bar();
         Draw.Objectives();
+        Draw.Recovery();
     }
     else if(LastPage==1)Draw.Creation();
     else if(LastPage==2)Draw.Cinematic();

@@ -89,6 +89,13 @@ void AWalker::CalcCamera(float Dt,FMinimalViewInfo& Out)
     Out.AspectRatioAxisConstraint=AspectRatio_MaintainYFOV;
 }
 void AWalker::Zoom(float Steps){DesiredArm=FMath::Clamp(DesiredArm-135*Steps,NearZoom,FarZoom);}
+void AWalker::TrackSight(UStaticMeshComponent* Part)
+{
+    SightSettled=false;
+    for(int I=0;I<Walls.Num();++I)if(!Walls[I].IsValid())
+    {Walls[I]=Part;Visibility[I]=1;return;}
+    Walls.Add(Part);Visibility.Add(1);
+}
 void AWalker::ClearSight(float Dt)
 {
     // Authored sight blockers are static. Never skip an in-progress fade or a camera move.
@@ -129,6 +136,7 @@ void AWalker::StopRoute()
 bool AWalker::Route(FVector Goal)
 {
     if(!HasAuthority() || IsRolling() || Goal.ContainsNaN())return false;
+    if(Range && Range->Story && Range->Story->Escaped() && FVector::Dist2D(Goal,GetActorLocation())>6500)return false;
     if(Range && Range->Story && !Range->bVale)
     {
         auto& J=*Range->Story;
@@ -167,6 +175,7 @@ bool AWalker::Dodge(FVector Goal)
     auto* Nav=UNavigationSystemV1::GetCurrent(GetWorld());
     FNavLocation Valid;
     if(Travel<40 || !Nav || !Nav->ProjectPointToNavigation(P+D*Travel-FVector(0,0,90),Valid,FVector(40,40,58)))return false;
+    if(Arts->Active==Starter::Drain)Arts->Interrupt();
     StopRoute();
     RollTime=.21f;
     RollStart=P;
@@ -273,6 +282,7 @@ void AGroundsPC::Note(const FString& Text)
 void AGroundsPC::FlushPressedKeys()
 {
     Following=false;
+    if(auto* Walker=GetPawn<AWalker>();Walker && Walker->Arts && Walker->Arts->Active==Starter::Drain)Walker->Arts->Interrupt();
     Super::FlushPressedKeys();
 }
 bool AGroundsPC::GroundOrder(AWalker& W,FVector Goal,bool Drag)
@@ -292,6 +302,11 @@ bool AGroundsPC::GroundOrder(AWalker& W,FVector Goal,bool Drag)
 
 bool AGroundsPC::InputKey(const FInputKeyEventArgs& Args)
 {
+    if(Args.Event==IE_Released)
+    {
+        if(auto* Walker=GetPawn<AWalker>();Walker && Walker->Arts->Active==Starter::Drain && Args.Key==Walker->Arts->ChannelKey)
+        {Walker->Arts->Interrupt();return true;}
+    }
     if(Args.Key==EKeys::LeftMouseButton && Args.Event!=IE_Repeat)Following=false;
     if(auto* W=GetPawn<AWalker>(); W && (Args.Event==IE_Pressed || Args.Event==IE_DoubleClick))
     {
