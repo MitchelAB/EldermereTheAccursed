@@ -1,0 +1,24 @@
+# Acceptance tests — planned, not executed
+
+Run only when corresponding implementation is authorised. Use isolated profiles, stable fixture IDs, no normal player saves; report actual commands/results and limitations. No test counts or definition counts substitute for functional evidence.
+
+| ID | Required evidence |
+|---|---|
+| AT01 | Automated routing and progression for all 21 combinations (seven professions × three bonds), correct village/dungeon/boss, permanent bond and affinity; representative complete gameplay covering each entity and each dungeon variant. Start Farmer/Briarhaven/Unbound Void. |
+| AT02 | New campaign creation → Black Dawn → profession task → escort → unwitnessed awakening → playable flight → accidental fall. In-game camera remains isometric; no first-person transition or controlled casting. Incomplete cinematics retry safely; completed events do not duplicate. |
+| AT03 | Entry reduced HP/full mana, no pre-grant attacks, dodge and interaction usable; exactly correct starter and one functional slot after grant. Reject extra spells via skill tree, books, scrolls, artefacts, equipment, debug/test grants or UI bypass before escape; no ultimates. |
+| AT04 | Each starter's targeting, successful hits and recovery; fixed resource roles, shared mana ledger/cap, natural regeneration. Sanguine Drain zero-mana eventual cast, initial investment, successful channel, cancellation, interruption and repeated attempts; no softlock or free-cost exemption. |
+| AT05 | Actual completion of mandatory encounters and puzzles using all three starters, without passive/ultimate/corruption/extra spell benefits; verify enemy resistance rules, telegraphs, dodge, LOS, difficulty viability and contextual hints without automatic assistance. |
+| AT06 | All three entity puzzle interactions, valid targets, safe invalid-target recovery, unlimited retries without reward or mana farming, saved completion and routes; no unavailable magic. Optional rewards reachable, selected destructibles not mandatory, shallow water/deep boundaries, hazards, verticality and wall cutaways. |
+| AT07 | Stag, ram, spider attacks and one continuous phase; no timed enrage, safe recovery/channel opportunities for each starter, no mandatory puzzle mechanics; sealed arena, quit support, boss health bar/name and difficulty scaling. Verify all nine entity/boss pairings are viable; representative full gameplay tests may be combined with targeted functional tests. |
+| AT08 | Boss death atomically records victory, passive activation and reward entitlement; conduit compatible, no extra usable spell, no auto resource restoration; reloading unclaimed/claimed rewards never duplicates, boss never respawns. |
+| AT09 | Escape traversal and atomic surface exit transition: four slots, corruption, eligible later acquisition and future co-op eligibility activate once; no automatic spell/ultimate grant. Revisit retains full capabilities and boss/puzzle completion. |
+| AT10 | Second permanent spell gated by escape and configurable level; limited eligible choices including spender; skill points, prerequisites, books/scrolls/artefacts/story/enemy sources, affinity restrictions, duplicates, mastery and independent temporary conduit access. Validate slot revocation and respec preserving independent knowledge/bond/mastery; reject combat loadout changes. |
+| AT11 | Safe autosaves/manual records, independent campaigns, pre-boss checkpoint, death full HP/mana and no extra penalties, consistent rollback of XP/mastery/points/inventory/loot/enemy state, boss reset, safe retry and combat quit. Pause and death screen; dialogue replay rules. |
+| AT12 | Interrupted write, corrupted primary, backup recovery, future version and unsupported migration; preserve original files; validate illegal progression states and transaction integrity without granting missing powers. |
+| AT13 | Unit/integration/functional tests, stable IDs, gameplay authority independent of presentation, development-only fixtures inaccessible to normal play; no real multiplayer requirement. |
+| AT14 | Actual gameplay benchmark at 3440 × 1440 target 60+ FPS on approved hardware, record hardware/settings/resolution/frame-time distribution, scalability and limitations. Editor-only FPS is insufficient. |
+| AT15 | Screenshots/gameplay evidence of isometric readability, camera occlusion, navigation, attack/spell cues, subtitles, rebindable inputs, reduced flashing and visual assistance; approved art direction, labelled placeholders. |
+| AT16 | Audit source changes and asset provenance; preserve archive and existing compatible systems; record compile results, commands, files, regressions, failures and blockers. No engine migration without explicit approval. |
+
+Numerical values are configurable provisional test parameters only, not final balance. Acceptance requires evidence; untested items remain unverified. Documentation integration alone does not imply any gameplay tests pass.
