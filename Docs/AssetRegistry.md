@@ -1,5 +1,9 @@
 # Prototype asset register
 
+### Demo v0.2.3
+
+Original runtime meshes in Mantle.cpp and ArchBreak.cpp reuse the project costume, stone and terrain materials. SM_Fold and SM_Cartway have CPU access enabled for the local break. The historical narration is unchanged. New liquid and contact audio uses procedural game code. Scripts/Reel023.py uses Blender to assemble local review footage. See [credits and limitations](Playtest023.md).
+
 ## v0.2.2 · Valemere crossings and the Crimson Sovereign
 
 - Original [MarchKit.py](../Scripts/MarchKit.py) kit, authored with the project's metre-scale Valemere mesh functions. Editable [MarchKit.blend](../Assets/Marches/MarchKit.blend) and FBX exports in the same directory. The Span pivot is the centre of the walking surface, the Watch pivot is ground level. UV0 carries the project swatches and UV1 carries brush coordinates. Blender 5.3.1 exports and [MarchImport.py](../Scripts/MarchImport.py) imports produced SM_Span and SM_Watch in /Game/Marches. Simple gameplay hulls are separate from the visible timber, stone and iron.

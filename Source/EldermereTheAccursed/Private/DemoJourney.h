@@ -45,6 +45,9 @@ struct FJourneyRecord
     UPROPERTY() bool Cache=false;
     UPROPERTY() bool Vault=false;
     UPROPERTY() bool Claimed=false;
+    // Empty on legacy saves. Victory is the entitlement, pickup records the stable item ID.
+    UPROPERTY() FString RobeId;
+    UPROPERTY() bool Robed=false;
     UPROPERTY() bool Equipped=false;
     UPROPERTY() int32 BoltMastery=0;
     UPROPERTY() int32 DrainMastery=0;
@@ -89,6 +92,7 @@ public:
     TWeakObjectPtr<class UAudioComponent> Breath;
     TWeakObjectPtr<class USoundWaveProcedural> Hum;
     int32 SoundIndex=0;
+    float Rush=0,Eddy=0,LiquidPool=0,Throat=0;
     float DrainPulse=0,DrainElapsed=0,DrainSinceTick=0;
     float RecoveredHP=0,RecoveredMP=0,FeedbackUntil=0;
     bool FlowReversed=false;
@@ -151,6 +155,20 @@ public:
     void ResetGuide();
     void UpdateGuide(float Dt);
     void Chart();
+    void OpenAtlas();
+    bool Atlas=false,Dragging=false;
+    FKey AtlasKey=EKeys::G;
+    FVector2D AtlasOffset=FVector2D::ZeroVector,LastPointer=FVector2D::ZeroVector;
+    float Magnify=1;
+    TArray<FIntVector> InkRuns;
+    void RobeStand();
+    void WearRobe();
+    TWeakObjectPtr<AActor> Stand;
+    bool WaitingRobe() const {return Won() && State.RobeId.IsEmpty();}
+    TSharedPtr<struct FArchBreak> Breach;
+    void Fracture(float T);
+    void Foley(int Kind);
+    float LastImpact=-1;
     bool Known(int North,int East) const;
     bool CanChart(FVector Spot) const;
     FString Area() const;
@@ -207,7 +225,7 @@ public:
     bool SeenRoad=false;
     float ReviewTime=0;
     TWeakObjectPtr<APracticeUnit> Boss;
-    TArray<TWeakObjectPtr<AActor>> Rubble;
+
     FVector Anchor=FVector::ZeroVector;
     FVector Danger=FVector::ZeroVector;
     FVector ChargeStart=FVector::ZeroVector;

@@ -186,24 +186,28 @@ struct FPerformance
         const double Flinch=Accent(T,2.51,2.78,2.91,3.62);
         const double Shy=Accent(T,5.16,5.69,5.81,6.45);
         const double Shock=Accent(T,5.69,5.82,5.98,6.74);
-        const double Grief=Accent(T,6.54,7.72,9.03,9.93);
-        Lower(23,16,FMath::Max(Shy,Grief),-7);
-        Chest(-8*Fear-19*Flinch-22*Shy+28*Grief,12*Fear+20*Shy-27*Shock,9*Flinch,19*Grief);
+        const double Grief=Accent(T,7.04,8.15,9.85,11.24);
+        Lower(26,19,Shy,-7);
+        Lower(49,34,Grief,-16);
+        Chest(-8*Fear-19*Flinch-22*Shy+39*Grief,12*Fear+20*Shy-27*Shock,9*Flinch,19*Grief);
         Arm(true,{-.38,.47,-1},{.5,.84,.8},Fear);
         Arm(false,{.47,.52,-1},{-.7,.9,.55},Fear);
         Arm(false,{.46,1,.32},{-.8,.44,1},Shy);
         Arm(true,{-.46,.85,.18},{.42,.56,1},Shy);
         Arm(false,{.8,1,.39},{-.11,1,.68},Shock);
         Arm(true,{-1,.83,-.38},{.41,.94,.12},Shock);
-        Arm(true,{-.2,.33,-1},{.45,.8,.33},Grief);
+        Arm(true,{-.24,.74,-1},{.1,.96,-.64},Grief);
         Arm(false,{.35,.15,-1},{-.66,.7,-.19},Grief);
     }
     void BreakThrough(double T)
     {
-        const double Brace=Accent(T,.01,.43,.47,.86);
-        const double Drop=Ease(T,.45,1.16);
-        Lower(25,24,Brace);
-        Chest(27*Brace-28*Drop,-21*Brace+27*Drop,-16*Drop,14*Brace);
+        const double Brace=Accent(T,.09,.49,.95,1.36);
+        const double Drop=Ease(T,.98,1.49);
+        Lower(31,26,Brace);
+        const double Slip=Accent(T,.46,.82,1.11,1.51);
+        Aim(TEXT("thigh_l"),TEXT("calf_l"),{.34,.76,-.39},Slip);
+        Aim(TEXT("calf_l"),TEXT("foot_l"),{.36,-.53,-.79},Slip);
+        Chest(29*Brace-35*Drop-9*Slip,-21*Brace+27*Drop,-16*Drop,14*Brace);
         for(bool Right:{true,false})
         {
             const double S=Right?-1.:1.;
@@ -217,7 +221,7 @@ struct FPerformance
     {
         const double Rise=1-Ease(T,.32,1.24);
         const double Ache=1-Ease(T,.83,1.45);
-        Lower(56,29,Rise,-13);
+        Lower(56+11*Accent(T,0,.14,.19,.45),29,Rise,-13);
         Chest(44*Rise+9*Ache,16*Ache,-21*Rise,21*Rise);
         Arm(false,{.3,.32,-1},{-.18,.38,-1},Rise);
         Arm(true,{-.28,.7,-1},{1,.25,.48},Ache);

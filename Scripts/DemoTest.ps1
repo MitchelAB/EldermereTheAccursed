@@ -1,4 +1,4 @@
-param([switch]$March,[switch]$LongMarch,[switch]$Crimson,[switch]$Flow,[ValidateSet(0,1,2)][int]$Difficulty=1,[string]$Name='Journey',[switch]$Capture,[switch]$Sound,[switch]$Measure,[switch]$Light,[int]$Scale=75,[switch]$Recovery,[switch]$FullHistory,[string]$WindowsPackage,[switch]$FixedCapture,[switch]$Interface,[int]$Width=3440,[int]$Height=1440)
+param([switch]$RobeFitting,[switch]$Cine023,[switch]$March,[switch]$LongMarch,[switch]$Crimson,[switch]$Flow,[ValidateSet(0,1,2)][int]$Difficulty=1,[string]$Name='Journey',[switch]$Capture,[switch]$Sound,[switch]$Measure,[switch]$Light,[int]$Scale=75,[switch]$Recovery,[switch]$FullHistory,[string]$WindowsPackage,[switch]$FixedCapture,[switch]$Interface,[int]$Width=3440,[int]$Height=1440)
 $ErrorActionPreference='Stop'
 Set-Location (Split-Path $PSScriptRoot)
 $root=$PWD.Path
@@ -25,6 +25,10 @@ if($March){
     $flags+='-MarchCheck'
 }
 if($Sound){$flags=$flags | Where-Object {$_ -ne '-NoSound'}}
+if($Cine023){
+    if(!$Sound -or !$Capture -or !$FixedCapture -or $Recovery){throw 'Use Cine023 with -Capture -FixedCapture -Sound and no -Recovery'}
+    $flags+='-Cine023'
+}
 if($Capture -and $Measure){throw 'Capture and timing require separate runs'}
 if($FixedCapture){
     if(!$Capture){throw 'FixedCapture requires Capture'}
@@ -44,6 +48,10 @@ if($Capture -or $Measure){
  $flags+=@('-NullRHI','-benchmark','-fps=40','-benchmarkseconds=2100','-ResX=1720','-ResY=720')
 }
 if($FullHistory){$flags+='-FullHistory'}
+if($RobeFitting){
+    if(!$FixedCapture -or !$Capture){throw 'RobeFitting requires fixed capture'}
+    $flags+='-RobeReview'
+}
 if($Recovery){$flags+='-DemoRecovery'}
 $p=Start-Process -WindowStyle Hidden -FilePath $exe -ArgumentList $flags -PassThru
 # Keep the process handle alive across timed waits so Windows can return the exit status.
@@ -78,6 +86,14 @@ if($Capture){
         if($Recovery){$expected+=@(44,45)}
         if(!(Select-String -LiteralPath $log -Pattern 'JOURNEY UI PASS' -Quiet)){throw 'UI check failed'}
     }
+    if($Cine023){
+        $expected=@(0,1,2,6,9,10,11,12,14,15,16)
+        foreach($id in '05','07','08'){
+            if(@(Get-ChildItem -LiteralPath $dir -Filter "Act${id}_*.png").Count -lt 20){throw "Short act $id"}
+        }
+        if($Crimson -and !(Test-Path "$dir/DrainSource.pcm")){throw 'Missing Drain source'}
+    }
+    if($RobeFitting -and (!(Test-Path "$dir/FittingRoll04.png") -or !(Test-Path "$dir/FittingCast04.png"))){throw "Missing wardrobe samples at $dir"}
     $missing=@($expected|Where-Object {!(Test-Path -LiteralPath (Join-Path $dir ('Journey{0:D2}.png' -f $_)))})
     if($missing){throw "Missing review frames $missing in $dir"}
 }
@@ -106,7 +122,10 @@ foreach($s in $auto){
 }
 $wins=@($auto | Where-Object stage -eq 'Victory')
 if(!($auto | Where-Object {$_.vault -and $_.cache})){throw "Missed optional branches"}
-if($wins.Count -ne 2 -or $wins[0].claimed -or !$wins[1].claimed -or $wins[1].gold-$wins[0].gold -ne 15 -or $wins[0].xp -ne 205){throw 'Unexpected reward transaction'}
+if($wins.Count -ne 5 -or $wins[0].claimed -or !$wins[1].claimed -or $wins[1].gold-$wins[0].gold -ne 15 -or $wins[0].xp -ne 205){throw 'Unexpected reward transaction'}
+if(($wins.robed -join ',') -ne 'False,False,True,False,True' -or
+    @($wins|Where-Object {$_.robeId -eq 'AccursedMantle01'}).Count -ne 3 -or
+    @($auto|Where-Object {$_.stage -in 'Settlement','Surface' -and (!$_.robed -or $_.robeId -ne 'AccursedMantle01')}).Count){throw 'Robe transaction mismatch'}
 if($March -and !(Select-String 'JOURNEY PASS march return' $log -Quiet)){throw 'Return run missing'}
 if($Recovery){
     if(!(Select-String 'JOURNEY PASS manual timeline retry and two independent characters' $log -Quiet)){throw 'Missing timeline verification'}

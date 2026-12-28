@@ -98,7 +98,7 @@ public:
     void StartActionCheck();
     bool bMenu=false,bOptions=false,bQuitConfirm=false;
     int32 Highlight=0;
-    int32 MenuRows() const {return bQuitConfirm?2:(bOptions?(Presentation?11:5):4);}
+    int32 MenuRows() const {return bQuitConfirm?2:(bOptions?(Presentation?12:5):4);}
     float Scale() const;
     FVector2D Layout(FVector2D Pixel) const;
     int32 Check=0;

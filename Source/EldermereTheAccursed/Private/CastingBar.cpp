@@ -21,6 +21,28 @@ FVector2D AGroundsPC::Layout(FVector2D Pixel) const
 bool AGroundsPC::Controls(AWalker& W,FKey Key)
 {
     UArcana& C=*W.Arts;
+    if(W.Range && W.Range->Story && Binding<0 && !bMenu && !bBook)
+    {
+        auto& J=*W.Range->Story;
+        if(J.Atlas)
+        {
+            if(Key==J.AtlasKey || Key==EKeys::Escape){J.Atlas=J.Dragging=false;SetPause(false);}
+            else if(Key==EKeys::Home)J.AtlasOffset=FVector2D::ZeroVector;
+            else if(Key==EKeys::LeftMouseButton){J.Dragging=true;J.LastPointer=FVector2D(-9999,-9999);}
+            else if(Key==EKeys::MouseScrollUp || Key==EKeys::MouseScrollDown)
+            {
+                const float Before=J.Magnify;
+                J.Magnify=FMath::Clamp(Before*(Key==EKeys::MouseScrollUp?1.4f:1/1.4f),1.f,J.Escaped()?72.f:9.f);
+                J.AtlasOffset*=J.Magnify/Before;
+            }
+            return true;
+        }
+        if(Key==J.AtlasKey && !J.Pack && !J.Journal && !J.StoryLocked() && !J.Dead && !J.FailedSave)
+        {
+            Following=false;W.StopRoute();C.Interrupt();J.OpenAtlas();SetPause(true);
+            return true;
+        }
+    }
     if(Presentation && W.Range && W.Range->Story && Binding<0)
     {
         float MX,MY;

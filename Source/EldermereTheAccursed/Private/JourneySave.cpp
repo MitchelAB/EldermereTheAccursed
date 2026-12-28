@@ -32,6 +32,8 @@ namespace JourneyFiles
             if(!FBase64::Decode(S.Explored,Map) || (Map.Num()!=UDemoJourney::MapBytes &&
                 !(S.Stage>=EJourney::Surface && Map.Num()==UDemoJourney::WideBytes)))return false;
         }
+        if((!S.RobeId.IsEmpty() && (S.RobeId!=TEXT("AccursedMantle01") || S.Stage<EJourney::Victory)) ||
+            (S.Robed && S.RobeId.IsEmpty()))return false;
         FGuid Id;
         if(!FGuid::Parse(S.Identity,Id) || !Id.IsValid() || S.Name.IsEmpty() || S.Name.Len()>18 ||
             S.Profession!=TEXT("Farmer") || (!S.IsCrimson() && S.Bond!=TEXT("UnboundVoid")) || S.Difficulty<0 || S.Difficulty>2 ||
@@ -72,6 +74,13 @@ namespace JourneyFiles
         if(!Rest.Split(TEXT("|"),&Checksum,&Json) || Checksum!=FString::Printf(TEXT("%08X"),FCrc::StrCrc32(*Json)))return ERead::Invalid;
         TSharedPtr<FJsonObject> Object;
         if(!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json),Object) || !Object.IsValid())return ERead::Invalid;
+        // Pre-0.2.3 snapshots omit both wardrobe fields. Preserve the original file.
+        // A partially missing pair remains invalid under strict conversion.
+        if(!Object->HasField(TEXT("robeId")) && !Object->HasField(TEXT("robed")))
+        {
+            Object->SetStringField(TEXT("robeId"),TEXT(""));
+            Object->SetBoolField(TEXT("robed"),false);
+        }
         // Older ELD1 snapshots have no map. All gameplay fields remain strictly required.
         if(!Object->HasField(TEXT("explored")))Object->SetStringField(TEXT("explored"),TEXT(""));
         if(!Object->HasField(TEXT("drainMastery")) && Object->HasField(TEXT("bond")) &&

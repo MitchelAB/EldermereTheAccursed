@@ -50,6 +50,7 @@ void UArcana::LoadKeys()
 bool UArcana::Bind(int32 Index,FKey Key)
 {
     if(!Keys.IsValidIndex(Index) || !Usable(Key))return false;
+    if(Hero()->Range && Hero()->Range->Story && Key==Hero()->Range->Story->AtlasKey)return false;
     const int32 Other=Keys.Find(Key);
     if(Other!=-1)Keys[Other]=Keys[Index];
     Keys[Index]=Key;

@@ -304,6 +304,7 @@ bool AGroundsPC::InputKey(const FInputKeyEventArgs& Args)
 {
     if(Args.Event==IE_Released)
     {
+        if(auto* Hero=GetPawn<AWalker>();Hero && Hero->Range && Hero->Range->Story && Args.Key==EKeys::LeftMouseButton)Hero->Range->Story->Dragging=false;
         if(auto* Walker=GetPawn<AWalker>();Walker && Walker->Arts->Active==Starter::Drain && Args.Key==Walker->Arts->ChannelKey)
         {Walker->Arts->Interrupt();return true;}
     }
@@ -340,7 +341,7 @@ void AGroundsPC::PlayerTick(float Dt)
         if(Following)
         {
             auto* J=W->Range?W->Range->Story.Get():nullptr;
-            if(!J || J->Dead || J->FailedSave || J->StoryLocked() || J->Pack || J->Journal || bMenu || bBook ||
+            if(!J || J->Dead || J->FailedSave || J->StoryLocked() || J->Atlas || J->Pack || J->Journal || bMenu || bBook ||
                 !FApp::HasFocus())Following=false;
             else if(!W->IsRolling() && (FollowDelay-=Dt)<=0)
             {

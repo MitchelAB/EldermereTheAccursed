@@ -58,7 +58,7 @@ void UDemoJourney::Enter(ATrialRange& Range)
     }
     RiseOnArrival=RiseOnArrival && State.Stage==EJ::Arrival && Travelling;
     Travelling=Dead=Pack=FailedSave=false;
-    Bundle.Reset(); FriendNPC.Reset(); Robber.Reset(); Rubble.Reset();Sequence.Reset();
+    Bundle.Reset(); FriendNPC.Reset(); Robber.Reset(); Breach.Reset();Stand.Reset();Sequence.Reset();
     SeenWhisper=SeenHall=SeenRoad=false;ExitDoor.Reset();
     Gate.Reset();Sigil.Reset();Boss.Reset();
     Windup=Heat=Rest=0;
@@ -75,6 +75,12 @@ void UDemoJourney::Enter(ATrialRange& Range)
     C->Life=State.HP;C->Mana=State.MP;C->Corruption=State.Taint;
     R->Cloth=UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/People02/M_Costume")),R);
     BurialDress::Fit(W->GetMesh(),TEXT("Farmer"),this,R->Cloth);
+    BurialDress::Mantle(W->GetMesh(),Crimson(),State.Robed);
+    FString Preferred;
+    GConfig->GetString(TEXT("TrialInput"),TEXT("Atlas"),Preferred,GGameUserSettingsIni);
+    const TArray<FKey> Choices{EKeys::G,EKeys::V,EKeys::N,EKeys::U,EKeys::P,EKeys::L,EKeys::Y};
+    for(FKey Key:Choices)if(!C->Keys.Contains(Key)){AtlasKey=Key;break;}
+    for(FKey Key:Choices)if(!C->Keys.Contains(Key) && Key.ToString()==Preferred)AtlasKey=Key;
     RefreshAccess();
     Marches.Reset();
     if(Escaped()){Marches=MakeShared<FValeMarch>();Marches->Open(*this);}
@@ -147,15 +153,8 @@ void UDemoJourney::Scene(EJourney Stage,float Duration)
     }
     if(Stage==EJ::Fall)
     {
-        for(int I=0;I<8;++I)
-        {
-            auto* Rock=W->GetWorld()->SpawnActor<AStaticMeshActor>();
-            auto* M=Rock->GetStaticMeshComponent();
-            M->SetMobility(EComponentMobility::Movable); M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-            M->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Road02/SM_RoadStone%d"),I%3)));
-            if(M->GetStaticMesh())Rock->SetActorScale3D(FVector(65./M->GetStaticMesh()->GetBounds().BoxExtent.GetMax()));
-            Rubble.Add(Rock);
-        }
+        W->GetCharacterMovement()->DisableMovement();
+        Fracture(0);
     }
 }
 void UDemoJourney::Opening(float Dt)
@@ -191,10 +190,10 @@ void UDemoJourney::Opening(float Dt)
             }
         }
         Gait(Friend,W,FVector::Dist2D(P,Friend->GetActorLocation())/FMath::Max(.001f,Dt));
-        if(FVector::Dist2D(W->GetActorLocation(),Objective())<125 && !CatchUp && D.Size2D()<160 && !W->IsRolling())Scene(EJ::Ambush,10);
+        if(FVector::Dist2D(W->GetActorLocation(),Objective())<125 && !CatchUp && D.Size2D()<160 && !W->IsRolling())Scene(EJ::Ambush,11.5f);
         return;
     }
-    if(State.Stage==EJ::Flight && FVector::Dist2D(W->GetActorLocation(),Objective())<158 && !W->IsRolling())Scene(EJ::Fall,3);
+    if(State.Stage==EJ::Flight && FVector::Dist2D(W->GetActorLocation(),Objective())<158 && !W->IsRolling())Scene(EJ::Fall,2.53f);
     if(SceneEnd<=0)return;
     float Last=SceneTime;
     SceneTime=Sequence.IsValid() && Sequence->IsPlaying()?float(Sequence->GetCurrentTime().AsSeconds()):SceneTime+Dt;
@@ -207,15 +206,18 @@ void UDemoJourney::Opening(float Dt)
     else if(State.Stage==EJ::Ambush && Robber.IsValid() && FriendNPC.IsValid())
     {
 
-        Line=T<1.5f?TEXT("Stranger    /    Drop the grain."):T<3.91f?TEXT("Neighbour    /    Get behind me!"):
-             T<5.12f?TEXT("Stranger    /    Your turn."):T<7.3f?TEXT("Farmer    /    Stay away!"):TEXT("Farmer    /    No... wake up. Please. What did I do?");
+        Line=T<1.57f?TEXT("Stranger    /    The sack. Put it down."):T<2.61f?TEXT("Neighbour    /    Behind me. Now!"):
+            T<3.89f?TEXT(""):T<5.21f?TEXT("Stranger    /    Don't run."):T<5.83f?TEXT("Farmer    /    Wait!"):
+            T<7.43f?TEXT(""):T<9.72f?TEXT("Farmer    /    Can you hear me?"):TEXT("Farmer    /    What have I done?");
+        if(T>=2.59f && Last<2.59f)Foley(1);
+        if(T>=5.8f && Last<5.8f)Foley(Crimson()?4:3);
         auto* A=Robber.Get();
         auto* B=FriendNPC.Get();
         auto Cue=[T](float Start,float End){return FMath::SmoothStep(Start,End,T);};
-        const auto Guard=Anchor+AttackLine*97+Aside*69;
-        const auto First=Guard+AttackLine*69;
+        const auto Guard=Anchor+AttackLine*84+Aside*81;
+        const auto First=Guard+AttackLine*62;
         const auto Ready=Anchor+AttackLine*158;
-        const auto End=Anchor+AttackLine*78;
+        const auto End=Anchor+AttackLine*50-Aside*34;
         auto Move=[&](ASkeletalMeshActor* Person,FVector Target,FVector Look,bool Hold)
         {
             auto* Mesh=Person->GetSkeletalMeshComponent();
@@ -232,12 +234,16 @@ void UDemoJourney::Opening(float Dt)
         // Intercept via a flank to keep the defender clear of the Farmer.
         const auto Flank=Anchor+Aside*108;
         const auto Meet=FMath::Lerp(FMath::Lerp(EscortStart,Flank,Cue(.16f,.95f)),Guard,Cue(.95f,1.62f));
-        Move(B,Meet,AttackLine,T>3.64f);
+        Move(B,Meet,AttackLine,T>2.59f);
         auto Advance=FMath::Lerp(Anchor+AttackLine*373+Aside*83,First,Cue(.1f,1.77f));
         Advance=FMath::Lerp(Advance,Ready,Cue(3.47f,4.49f));
         Advance=FMath::Lerp(Advance,End,Cue(5.23f,5.74f));
-        Move(A,Advance,-AttackLine,T>6.89f);
-        const FVector Watch=FMath::Lerp(AttackLine,(Guard-Anchor).GetSafeNormal2D(),Cue(6.55f,7.2f));
+        Move(A,Advance,-AttackLine,T>5.8f);
+        const FVector Retreat=-AttackLine*(23*Cue(2.61f,3.12f)+19*Cue(5.24f,5.77f))-Aside*12*Cue(5.25f,5.76f);
+        const FVector Reach=FMath::Lerp(Retreat,AttackLine*10+Aside*68,Cue(7.08f,7.87f));
+        FVector Foot=Floor(Anchor+Reach);
+        W->SetActorLocation(Foot+FVector(0,0,90),true);
+        const FVector Watch=FMath::Lerp((A->GetActorLocation()-Foot).GetSafeNormal2D(),(Guard-Foot).GetSafeNormal2D(),Cue(6.65f,7.18f));
         W->SetActorRotation(FMath::RInterpConstantTo(W->GetActorRotation(),Watch.Rotation(),Dt,330));
         if(T>=1.81f && Bundle.IsValid())
         {
@@ -254,13 +260,9 @@ void UDemoJourney::Opening(float Dt)
     else if(State.Stage==EJ::Fall)
     {
         Line=TEXT("Farmer    /    The stones! They're giving way!");
-        for(int I=0;I<Rubble.Num();++I)if(auto* Rock=Rubble[I].Get())
-        {
-            FVector D=FRotator(0,I*45,0).Vector();
-            const float Delay=FMath::Max(0.f,T-.11f*((I*3)%8));
-            Rock->SetActorLocationAndRotation(Anchor+D*(60+Delay*51)+FVector(0,0,-104+Delay*105-Delay*Delay*77),FRotator(Delay*76,I*45,Delay*35));
-        }
-        W->GetMesh()->SetRelativeLocation(FVector(0,0,-90-90*FMath::Square(FMath::Max(T-.5f,0.f))));
+        Fracture(T);
+        if(Last<.34f && T>=.34f)Foley(1);
+        if(Last<.94f && T>=.94f)Foley(2);
         if(T>=SceneEnd && Save(EJ::Arrival)){RiseOnArrival=true;Travel();}
     }
     if(T>=SceneEnd){SceneEnd=0;Line.Empty();}

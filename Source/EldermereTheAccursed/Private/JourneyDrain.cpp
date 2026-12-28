@@ -32,7 +32,8 @@ void UDemoJourney::BeginDrain(FMark Mark)
 }
 void UDemoJourney::EndDrain()
 {
-    if(Breath.IsValid())Breath->FadeOut(.14f,0);
+    if(Breath.IsValid())Breath->FadeOut(.095f,0);
+    SoundIndex=0;
     Breath.Reset();Hum.Reset();
     DrainTarget.Reset();
     DrainElapsed=DrainSinceTick=0;
@@ -82,6 +83,7 @@ void UDemoJourney::SustainDrain(FMark Mark,float Dt)
             GrantMana(Share*FMath::Max(0.f,DrainMana));
         }
         DrainPulse=1;
+        if(Breath.IsValid())Breath->SetVolumeMultiplier(FlowReversed?.29f:.44f);
         RecoveredHP=C->Life-BeforeHP;RecoveredMP=C->Mana-BeforeMana;
         FeedbackUntil=Clock+.48f;
     }
@@ -103,24 +105,48 @@ void UDemoJourney::DrainSound()
         Wave->bLooping=false;
         Hum=Wave;
     }
-    if(Wave->GetAvailableAudioByteCount()>Rate/3)return;
+    if(Breath.IsValid())Breath->SetVolumeMultiplier(.33f+.11f*FMath::Clamp(DrainPulse,0.f,1.f));
+    const bool Record=IsCheck() && State.Stage==EJourney::Stag && FParse::Param(FCommandLine::Get(),TEXT("Cine023"));
+    if(Record?SoundIndex>Rate*(DrainElapsed+.08f):Wave->GetAvailableAudioByteCount()>Rate/7)return;
     TArray<int16> Samples;
-    Samples.SetNumUninitialized(Rate/4);
+    Samples.SetNumUninitialized(Rate/10);
+    // Continuous, overlapping low-pass streams. Retain filter history across queued buffers.
+    if(!SoundIndex)Rush=Eddy=LiquidPool=Throat=0;
     FRandomStream Noise(71+SoundIndex);
-    float Filter=0;
+    const double Period=FMath::Max(.12f,C->Library[Starter::Drain].Duration);
     for(int16& Sample:Samples)
     {
         const double T=double(SoundIndex++)/Rate;
-        const double Phase=FMath::Fmod(T/(2*C->Library[Starter::Drain].Duration),1.);
-        const double Beat=FMath::Exp(-150*FMath::Square(Phase-.18))+.6*FMath::Exp(-185*FMath::Square(Phase-.49));
-        Filter+=.09f*(Noise.FRandRange(-1.f,1.f)-Filter);
-        const double Swell=.5+.5*FMath::Cos(2*PI*Phase);
-        const double Waveform=(.09+.18*Beat)*FMath::Sin(2*PI*66*T+1.3*Swell)
-            +.048*FMath::Sin(2*PI*132.5*T)+(.16+.48*Swell)*Filter+
-            .034*Swell*FMath::Sin(2*PI*274*T+4*FMath::Sin(T*13));
-        Sample=int16(31000*Waveform*FMath::Min(1.,T*20));
+        const double Phase=FMath::Fmod(T/Period,1.);
+        double Beat=FMath::Exp(-64*FMath::Square(Phase-.79));
+        float Source=Noise.FRandRange(-1.f,1.f);
+        Rush+=(.098f+.035f*sin(7.3*T))*(Source-Rush);
+        Eddy+=.054f*(Rush-Eddy);
+        LiquidPool+=.016f*(Eddy-LiquidPool);
+        Throat+=.018f*(LiquidPool-Throat);
+        const double Gulp=sin(2*PI*52*T+2.8*sin(4.2*T)+.7*sin(17*T));
+        // Two differently sized pockets of air breaking in the flow.
+        auto Bubble=[T](double Every,double Pitch)
+        {
+            double A=FMath::Fmod(T,Every);
+            return sin(2*PI*Pitch*(A+2.7*A*A))*FMath::Min(1.,A*160)*exp(-35*A);
+        };
+        double Water=.067*Bubble(.217,123)+.036*Bubble(.137,191);
+        const double Waveform=Water+(Eddy-LiquidPool)*(.64+.51*Beat+.14*sin(5*T))+
+            Throat*(1.3+.31*sin(9*T))+.053*Gulp*(.38+Beat)+.17*(Rush-Eddy);
+        Sample=int16(29800*FMath::Clamp(Waveform,-.98,.98)*FMath::Min(1.,T*16));
     }
     Wave->QueueAudio(reinterpret_cast<uint8*>(Samples.GetData()),Samples.Num()*sizeof(int16));
+    if(Record)
+    {
+        FString Dir;
+        if(FParse::Value(FCommandLine::Get(),TEXT("ReviewDir="),Dir))
+        {
+            const FString File=Dir/TEXT("DrainSource.pcm");
+            FFileHelper::SaveArrayToFile(TArrayView<const uint8>(reinterpret_cast<const uint8*>(Samples.GetData()),Samples.Num()*2),
+                *File,&IFileManager::Get(),FILEWRITE_Append);
+        }
+    }
     if(!Breath.IsValid())
     {
         Breath=UGameplayStatics::CreateSound2D(W,Wave,.37f);

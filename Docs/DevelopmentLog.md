@@ -1,5 +1,9 @@
 # ARPG development log
 
+## 28 December 2026 · 0.2.3
+
+Integrated 6ebff33 in isolation from the two-player preview. Revised the [woodland beats](Storyboard023.md), rebuilt the local arch break, gave Drain a flowing contact sound and added the survey-backed atlas and post-stag mantle. [Build steps, checks, timings and review limits](Playtest023.md). Both packaged intros reached the settlement. The launcher and disposable tests use separate roots. Earlier builds and player profiles remain intact. Owner review is pending.
+
 ## 28 December 2026 · 0.2.2
 
 Integrated the approved Crimson Sovereign and Valemere expansion on the existing demo worktree, fast-forwarded from fcd30b3. Kit and icon 6768d54, integrated game and test harness e11395b. [Commands and controls](Guide022.md) · [Measured results, failures and remaining work](Review022.md). The versioned launch path and staged Windows files are separate from v0.2.1. No first-person archive changes or player-profile conversions. Owner review remains pending.

@@ -24,6 +24,7 @@ int CellId(const UDemoJourney& J,int X,int Y)
 
 void UDemoJourney::ResetGuide()
 {
+    Atlas=Dragging=false;InkRuns.Reset();
     Journal=HasGuide=AtCorner=AwaitFriend=false;
     SurveyDelay=PathDelay=0;
     Terrain.Reset();GuidePath.Reset();
@@ -158,7 +159,7 @@ FString UDemoJourney::ActionText() const
     case Stage::Gallery:return TEXT("Defeat both funeral gallery guardians");
     case Stage::Threshold:return Distance>145?TEXT("Enter the Vigil beyond the gallery"):TEXT("Challenge the stag at the Vigil");
     case Stage::Stag:return Crimson()?TEXT("Dodge, then drain the recovering stag"):TEXT("Dodge the stag and strike as it recovers");
-    case Stage::Victory:return TEXT("Climb the stone steps to daylight");
+    case Stage::Victory:return WaitingRobe()?TEXT("Find the hooded robes by the ascent"):TEXT("Climb the stone steps to daylight");
     case Stage::Surface:return Distance>450?TEXT("Follow the road to the lit houses"):TEXT("Speak to the resident by the well");
     case Stage::Settlement:return TEXT("Explore Valemere freely");
     default:return TEXT("");
@@ -167,6 +168,7 @@ FString UDemoJourney::ActionText() const
 FString UDemoJourney::InteractText() const
 {
     if(Won() && !State.Claimed)return TEXT("Claim the conduit");
+    if(WaitingRobe() && !Escaped() && FVector::Dist2D(W->GetActorLocation(),Objective())<190)return TEXT("Take and wear the Accursed robes");
     const auto Here=W->GetActorLocation();
     if(!Combat() && !Escaped() && Learned())
     {

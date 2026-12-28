@@ -5,6 +5,7 @@
 #include "NavigationSystem.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "UnrealClient.h"
+#include "Containers/Ticker.h"
 #include "Engine/World.h"
 
 // Only reached from the isolated DemoCheck driver on the completed route.
@@ -59,6 +60,27 @@ void UDemoJourney::CheckMarch(float Dt)
         if(!P.Equals(Last,48) || !Known(FMath::RoundToInt(P.X/Cell),FMath::RoundToInt(P.Y/Cell)))
         {Fail(TEXT("survey restore"));return;}
         Reloading=false;Loaded=true;Previous=0;
+        FString Folder;
+        if(FParse::Value(FCommandLine::Get(),TEXT("ReviewDir="),Folder))
+        {
+            auto* PC=Cast<AGroundsPC>(W->GetController());
+            if(!PC){Fail(TEXT("restore controller"));return;}
+            PC->Controls(*W,AtlasKey);
+            if(!Atlas || !PC->IsPaused()){Fail(TEXT("restored atlas"));return;}
+            Magnify=4.f;
+            FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(PC,[this,PC,Folder,Captured=false](float)mutable{
+                if(!Captured)
+                {
+                    FScreenshotRequest::RequestScreenshot(Folder/TEXT("ChartRestored.png"),true,false);
+                    Captured=true;
+                    return true;
+                }
+                PC->Controls(*W,EKeys::Escape);
+                if(Atlas || PC->IsPaused())Fail(TEXT("restored atlas resume"));
+                return false;
+            }),.18f);
+            return;
+        }
     }
     const double Now=FPlatformTime::Seconds();
     if(Previous>0 && FApp::CanEverRender())Frames.Add(1000*(Now-Previous));

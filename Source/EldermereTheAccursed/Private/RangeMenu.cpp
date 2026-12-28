@@ -71,6 +71,17 @@ void AGroundsPC::MenuChoose(int Row)
             if(Row==7)J.LargeText=!J.LargeText;
             if(Row==8)J.ShowMap=!J.ShowMap;
             if(Row==9)J.ShowTracker=!J.ShowTracker;
+            if(Row==10)
+            {
+                const TArray<FKey> Options{EKeys::G,EKeys::V,EKeys::N,EKeys::U,EKeys::P,EKeys::L,EKeys::Y};
+                for(int I=1;I<=Options.Num();++I)
+                {
+                    FKey K=Options[(Options.IndexOfByKey(J.AtlasKey)+I)%Options.Num()];
+                    if(!J.C->Keys.Contains(K)){J.AtlasKey=K;break;}
+                }
+                GConfig->SetString(TEXT("TrialInput"),TEXT("Atlas"),*J.AtlasKey.ToString(),GGameUserSettingsIni);
+                GConfig->Flush(false,GGameUserSettingsIni);
+            }
         }
         if(Row==MenuRows()-1){bOptions=false;Highlight=1;}
     }

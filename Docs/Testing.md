@@ -1,5 +1,7 @@
 # Local test procedure
 
+For the current build use the [v0.2.3 route, wardrobe, atlas and timing checks](Playtest023.md). Use disposable profiles. Keep the performance pass separate from rendered screenshot collection.
+
 Use PowerShell 7 from this worktree with the local UE 5.9 installation. Scripts/Smoke.ps1 creates an isolated user folder for every process. The checks run inside a standalone game world. A nonzero process exit, load failures or missing TRIAL PASS fail the run. Read Saved/Logs/<name>.log for individual assertions. Screenshots are written only when ReviewDir is supplied.
 
 ```powershell

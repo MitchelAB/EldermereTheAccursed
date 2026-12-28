@@ -35,7 +35,7 @@ FVector UDemoJourney::Objective() const
         case EJ::Seal:return {-2130,0,0};
         case EJ::Gallery:return {-400,0,0};
         case EJ::Threshold:return {1660,0,0};
-        case EJ::Victory:return {5520,0,160};
+        case EJ::Victory:return WaitingRobe()?FVector(4120,0,0):FVector(5520,0,160);
         case EJ::Surface:case EJ::Settlement:return {800,416,0};
         default:return W->GetActorLocation();
     }
@@ -75,6 +75,8 @@ void UDemoJourney::Interact()
         }
         return;
     }
+    if(WaitingRobe() && !Escaped() && FVector::Dist2D(W->GetActorLocation(),Objective())<190)
+    {WearRobe();return;}
     if(!Combat() && Learned() && !Escaped())
     {
         const auto Here=W->GetActorLocation();
@@ -189,6 +191,12 @@ bool UDemoJourney::Input(AGroundsPC& PC,FKey Key)
         else Notify(TEXT("Empty pouch or already full"));
         return true;
     }
+    if(Pack && Key==EKeys::B)
+    {
+        if(Won() && (Escaped() || !WaitingRobe() || FVector::Dist2D(W->GetActorLocation(),Objective())<190))WearRobe();
+        else Notify(TEXT("Find the hooded robes on the path beyond the stag."));
+        return true;
+    }
     if(Key==EKeys::Q)
     {
         if(!State.Claimed || !Won() || Combat()){Notify(TEXT("Requires a claimed conduit and safety"));return true;}
@@ -215,6 +223,7 @@ bool UDemoJourney::Input(AGroundsPC& PC,FKey Key)
 void UDemoJourney::Step(float Dt)
 {
     if(Travelling || !W->HasAuthority())return;
+    if(Age==0 && RiseOnArrival && State.Stage==EJ::Arrival)Foley(2);
     Age+=Dt;HintTime-=Dt;
     if(Diagnostics)FrameMs=FMath::Lerp(FrameMs,1000.f*Dt,FMath::Min(1.f,Dt*4));
     if(C->Life<=0 && !Dead){Dead=true;Journal=Pack=false;
@@ -233,6 +242,7 @@ void UDemoJourney::Step(float Dt)
         R->Hits.RemoveAll([](const auto& N){return N.Time<=0;});
         if(C->Life>0 && !Escaped())Crypt(Dt);
         else if(Escaped())Surface(Dt);
+        if(State.Stage==EJ::Victory && WaitingRobe() && !Stand.IsValid())RobeStand();
         if(State.Stage==EJ::Victory && !W->IsRolling() && FVector::Dist(W->GetActorLocation(),FVector(5520,0,252))<145)
         {
             if(Save(EJ::Surface))Travel();

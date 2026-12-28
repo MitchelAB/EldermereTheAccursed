@@ -34,7 +34,7 @@ FString VellumKeyName(FKey K)
 FString Icon(int Id){return Id==Starter::Bolt?TEXT("Void"):Id==Starter::Drain?TEXT("Drain"):TEXT("Soul");}
 int Page(const AGroundsPC& P,const UDemoJourney& J)
 {
-    return J.Travelling?9:P.bMenu?(P.bOptions?7:P.bQuitConfirm?8:6):J.Dead?5:J.State.Stage==EJ::Create?1:J.StoryLocked()?2:J.Journal?10:J.Pack?3:P.bBook?4:0;
+    return J.Travelling?9:J.Atlas?11:P.bMenu?(P.bOptions?7:P.bQuitConfirm?8:6):J.Dead?5:J.State.Stage==EJ::Create?1:J.StoryLocked()?2:J.Journal?10:J.Pack?3:P.bBook?4:0;
 }
 struct FPage
 {
@@ -218,12 +218,19 @@ struct FPage
         Text(TEXT("Equipment"),-188,-106,22,Gold,300,true);
         Text(TEXT("Supplies"),190,-106,22,Gold,300,true);
         Box(0,40,1,292,Bronze);
-        const bool Hover=Hit(-188,-17,124,120,Action::Key,0,EKeys::Q);
-        Tile(D.Claimed?"Conduit":"Lock",-188,-17,116,Hover || D.Equipped);
-        Text(D.Claimed?TEXT("Burial conduit"):TEXT("No conduit"),-188,70,21,White,310,true);
-        Text(!D.Claimed?TEXT("An empty equipment slot"):!D.Equipped?TEXT("Carried in your pack"):J.Escaped()?TEXT("Soul Strike   •   Temporary rune"):TEXT("Rune dormant until escape"),-188,103,15,Moss,310);
-        if(Button(D.Equipped?TEXT("Q     Unequip"):TEXT("Q     Equip"),-188,151,216,42,Action::Key,0,EKeys::Q,D.Equipped) || Hover)
+        const bool Hover=Hit(-188,-37,108,82,Action::Key,0,EKeys::Q);
+        Tile(D.Claimed?"Conduit":"Lock",-188,-37,83,Hover || D.Equipped);
+        Text(D.Claimed?TEXT("Burial conduit"):TEXT("No conduit"),-188,20,19,White,310,true);
+        Text(!D.Claimed?TEXT("An empty equipment slot"):!D.Equipped?TEXT("Carried in your pack"):J.Escaped()?TEXT("Soul Strike   •   Temporary rune"):TEXT("Rune dormant until escape"),-188,46,15,Moss,310);
+        if(Button(D.Equipped?TEXT("Q     Unequip"):TEXT("Q     Equip"),-188,86,236,38,Action::Key,0,EKeys::Q,D.Equipped) || Hover)
             Tip(TEXT("Conduit"),D.Claimed?TEXT("Removing this item also removes its temporary spell."):TEXT("Defeat the stag and claim the conduit first."));
+        if(J.Won())
+        {
+            FString Robe=J.WaitingRobe()?(J.Escaped()?TEXT("B     Claim hooded robes"):TEXT("B     Take robes at the stand")):
+                D.Robed?TEXT("B     Stow Accursed robes"):TEXT("B     Wear Accursed robes");
+            if(Button(Robe,-188,146,312,43,Action::Key,0,EKeys::B,D.Robed))
+                Tip(TEXT("Accursed robes"),TEXT("Appearance only. Your conduit and spell access are unchanged."));
+        }
         for(int i=0;i<3;++i)
         {
             float Y=-33+i*84;
@@ -370,10 +377,10 @@ struct FPage
               J.Learned()?TEXT("Spell bindings     /     Resume"):TEXT("Bindings unlock with your starter"),
               Flag(TEXT("Context hints"),!J.HiddenTips),Flag(TEXT("Reduce flashes"),J.LessFlash),
               Flag(TEXT("Minimal HUD"),J.ReducedHUD),Flag(TEXT("Large subtitles"),J.LargeText),
-              Flag(TEXT("Minimap"),J.ShowMap),Flag(TEXT("Quest tracker"),J.ShowTracker),TEXT("Back")};
+              Flag(TEXT("Minimap"),J.ShowMap),Flag(TEXT("Quest tracker"),J.ShowTracker),TEXT("World map    /    ")+J.AtlasKey.ToString(),TEXT("Back")};
         }
         for(int i=0;i<Rows;++i)
-            Button(Labels[i],0,T+212+i*51,390,43,Action::Option,i,EKeys::Invalid,PC.Highlight==i);
+            Button(Labels[i],0,T+212+i*(Options?46:51),390,Options?39:43,Action::Option,i,EKeys::Invalid,PC.Highlight==i);
         if(!Quit && !Options && D.Stage!=EJ::Create)
         {
             Button(TEXT("F10     Save in safety"),0,148,296,41,Action::Key,0,EKeys::F10);
@@ -428,6 +435,11 @@ struct FPage
             Text(TEXT("Everlight     •     Fifteen years earlier"),0,43,19,Tint);
         }
         if(!J.Line.IsEmpty())Subtitle(J.Line,283);
+        if(D.Stage==EJ::Fall || D.Stage==EJ::Arrival)
+        {
+            float Darkness=D.Stage==EJ::Fall?FMath::SmoothStep(1.73f,2.36f,J.SceneTime):1-FMath::SmoothStep(.02f,.34f,J.Age);
+            if(Darkness>0)Box(0,0,Edge*2,902,FLinearColor(0,0,0,Darkness));
+        }
     }
     void Stroke(TArray<FVector2f> Points,FLinearColor Colour,float Width=1)
     {
@@ -445,6 +457,78 @@ struct FPage
         TArray<FVector2f> Mark{{X,Y-Size},{X+Size*.78f,Y},{X,Y+Size},{X-Size*.78f,Y},{X,Y-Size}};
         Stroke(Mark,Ink,5);Stroke(Mark,Pale,2);
         Box(X,Y,4,4,Pale);
+    }
+    void WorldChart()
+    {
+        Box(0,0,Edge*2,900,Paint(0x070a0d,.97f));
+        const float Half=FMath::Min(Edge-46,872.f);
+        Plate(0,0,Half*2+48,842);
+        Box(0,0,Half*2,650,Paint(0x10151a));
+        const auto Here=J.W->GetActorLocation();
+        const float Step=J.Magnify*(J.Escaped()?.375f:2.55f);
+        if(J.Dragging && Mouse.X>-9000)
+        {
+            if(J.LastPointer.X>-9000)J.AtlasOffset+=Mouse-J.LastPointer;
+            J.LastPointer=Mouse;
+        }
+        const double Limit=(J.Escaped()?840.:128.)*Step;
+        auto Offset=J.AtlasOffset+FVector2D(-Here.Y,Here.X)*(Step/J.Cell);
+        Offset.X=FMath::Clamp(Offset.X,-Limit,Limit);
+        Offset.Y=FMath::Clamp(Offset.Y,-Limit,Limit);
+        J.AtlasOffset=Offset-FVector2D(-Here.Y,Here.X)*(Step/J.Cell);
+        for(int I=-4;I<=4;++I)
+        {
+            Box(Half*I*.2f,0,1,650,Paint(0x22282a));
+            Box(0,65*I,Half*2,1,Paint(0x22282a));
+        }
+        Box(0,-324,Half*2,1,Bronze);Box(0,324,Half*2,1,Bronze);
+        const FLinearColor Palette[]={Paint(0x657260),Paint(0xc09b65),Paint(0x456d7a),Paint(0x776b59)};
+        for(auto Run:J.InkRuns)
+        {
+            const float Y=Offset.Y-Step*Run.X;
+            const float Left=FMath::Max(-Half,float(Offset.X+Step*(Run.Y-.5)));
+            const float Right=FMath::Min(Half,float(Offset.X+Step*(Run.Y+(Run.Z>>2)-.5)));
+            if(Right<=Left || fabs(Y)+Step*.5>322)continue;
+            FSlateDrawElement::MakeBox(Out,Layer,Geo((Left+Right)/2,Y,Right-Left+.23f,Step+.26f),
+               FCoreStyle::Get().GetBrush("WhiteBrush"),ESlateDrawEffect::None,Palette[Run.Z&3]);
+        }
+        ++Layer;
+        auto Pin=[&](FVector Point,FString Caption,bool Quest=false)
+        {
+            const int N=FMath::RoundToInt(Point.X/J.Cell),E=FMath::RoundToInt(Point.Y/J.Cell);
+            if(!J.Known(N,E))return;
+            float X=Offset.X+E*Step,Y=Offset.Y-N*Step;
+            if(fabs(X)>Half-10 || fabs(Y)>302)return;
+            if(Quest)Diamond(X,Y,10);
+            else {Box(X,Y,12,12,Ink);Box(X,Y,7,7,Gold);}
+            if((J.Magnify>=6 || FVector2D::Distance(Mouse,{X,Y})<14) && fabs(X)<Half-87)
+            {
+                Box(X,Y-23,164,22,Ink);
+                Text(Caption,X,Y-23,14,Quest?Pale:White,159);
+            }
+        };
+        if(J.Escaped())
+        {
+            Pin({800,416,0},TEXT("Settlement"));Pin({3014,736,0},TEXT("Crypt steps"));
+            for(auto Pt:{FVector(-64,-9,0),FVector(-214,79,0),FVector(-131,217,0),FVector(-18,-104,0),FVector(125,-244,0),FVector(303,141,0),FVector(437,49,0)})Pin(Pt*100,TEXT("Farmstead"));
+            for(auto Pt:{FVector(-96,111,0),FVector(-346,-246,0),FVector(-206,-153,0),FVector(58,8,0),FVector(197,19,0),FVector(379,-235,0),FVector(315,-76,0),FVector(-35,334,0),FVector(-20,-408,0)})Pin(Pt*100,TEXT("Ruins"));
+            for(auto E:FValeMarch::Bridges())Pin({March::River(E)*100,E*100,0},TEXT("Bridge"));
+        }
+        else if(J.R->bVale){Pin({-21,-228,0},TEXT("Briarhaven"));Pin({1300,100,0},TEXT("Old arch"));}
+        else {Pin({-6450,-1800,0},TEXT("Landing"));Pin({1660,0,0},TEXT("Burial chamber"));Pin({5520,0,0},TEXT("Ascent"));}
+        if(J.HasGuide)
+        {
+            FVector Goal=J.Objective();
+            if(!J.Known(FMath::RoundToInt(Goal.X/J.Cell),FMath::RoundToInt(Goal.Y/J.Cell)))Goal=J.NextPoint;
+            Pin(Goal,TEXT("Objective"),true);
+        }
+        if(fabs(J.AtlasOffset.X)<Half-16 && fabs(J.AtlasOffset.Y)<304)
+            Needle(J.AtlasOffset.X,J.AtlasOffset.Y,13,FMath::DegreesToRadians(J.W->GetActorRotation().Yaw));
+        Text(J.Escaped()?TEXT("Valemere"):J.R->bVale?TEXT("Briarhaven"):TEXT("Burial crypt"),0,-373,32,White,490,true);
+        Text(TEXT("N   ↑"),Half-56,-366,19,Gold,106,true);
+        Text(FString::Printf(TEXT("%.1f ×"),J.Magnify),-Half+65,-366,17,Gold);
+        Text(TEXT("Drag to pan    •    Wheel to zoom    •    Home to centre    •    Esc to close"),0,357,17,White,780);
+        Text(TEXT("Arrow   You     /     Diamond   Objective     /     Square   Known place     /     Hover for names"),0,389,14,Gold,820);
     }
     void Compass()
     {
@@ -567,7 +651,11 @@ struct FPage
     }
     void Guide()
     {
-        if(J.ShowMap)Compass();
+        if(J.ShowMap)
+        {
+            Compass();
+            Button(J.AtlasKey.ToString()+TEXT("    World map"),Edge-156,-167,161,31,Action::Key,0,J.AtlasKey);
+        }
         const bool Claim=J.Won() && !D.Claimed;
         const float X=Edge-196,Y=J.ShowMap?-79:-357;
         if(J.ShowTracker)
@@ -608,7 +696,7 @@ struct FPage
         const bool TravelPin=!Hunt && D.Stage!=EJ::Seal;
         const bool Hot=TravelPin && Hit(P.X,P.Y-7,122,51,Action::Waypoint,int(D.Stage));
         Box(P.X,P.Y-19,122,24,Hot?Paint(0x644122):Paint(0x06080a,.89f));
-        FString Name=J.AtCorner?TEXT("Path"):D.Stage==EJ::Seal?(J.Crimson()?TEXT("Living seal"):TEXT("Violet seal")):NPC?TEXT("Speak"):Hunt?TEXT("Defeat"):D.Stage==EJ::Farm?TEXT("Grain"):D.Stage==EJ::Arrival?TEXT("Whisper"):D.Stage==EJ::Escort?TEXT("Mill path"):D.Stage==EJ::Flight?TEXT("Old arch"):D.Stage==EJ::Victory?TEXT("Daylight"):TEXT("Vigil");
+        FString Name=J.AtCorner?TEXT("Path"):D.Stage==EJ::Seal?(J.Crimson()?TEXT("Living seal"):TEXT("Violet seal")):NPC?TEXT("Speak"):Hunt?TEXT("Defeat"):D.Stage==EJ::Farm?TEXT("Grain"):D.Stage==EJ::Arrival?TEXT("Whisper"):D.Stage==EJ::Escort?TEXT("Mill path"):D.Stage==EJ::Flight?TEXT("Old arch"):D.Stage==EJ::Victory?(J.WaitingRobe()?TEXT("Robes"):TEXT("Daylight")):TEXT("Vigil");
         if(Hot)Name=TEXT("Walk here");
         else if(Clamp>1)Name+=FString::Printf(TEXT("  %.0f m"),J.DistanceLeft/100);
         Text(Name,P.X,P.Y-19,14,Pale,102);
@@ -736,6 +824,7 @@ int32 UVellum::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSlat
     else if(LastPage==3)Draw.Inventory();
     else if(LastPage==4)Draw.Grimoire();
     else if(LastPage==5)Draw.Death();
+    else if(LastPage==11)Draw.WorldChart();
     else if(LastPage==10)Draw.Ledger();
     else if(LastPage==9)
     {

@@ -1,4 +1,6 @@
 #include "DemoJourney.h"
+#include "BurialDress.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Grounds.h"
 #include "Vellum.h"
 #include "InputKeyEventArgs.h"
@@ -97,6 +99,35 @@ static void CaptureJourney(UDemoJourney& Journey,float Dt)
     const bool Capture=FParse::Value(FCommandLine::Get(),TEXT("ReviewDir="),Dir);
     if(Capture)
     {
+        // Isolated visual fitting only. Never grant the item, change stats or write wardrobe state.
+        if(Step>=EJourney::Arrival && Step<EJourney::Victory && FParse::Param(FCommandLine::Get(),TEXT("RobeReview")))
+        {
+            static TWeakObjectPtr<USkeletalMeshComponent> Fitted;
+            if(Fitted.Get()!=Journey.W->GetMesh())
+            {
+                Fitted=Journey.W->GetMesh();
+                BurialDress::Mantle(Fitted.Get(),Journey.Crimson(),true);
+            }
+            static int RollSamples=0,CastSamples=0;
+            if(Journey.W->IsRolling() && RollSamples<12)
+                FScreenshotRequest::RequestScreenshot(Dir/FString::Printf(TEXT("FittingRoll%02d.png"),RollSamples++),true,false);
+            if(Step==EJourney::First && (Journey.DrainElapsed>.05f || Journey.R->Shots.Num()>0) && CastSamples<24)
+                FScreenshotRequest::RequestScreenshot(Dir/FString::Printf(TEXT("FittingCast%02d.png"),CastSamples++),true,false);
+        }
+        if(FParse::Param(FCommandLine::Get(),TEXT("Cine023")))
+        {
+            static int FramesByStage[18]={};
+            static int Flow=-1;
+            if(Step==EJourney::Stag && Journey.Crimson() && Journey.DrainElapsed>0 && Flow<0)Flow=0;
+            if(Step==EJourney::Ambush || Step==EJourney::Fall || (Step==EJourney::Arrival && Journey.Age<1.6f) ||
+                (Step==EJourney::Stag && Flow>=0 && Flow<160))
+            {
+                int Count=FramesByStage[int(Step)]++;
+                if(Step==EJourney::Stag)++Flow;
+                if(Count%2==0)FScreenshotRequest::RequestScreenshot(Dir/FString::Printf(TEXT("Act%02d_%04d.png"),int(Step),Count/2),true,false);
+                return;
+            }
+        }
         static int Frame=-1;
         if(Frame<0 && Step==EJourney::Stag && Journey.Crimson() && Journey.Checks==3 &&
            Journey.DrainElapsed>.12f && FParse::Param(FCommandLine::Get(),TEXT("FlowReview")))Frame=0;
@@ -126,6 +157,7 @@ static void CaptureJourney(UDemoJourney& Journey,float Dt)
         }
         if(Step==EJourney::Gallery && Here.X>-850)Id=30;
         if(Step==EJourney::Victory && Here.X>3980)Id=31;
+        if(Step==EJourney::Victory && !Journey.WaitingRobe() && !Journey.Pack && Here.X<4650)Id=61;
         if(Step==EJourney::Victory && Here.X>4750)Id=32;
         if(Step==EJourney::Stag && Journey.Pattern>0 && Journey.Pattern<4)Id=32+Journey.Pattern;
         if(Step==EJourney::Surface && Journey.Checks==3)Id=20;
@@ -141,7 +173,7 @@ static void CaptureJourney(UDemoJourney& Journey,float Dt)
         if(Step==EJourney::Request && !Journey.InteractText().IsEmpty())Id=56;
         if(Step==EJourney::Seal && Journey.Tour==6)Id=57;
         if(Journey.Crimson() && Step==EJourney::Seal && Journey.DrainElapsed>.79f)Id=58;
-        if(Journey.Crimson() && Step==EJourney::Stag && Journey.DrainElapsed>.66f && Journey.Checks!=1)Id=59;
+        if(Journey.Crimson() && Step==EJourney::Stag && Journey.DrainElapsed>.66f && Journey.Checks!=1 && !Saved.Contains(59))Id=59;
         if(Journey.Crimson() && Step==EJourney::Gallery && Journey.DrainElapsed>.33f && !Saved.Contains(60))Id=60;
         if(Journey.Pack)Id=37;
         if(Journey.Journal)Id=46;
@@ -305,7 +337,7 @@ void UDemoJourney::Check(float Dt)
         }
         else if(TestPhase==11 && State.Stage==EJ::Threshold)
         {
-            if(State.Identity!=CheckIdentity || State.XP!=85 || State.Claimed || State.Equipped || Won() ||
+            if(State.Robed || !State.RobeId.IsEmpty() || State.Identity!=CheckIdentity || State.XP!=85 || State.Claimed || State.Equipped || Won() ||
                !ManualCheckpoint || C->Allowed(Starter::Soul) || State.Gold!=6 || !State.Cache)
             {Fail(TEXT("manual timeline"));return;}
             TestPhase=12;
@@ -335,7 +367,7 @@ void UDemoJourney::Check(float Dt)
         }
         else if(TestPhase==15 && State.Stage==EJ::Settlement &&
             State.Identity==CheckIdentity && State.Name==TEXT("Ash") && State.XP==205 && State.Gold==21 &&
-            State.Claimed && State.Equipped && C->Allowed(Starter::Soul) && !ManualCheckpoint)
+            State.Claimed && State.Robed && State.Equipped && C->Allowed(Starter::Soul) && !ManualCheckpoint)
             Finish(TEXT("manual timeline retry and two independent characters through settlement"));
         else Fail(TEXT("unexpected character recovery state"));
         return;
@@ -399,6 +431,38 @@ void UDemoJourney::Check(float Dt)
         return;
     }
     if(StoryLocked())return;
+    static TSet<int> Charts;
+    if(!StoryLocked() && !Dead && !Combat() && !W->Walking() && !Pack && !Journal && !PC->bMenu && !PC->bBook &&
+        (State.Stage==EJ::Farm || State.Stage==EJ::Victory || State.Stage==EJ::Settlement) && !Charts.Contains(int(State.Stage)))
+    {
+        Charts.Add(int(State.Stage));
+        const auto Before=Survey;
+        const auto Arm=W->DesiredArm;
+        PC->Controls(*W,AtlasKey);
+        PC->Controls(*W,EKeys::MouseScrollUp);
+        PC->Controls(*W,EKeys::SpaceBar);
+        PC->Controls(*W,EKeys::RightMouseButton);
+        PC->Controls(*W,EKeys::LeftMouseButton);
+        PC->Controls(*W,EKeys::Home);
+        if(!Atlas || !PC->IsPaused() || !Dragging || Survey!=Before || W->IsRolling() || W->Walking() || W->DesiredArm!=Arm ||
+            C->Active>=0 || Magnify<1.1f || !AtlasOffset.IsNearlyZero())
+        {Fail(TEXT("modal atlas"));return;}
+        Dragging=false;
+        FString Folder;
+        bool Capture=FParse::Value(FCommandLine::Get(),TEXT("ReviewDir="),Folder);
+        FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(PC,[this,PC,Folder,Capture,I=0](float)mutable{
+            if(Capture && I++==0)
+            {
+                FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("Chart%02d.png"),int(State.Stage)),true,false);
+                return true;
+            }
+            PC->Controls(*W,EKeys::Escape);
+            if(Atlas || PC->IsPaused())Fail(TEXT("atlas resume"));
+            else UE_LOG(LogTemp,Display,TEXT("JOURNEY atlas stage %d spans %d modal resume"),int(State.Stage),InkRuns.Num());
+            return false;
+        }),.18f);
+        return;
+    }
     static bool CheckedPause=false;
     if(Recovery && !CheckedPause && State.Stage==EJ::Farm && TestPhase==0)
     {
@@ -657,6 +721,22 @@ void UDemoJourney::Check(float Dt)
             PC->Controls(*W,EKeys::Q);
             if(!State.Claimed || Gold!=State.Gold || !State.Equipped || C->Allowed(Starter::Soul)){Fail(TEXT("reward"));return;}
         }
+        if(WaitingRobe())
+        {
+            if(!Stand.IsValid()){Fail(TEXT("missing robe stand"));return;}
+            if(FVector::Dist2D(W->GetActorLocation(),Objective())>144)
+            {
+                if(!W->Walking() && !W->Route(Floor(Objective())))Fail(TEXT("robe path"));
+                return;
+            }
+            W->StopRoute();PC->Controls(*W,EKeys::E);
+            if(!State.Robed || WaitingRobe() || Stand.IsValid() || !State.Equipped){Fail(TEXT("robe pickup"));return;}
+            PC->Controls(*W,EKeys::I);PC->Controls(*W,EKeys::B);
+            if(State.Robed || WaitingRobe()){Fail(TEXT("robe unequip"));return;}
+            PC->Controls(*W,EKeys::B);PC->Controls(*W,EKeys::I);
+            if(!State.Robed || !State.Equipped){Fail(TEXT("robe equip"));return;}
+            return;
+        }
         if(FParse::Param(FCommandLine::Get(),TEXT("CryptReview")) && !PackReview)
         {
             if(!Pack){PC->Controls(*W,EKeys::I);TestClock=.67f;return;}
@@ -695,7 +775,7 @@ void UDemoJourney::Check(float Dt)
     }
     if(State.Stage==EJ::Surface)
     {
-        if(!R->bVale || !Won() || !Escaped() || !C->Allowed(Starter::Soul) || !C->Equip(3,Starter::Soul)){Fail(TEXT("escape access"));return;}
+        if(!State.Robed || State.RobeId!=TEXT("AccursedMantle01") || !R->bVale || !Won() || !Escaped() || !C->Allowed(Starter::Soul) || !C->Equip(3,Starter::Soul)){Fail(TEXT("escape access"));return;}
         PC->Controls(*W,EKeys::Q);
         if(C->Slots.Contains(Starter::Soul) || C->Allowed(Starter::Soul) || !C->Allowed(StarterId()) || C->Corruption!=0){Fail(TEXT("revocation"));return;}
         PC->Controls(*W,EKeys::Q);
