@@ -1,5 +1,11 @@
 # Prototype asset register
 
+## v0.2 UI · 28 December 2026
+
+- **Original project artwork** by Codex. [Vellum.py](../Scripts/Vellum.py) draws the 20 PNGs in [Content/Vellum](../Content/Vellum) from mathematical forms, layered noise, brush strokes and simulated stamped metal. These include the life, mana and empty orbs, brass rings, corner pieces, hide, seal, rules, sockets, two spell icons, supplies, equipment, dodge, inventory, lock, coin, quill and stag. No screenshot tracing, copied game layout or imported icon set. Editable procedural source is included. Regeneration used Python 3.13, NumPy 2.3.4 and Pillow 13.0.0. Authoring dependencies stay out of the shipped game.
+- **Cinzel** by the Cinzel Project Authors, copyright 2020. Unmodified [Google Fonts distribution](https://github.com/google/fonts/tree/main/ofl/cinzel) variable font Cinzel[wght].ttf stored as Cinzel.ttf under the [SIL Open Font License 1.1](../Content/Vellum/OFL.txt). Font and copyright notice stage together in Unreal's filesystem. SHA-256 `F4D83D34D1F6C741193E4ACF4B3DFF9531E5A67B6AA65228D00A7DB72A4E0F34`.
+- **Body text** uses the existing UE 5.9 Slate default font through CoreStyle under the local engine terms. No engine font files copied into source control. No additional external art, paid dependencies or telemetry.
+
 ## v0.2 opening · 28 December 2026
 
 | Authorship and rights | Editable source | Runtime use |
