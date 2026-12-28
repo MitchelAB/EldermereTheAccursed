@@ -1,4 +1,6 @@
 #include "Arcana.h"
+#include "DemoJourney.h"
+#include "TrialRange.h"
 #include "Grounds.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -45,6 +47,7 @@ void UArcana::LoadKeys()
 }
 bool UArcana::Bind(int32 Index,FKey Key)
 {
+    if(UDemoJourney::Enabled() && (Key==EKeys::E || Key==EKeys::I || Key==EKeys::H || Key==EKeys::M || Key==EKeys::J || Key==EKeys::K || Key==EKeys::Q || Key==EKeys::F || Key==EKeys::Enter || Key==EKeys::F12))return false;
     if(!Keys.IsValidIndex(Index) || !Usable(Key))return false;
     const int32 Other=Keys.Find(Key);
     if(Other!=-1)Keys[Other]=Keys[Index];
@@ -58,6 +61,7 @@ bool UArcana::Bind(int32 Index,FKey Key)
 bool UArcana::Allowed(int32 Id) const {return Library.IsValidIndex(Id) && Available.Contains(Id) && (!Affinity || Affinity(Id));}
 bool UArcana::Equip(int32 Index,int32 Id)
 {
+    if(Hero()->Range && Hero()->Range->Story && !Hero()->Range->Story->CanEquip(Index))return false;
     if(Active!=-1 || !Slots.IsValidIndex(Index) || !Allowed(Id))return false;
     const int32 Other=Slots.Find(Id);
     if(Other!=-1)Slots[Other]=Slots[Index];
@@ -107,6 +111,7 @@ bool UArcana::Start(int32 Slot,FMark Mark)
     auto Deny=[this](const TCHAR* Reason){Hint=Reason;return false;};
     if(!GetOwner()->HasAuthority() || Life<=0 || Active!=-1 || Hero()->IsRolling())return Deny(TEXT("Busy"));
     if(!Slots.IsValidIndex(Slot))return Deny(TEXT("Ultimate locked"));
+    if(Hero()->Range && Hero()->Range->Story && (Hero()->Range->Story->StoryLocked() || (Slot>0 && !Hero()->Range->Story->Escaped())))return Deny(TEXT("Sealed"));
     const int32 Id=Slots[Slot];
     if(!Allowed(Id) || !Cool.IsValidIndex(Id))return Deny(TEXT("Choose a spell with Tab"));
     const FArt& A=Library[Id];

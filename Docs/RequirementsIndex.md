@@ -90,4 +90,4 @@ The [integration instructions](GameDesign/magic_resource_revision/CodexPrompt.md
 
 [Earlier practice branch record](PracticeRequirementsIndex.md).
 
-Current implementation evidence through M1 is recorded in [the demo notes](Demo.md). The wider AT01–AT16 requirements remain separate.
+Current implementation evidence through M2 is recorded in [the demo notes](Demo.md). The wider AT01–AT16 requirements remain separate.

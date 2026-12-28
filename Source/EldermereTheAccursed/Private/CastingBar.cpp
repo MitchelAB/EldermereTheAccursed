@@ -1,3 +1,4 @@
+#include "DemoJourney.h"
 #include "Arcana.h"
 #include "TrialRange.h"
 #include "Grounds.h"
@@ -19,6 +20,7 @@ FVector2D AGroundsPC::Layout(FVector2D Pixel) const
 bool AGroundsPC::Controls(AWalker& W,FKey Key)
 {
     UArcana& C=*W.Arts;
+    if(W.Range && W.Range->Story && !bMenu && W.Range->Story->Input(*this,Key))return true;
     if(bMenu || (Key==EKeys::Escape && !bBook && Binding<0 && C.Active<0))return MenuKey(W,Key);
     if(Key==EKeys::Escape && Binding>=0){Binding=-1;return true;}
     if(Key==EKeys::Escape || Key==EKeys::Tab)
@@ -34,7 +36,7 @@ bool AGroundsPC::Controls(AWalker& W,FKey Key)
         else Note(TEXT("Reserved key   /   choose another"));
         return true;
     }
-    if(W.Range)
+    if(W.Range && !W.Range->Story)
     {
         auto& R=*W.Range;
         if(Key==EKeys::F1 || Key==EKeys::F2 || Key==EKeys::F3)
@@ -78,7 +80,7 @@ bool AGroundsPC::Controls(AWalker& W,FKey Key)
     FVector Place;
     AActor* Obj=nullptr;
     if(Slot==4)Note(TEXT("Ultimate locked"));
-    else if(!Cursor(Place,Obj))Note(TEXT("Point into the courtyard"));
+    else if(!Cursor(Place,Obj))Note(TEXT("Point at a clear target"));
     else if(!C.Start(Slot,{Place,Obj && Obj->ActorHasTag("Selectable")?Obj:nullptr}))Note(C.Hint);
     return true;
 }
@@ -126,11 +128,13 @@ void AGroundsHUD::Bar(AGroundsPC& PC,AWalker& W)
             auto PT=Project(N.Point+FVector(0,0,90*(.72f-N.Time)));
             if(PT.Z>0)DrawText(FString::FromInt(FMath::RoundToInt(N.Damage)),White,PT.X,PT.Y,GEngine->GetMediumFont(),1.35f*S);
         }
+        if(!R.Story){
         FString Guide=TEXT("F1  Void    F2  King    F3  Sovereign");
         DrawRect(Ink,Canvas->SizeX-290*S-14,13,290*S,60*S);
         DrawText(Guide,Gold,Canvas->SizeX-288*S,13+9*S,GEngine->GetMediumFont(),S);
         DrawText(R.God?TEXT("Invulnerable   /   F9  Disable"):TEXT("F6  Call beast     F8  Reset court"),White,Canvas->SizeX-288*S,13+32*S,GEngine->GetMediumFont(),S);
         if(C.Life<=0)Label(TEXT("Defeated    /    Returning to the court"),0,235,1.45f,Gold,540);
+        }
     }
     DrawRect(Ink,14,13,325*S,32*S);
     DrawText(C.Profile+TEXT("    /    Tab  Spells    Esc  Pause"),Gold,25,13+8*S,GEngine->GetMediumFont(),S);
@@ -156,7 +160,7 @@ void AGroundsHUD::Bar(AGroundsPC& PC,AWalker& W)
         Box(M-47,21,94,54,Ink);
         if(Ready)Box(M-43,22,86,2,Hue);
         Label(Legend(C.Keys[I]),M,61,1,Gold,85);
-        Label(Ready?C.Library[Id].Label:(I==4?TEXT("Ult / locked"):TEXT("Empty")),M,39,1.05f,Ready?White:Ash,88);
+        Label(Ready?C.Library[Id].Label:(I==4?TEXT("Ult / locked"):(W.Range && W.Range->Story && !W.Range->Story->Escaped()?TEXT("Locked"):TEXT("Empty"))),M,39,1.05f,Ready?White:Ash,88);
         if(Ready && C.Cool[Id]>0)
         {
             Box(M-46,21,92,52,FLinearColor(.01f,.01f,.03f,.82f));
@@ -188,7 +192,7 @@ void AGroundsHUD::Bar(AGroundsPC& PC,AWalker& W)
     Box(-322,122,644,404,Gold);
     Box(-321,123,642,402,Ink);
     Label(TEXT("G R I M O I R E"),0,493,1.6f,Gold);
-    if(W.Range)
+    if(W.Range && !W.Range->Story)
     {
         Box(-322,529,644,86,Ink);
         Label(TEXT("F4  Corruption     F5  Refill     F6  Call beast     F7  Dismiss servants"),0,594,1,White,620);

@@ -1,4 +1,5 @@
 #include "Grounds.h"
+#include "DemoJourney.h"
 #include "Arcana.h"
 #include "TrialRange.h"
 #include "Animation/AnimSequence.h"
@@ -47,7 +48,7 @@ void AWalker::BeginPlay()
     Idle=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle.MM_Idle"));
     Jog=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/Mannequins/Anims/Unarmed/Jog/MF_Unarmed_Jog_Fwd.MF_Unarmed_Jog_Fwd"));
     if(Idle) GetMesh()->PlayAnimation(Idle,true);
-    if(HasAuthority() && !FParse::Param(FCommandLine::Get(),TEXT("WalkCheck")) && !FParse::Param(FCommandLine::Get(),TEXT("CastCheck")))
+    if(HasAuthority() && (UDemoJourney::Enabled() || (!FParse::Param(FCommandLine::Get(),TEXT("WalkCheck")) && !FParse::Param(FCommandLine::Get(),TEXT("CastCheck")))))
     {
         Range=GetWorld()->SpawnActor<ATrialRange>();
         Range->Open(*this);
@@ -65,6 +66,18 @@ void AWalker::CalcCamera(float Dt,FMinimalViewInfo& Out)
     Out.Location=Eye();
     Out.Rotation=Angle;
     Out.FOV=65;
+    if(Range && Range->Story && Range->Story->StoryLocked())
+    {
+        auto& Story=*Range->Story;
+        if(Story.State.Stage==EJourney::Dawn)
+        {
+            Out.Location+=FVector(240,-120,80)*FMath::Sin(Story.SceneTime*.32);
+            Out.PostProcessBlendWeight=1;
+            Out.PostProcessSettings.bOverride_SceneColorTint=true;
+            const float Light=FMath::SmoothStep(5.f,9.f,Story.SceneTime);
+            Out.PostProcessSettings.SceneColorTint=FLinearColor(.19f,.15f,.27f)+FLinearColor(.85f,.75f,.58f)*Light;
+        }
+    }
     Out.bConstrainAspectRatio=false;
     Out.AspectRatioAxisConstraint=AspectRatio_MaintainYFOV;
 }
@@ -189,6 +202,7 @@ void AGroundsPC::BeginPlay()
     Super::BeginPlay();
     bShowMouseCursor=true;
     SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
+    if(UDemoJourney::Enabled())return;
     bWalkTest=FParse::Param(FCommandLine::Get(),TEXT("WalkCheck"));
     bCastTest=FParse::Param(FCommandLine::Get(),TEXT("CastCheck"));
     if(FParse::Param(FCommandLine::Get(),TEXT("ActionCheck")))StartActionCheck();
@@ -275,7 +289,9 @@ void AGroundsHUD::DrawHUD()
         FVector P=Project(W->Destination+FVector(0,0,5));
         if(P.Z>0)DrawRect(FLinearColor(1,.7f,.22f),P.X-4,P.Y-4,8,8);
     }
-    Bar(*PC,*W);
+    auto* Story=W->Range?W->Range->Story.Get():nullptr;
+    if(!Story || (!Story->StoryLocked() && !Story->Dead))Bar(*PC,*W);
+    if(Story && !PC->bMenu && !PC->bBook)Story->Draw(*this,*Canvas);
     if(PC->Until>GetWorld()->GetTimeSeconds())DrawText(PC->Message,FLinearColor::White,28,56);
     if(PC->bMenu)PausePanel(*PC,*W);
 }

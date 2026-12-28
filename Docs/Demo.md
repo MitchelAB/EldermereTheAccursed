@@ -13,3 +13,11 @@ M1 integrates the two practice environments and their historical test records. L
 ### M1 · Merged range and Valemere
 
 D01 passed on a fresh Windows checkout. All seven practice checks passed. No campaign changes were included in this baseline. The old checkout contains a stale first-person module manifest, so use a clean checkout for packaging.
+
+### M2 · Opening and campaign isolation
+
+Run **Scripts/Play Demo.cmd** from the built checkout. This starts L_ValemereStudy with -EldermereDemo at 75% TSR under Saved/DemoPlayer. Use Up/Down for a character record, type a name, Left/Right for difficulty, Tab to preview cloth and Enter to confirm the permanent Farmer and Unbound Void combination. F12 loads the selected autosave. Click ground to move, wheel to zoom, Space to dodge. Approach the byre and well markers and press E at each, then lead the traveller into the woods. Flee towards the marked clearing after the ambush. Esc pauses, with a return to characters option.
+
+Use `./Scripts/DemoTest.ps1 -Name Opening` for the cumulative automated route. It uses a unique UserDir and the actual control, navigation, spell and level travel paths. Fixed-step tests disable rendering. All DemoJourney values in Config/DefaultGame.ini are provisional.
+
+The same exterior represents two different places. The opening uses a transient Level Sequence clock, in-engine pose cues, a camera tint and temporary subtitles. The history is a symbolic view over the valley, without a final Everlight set. Template mannequins and cloth colours stand in for villagers and clothing. The fall uses loose stones and a sinking character pose. The ground mesh stays intact. No final performances, dialogue or settlement identity.

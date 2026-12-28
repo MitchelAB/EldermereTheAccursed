@@ -1,0 +1,134 @@
+#include "DemoJourney.h"
+#include "TrialRange.h"
+#include "Grounds.h"
+#include "JsonObjectConverter.h"
+#include "Misc/FileHelper.h"
+#include "Kismet/GameplayStatics.h"
+
+namespace JourneyFiles
+{
+    FString Root(int Slot,bool Manual)
+    {
+        return FPaths::ProjectSavedDir()/TEXT("EldermereDemo")/FString::FromInt(Slot)/(Manual?TEXT("Manual"):TEXT("Auto"));
+    }
+    TArray<FString> Records(int Slot,bool Manual)
+    {
+        TArray<FString> Result;
+        IFileManager::Get().FindFiles(Result,*(Root(Slot,Manual)/TEXT("*.sav")),true,false);
+        Result.Sort([](const FString& A,const FString& B){return A>B;});
+        return Result;
+    }
+    bool Valid(const FJourneyRecord& S)
+    {
+        FGuid Id;
+        if(!FGuid::Parse(S.Identity,Id) || !Id.IsValid() || S.Name.IsEmpty() || S.Name.Len()>18 ||
+            S.Profession!=TEXT("Farmer") || S.Bond!=TEXT("UnboundVoid") || S.Difficulty<0 || S.Difficulty>2 ||
+            S.Cloth<0 || S.Cloth>2 || S.HP<=0 || S.HP>100 || S.MP<0 || S.MP>100 || S.Position.ContainsNaN() ||
+            S.Stage<=EJourney::Create || S.Stage>EJourney::Settlement || S.Stage==EJourney::Ambush ||
+            S.Stage==EJourney::Fall || S.Stage==EJourney::Stag)return false;
+        if(S.XP<0 || S.Gold<0 || S.Tonics<0 || S.Phials<0 || S.BoltMastery<0 || S.SoulMastery<0 ||
+            (S.Claimed && S.Stage<EJourney::Victory) || (S.Equipped && !S.Claimed) ||
+            S.Taint<0 || S.Taint>100 || (S.Stage<EJourney::Surface && (S.Taint>0 || S.SoulMastery>0)))return false;
+        if(S.Stage<EJourney::First)return S.Loadout.IsEmpty() && S.XP==0 && !S.Cache && !S.BoltMastery;
+        if(S.Loadout.Num()!=4 || !S.Loadout.Contains(TEXT("VoidBolt")))return false;
+        if(S.Stage<EJourney::Surface && S.Loadout[0]!=TEXT("VoidBolt"))return false;
+        TSet<FString> Seen;
+        for(const FString& Spell:S.Loadout)
+        {
+            if(Spell.IsEmpty())continue;
+            if(Seen.Contains(Spell) || (Spell!=TEXT("VoidBolt") &&
+                !(S.Equipped && S.Stage>=EJourney::Surface && Spell==TEXT("SoulStrike"))))return false;
+            Seen.Add(Spell);
+        }
+        return true;
+    }
+    // Each generation is immutable. Only a verified sibling file becomes visible on rename.
+    enum class ERead {Good,Invalid,Unsupported};
+    ERead Read(const FString& Path,FJourneyRecord& Out)
+    {
+        FString Text,Version,Rest,Checksum,Json;
+        if(IFileManager::Get().FileSize(*Path)>65536 || !FFileHelper::LoadFileToString(Text,*Path)
+            || !Text.Split(TEXT("|"),&Version,&Rest))return ERead::Invalid;
+        if(Version!=TEXT("ELD1"))return ERead::Unsupported;
+        if(!Rest.Split(TEXT("|"),&Checksum,&Json) || Checksum!=FString::Printf(TEXT("%08X"),FCrc::StrCrc32(*Json))
+            || !FJsonObjectConverter::JsonObjectStringToUStruct(Json,&Out,0,0,true) || !Valid(Out))return ERead::Invalid;
+        return ERead::Good;
+    }
+}
+using namespace JourneyFiles;
+
+bool UDemoJourney::Save(EJourney Next,bool Manual)
+{
+    if(!W->HasAuthority() || Dead || Travelling || (Manual && (StoryLocked() || Combat() || Next!=State.Stage)))return false;
+    FJourneyRecord S=State;
+    S.Stage=Next;
+    S.Position=W->GetActorLocation();
+    S.HP=C->Life; S.MP=C->Mana; S.Taint=C->Corruption;
+    if(Next==EJourney::Arrival && State.Stage==EJourney::Fall){S.HP=FMath::Clamp(FallHP,1.f,99.f);S.MP=100;S.Position=FVector(-1490,-960,93);}
+    if(Next==EJourney::First && !Learned())S.Loadout={TEXT("VoidBolt"),TEXT(""),TEXT(""),TEXT("")};
+    else if(Learned())
+    {
+        S.Loadout.Reset();
+        for(int Id:C->Slots)S.Loadout.Add(Id==Starter::Bolt?TEXT("VoidBolt"):Id==Starter::Soul?TEXT("SoulStrike"):TEXT(""));
+    }
+    if(Next==EJourney::Surface && !Escaped())S.Position=FVector(3014,736,0);
+    FString Json;
+    const FString Dir=Root(Slot,Manual);
+    const FString File=Dir/FString::Printf(TEXT("%019lld.sav"),(long long)FDateTime::UtcNow().GetTicks());
+    const FString Temp=File+TEXT(".pending");
+    FJourneyRecord Checkpoint;
+    if(!Valid(S) || !FJsonObjectConverter::UStructToJsonObjectString(S,Json) ||
+       !IFileManager::Get().MakeDirectory(*Dir,true) ||
+       !FFileHelper::SaveStringToFile(FString::Printf(TEXT("ELD1|%08X|"),FCrc::StrCrc32(*Json))+Json,*Temp,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) ||
+       Read(Temp,Checkpoint)!=ERead::Good || !IFileManager::Get().Move(*File,*Temp,false))
+    {
+        FailedSave=true;
+        Notify(TEXT("Record not committed. Check storage and reload."));
+        UE_LOG(LogTemp,Error,TEXT("JOURNEY save rejected stage %d"),int(Next));
+        return false;
+    }
+    State=S;
+    FailedSave=false;
+    UE_LOG(LogTemp,Display,TEXT("JOURNEY saved %d %s HP %.0f MP %.0f XP %d"),int(Next),Manual?TEXT("manual"):TEXT("auto"),S.HP,S.MP,S.XP);
+    return true;
+}
+
+bool UDemoJourney::Load(bool Manual,bool Retry)
+{
+    if(Travelling || !W->HasAuthority())return false;
+    bool Backup=false;
+    for(const FString& File:Records(Slot,Manual))
+    {
+        FJourneyRecord S;
+        const ERead Result=Read(Root(Slot,Manual)/File,S);
+        if(Result==ERead::Unsupported){Notify(TEXT("Unsupported version. Record preserved."));return false;}
+        if(Result==ERead::Invalid){Backup=true;continue;}
+        State=S;
+        if(Retry){State.HP=100;State.MP=100;}
+        Notify(Backup?TEXT("Damaged record preserved. Loaded earlier checkpoint."):TEXT("Checkpoint restored"));
+        Travel();
+        return true;
+    }
+    Notify(Backup?TEXT("No valid record. Damaged files preserved."):TEXT("No record here"));
+    return false;
+}
+void UDemoJourney::Begin()
+{
+    if(State.Stage!=EJourney::Create || !W->HasAuthority())return;
+    if(!Records(Slot,false).IsEmpty() || !Records(Slot,true).IsEmpty()){Notify(TEXT("Occupied. Choose an empty slot or load."));return;}
+    State.Name=State.Name.TrimStartAndEnd();
+    if(State.Name.IsEmpty()){Notify(TEXT("Type a name first"));return;}
+    State.Identity=FGuid::NewGuid().ToString();
+    if(Save(EJourney::Dawn))Scene(EJourney::Dawn,10);
+}
+void UDemoJourney::Travel()
+{
+    Travelling=true;
+    const bool CryptMap=State.Stage>=EJourney::Arrival && !Escaped();
+    UGameplayStatics::OpenLevel(W,CryptMap?TEXT("/Game/Prototype/L_ArcaneTestingGrounds"):TEXT("/Game/Valemere/L_ValemereStudy"));
+}
+void UDemoJourney::Menu()
+{
+    State=FJourneyRecord{};
+    Travel();
+}

@@ -1,0 +1,141 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "Subsystems/GameInstanceSubsystem.h"
+#include "DemoJourney.generated.h"
+
+class ATrialRange;
+class APracticeUnit;
+class AGroundsPC;
+class AGroundsHUD;
+class AWalker;
+class UArcana;
+class ASkeletalMeshActor;
+class ULevelSequencePlayer;
+class UCanvas;
+
+UENUM()
+enum class EJourney : uint8
+{
+    Create, Dawn, Farm, Request, Escort, Ambush, Flight, Fall, Arrival,
+    First, Seal, Gallery, Threshold, Stag, Victory, Surface, Settlement
+};
+
+// Scripted and active combat states never replace their preceding recovery point.
+USTRUCT()
+struct FJourneyRecord
+{
+    GENERATED_BODY()
+    UPROPERTY() FString Identity;
+    UPROPERTY() FString Name;
+    UPROPERTY() FString Profession=TEXT("Farmer");
+    UPROPERTY() FString Bond=TEXT("UnboundVoid");
+    UPROPERTY() int32 Difficulty=1;
+    UPROPERTY() int32 Cloth=0;
+    UPROPERTY() EJourney Stage=EJourney::Create;
+    UPROPERTY() float HP=100;
+    UPROPERTY() float MP=100;
+    UPROPERTY() float Taint=0;
+    UPROPERTY() int32 XP=0;
+    UPROPERTY() int32 Gold=0;
+    UPROPERTY() int32 Tonics=0;
+    UPROPERTY() int32 Phials=0;
+    UPROPERTY() bool Cache=false;
+    UPROPERTY() bool Claimed=false;
+    UPROPERTY() bool Equipped=false;
+    UPROPERTY() int32 BoltMastery=0;
+    UPROPERTY() int32 SoulMastery=0;
+    UPROPERTY() TArray<FString> Loadout;
+    UPROPERTY() FVector Position=FVector::ZeroVector;
+};
+
+UCLASS(Config=Game)
+class UDemoJourney : public UGameInstanceSubsystem
+{
+    GENERATED_BODY()
+public:
+    static bool Enabled(){return FParse::Param(FCommandLine::Get(),TEXT("EldermereDemo"));}
+    void Enter(ATrialRange& Range);
+    void Step(float Dt);
+    bool Input(AGroundsPC& PC,FKey Key);
+    void Draw(AGroundsHUD& Hud,UCanvas& Screen);
+    void Menu();
+    bool StoryLocked() const;
+    bool Learned() const {return State.Stage>=EJourney::First;}
+    bool Won() const {return State.Stage>=EJourney::Victory;}
+    bool Escaped() const {return State.Stage>=EJourney::Surface;}
+    bool Combat() const;
+    bool CanEquip(int Slot) const;
+    bool CanUse(int Id) const;
+    bool IsCheck() const;
+    bool LessFlash=false;
+    bool HiddenTips=false;
+    FJourneyRecord State;
+    ATrialRange* R=nullptr;
+    AWalker* W=nullptr;
+    UArcana* C=nullptr;
+    void Check(float Dt);
+    void Fail(const FString& Why);
+    void Finish(const FString& What);
+    void GrantMana(float Amount);
+    void OnHit(int Id,APracticeUnit& Target);
+    void OnSeal(AActor* Object);
+    void Crypt(float Dt);
+    void Encounter();
+    void Stag(float Dt);
+    void Surface(float Dt);
+    void RefreshAccess();
+    void Interact();
+    bool Save(EJourney Next,bool Manual=false);
+    bool Load(bool Manual=false,bool Retry=false);
+    void Travel();
+    void Place();
+    FVector Objective() const;
+    FVector Floor(FVector Point) const;
+    FString Task() const;
+    void Scene(EJourney Stage,float Duration);
+    void Actors();
+    void Opening(float Dt);
+    void Begin();
+    int Slot=1;
+    float Age=0;
+    float SceneTime=0;
+    float SceneEnd=0;
+    float Busy=0;
+    float HintTime=0;
+    bool Travelling=false;
+    bool Pack=false;
+    bool Prompt=false;
+    bool Dead=false;
+    bool FailedSave=false;
+    FString Line;
+    FString Notice;
+    void Notify(FString Text){Notice=MoveTemp(Text);HintTime=4;}
+    TWeakObjectPtr<ASkeletalMeshActor> FriendNPC,Robber;
+    TWeakObjectPtr<ULevelSequencePlayer> Sequence;
+    TWeakObjectPtr<AActor> Sigil,Gate;
+    TWeakObjectPtr<APracticeUnit> Boss;
+    TArray<TWeakObjectPtr<AActor>> Rubble;
+    FVector Anchor=FVector::ZeroVector;
+    FVector Danger=FVector::ZeroVector;
+    FVector ChargeStart=FVector::ZeroVector;
+    int Pattern=0;
+    float Windup=0,Rest=0,Heat=0;
+    int Checks=0,TestPhase=0;
+    float TestClock=0;
+    bool Done=false;
+    UPROPERTY(Config) float FallHP=70;
+    UPROPERTY(Config) float CastSeconds=.43f;
+    UPROPERTY(Config) float HitMana=12;
+    UPROPERTY(Config) float ManaLimit=24;
+    UPROPERTY(Config) float PeaceRegen=5;
+    UPROPERTY(Config) float FightRegen=1;
+    UPROPERTY(Config) float BossHP=650;
+    UPROPERTY(Config) float BossPower=13;
+    UPROPERTY(Config) float TellSeconds=1.3f;
+    UPROPERTY(Config) float RestSeconds=1.65f;
+    UPROPERTY(Config) int32 NextLevel=4;
+    UPROPERTY(Config) float CorruptionGain=1;
+    float Clock=0,CastLock=0;
+    struct FGain {float At,Amount;};
+    TArray<FGain> Gains;
+};

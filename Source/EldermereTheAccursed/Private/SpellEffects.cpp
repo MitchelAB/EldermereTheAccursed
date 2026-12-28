@@ -1,3 +1,4 @@
+#include "DemoJourney.h"
 #include "TrialRange.h"
 #include "Grounds.h"
 #include "Engine/World.h"
@@ -191,6 +192,7 @@ void ATrialRange::Tick(float Dt)
 {
     Super::Tick(Dt);
     if(!C || !HasAuthority())return;
+    if(Story){Story->Step(Dt);return;}
     if(bVerify)Verify(Dt);
     if(bMeasure)Profile(Dt);
     for(auto& N:Hits)N.Time-=Dt;

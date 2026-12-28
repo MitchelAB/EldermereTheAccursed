@@ -43,6 +43,7 @@ public:
     ATrialRange();
     virtual void Tick(float Dt) override;
     void Open(AWalker& Player);
+    UPROPERTY() TObjectPtr<class UDemoJourney> Story;
     void Select(int Bond);
     void ResetCourt();
     void Wave();

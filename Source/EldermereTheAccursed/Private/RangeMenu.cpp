@@ -1,3 +1,4 @@
+#include "DemoJourney.h"
 #include "Grounds.h"
 #include "TrialRange.h"
 #include "Engine/Engine.h"
@@ -57,7 +58,7 @@ void AGroundsPC::MenuChoose(int Row)
     }
     else if(Row==0)SetMenu(false);
     else if(Row==1)bOptions=true;
-    else if(Row==2){SetMenu(false);if(R)R->ResetCourt();}
+    else if(Row==2){SetMenu(false);if(R && R->Story)R->Story->Menu();else if(R)R->ResetCourt();}
     else bQuitConfirm=true;
 }
 bool AGroundsPC::MenuKey(AWalker& W,FKey Key)
@@ -95,6 +96,7 @@ void AGroundsHUD::PausePanel(AGroundsPC& PC,AWalker& W)
     Text(TEXT("E L D E R M E R E"),-174,1.18f,Brass);
     Text(PC.bQuitConfirm?TEXT("Leave the grounds?"):PC.bOptions?TEXT("Options"):TEXT("Paused"),-127,2.15f,Ivory);
     TArray<FString> Labels={TEXT("Resume"),TEXT("Options"),TEXT("Reset practice court"),TEXT("Quit to desktop")};
+    if(W.Range && W.Range->Story)Labels[2]=TEXT("Return to characters");
     if(PC.bQuitConfirm)Labels={TEXT("Stay"),TEXT("Quit to desktop")};
     if(PC.bOptions)
     {

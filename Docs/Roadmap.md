@@ -6,7 +6,7 @@ Owner approved [Accelerated Playable Demo v0.1](GameDesign/playable_demo_v0.1/RE
 
 ## Implementation status
 
-See [build, launch and test evidence](Demo.md). **Latest demo build · M1 · Merged range and Valemere**. Next in sequence is M2.
+See [build, launch and test evidence](Demo.md). **Latest demo build · M2 · Opening and campaign isolation**. Next in sequence is M3.
 
 ## Retained full introduction roadmap (future expansion)
 

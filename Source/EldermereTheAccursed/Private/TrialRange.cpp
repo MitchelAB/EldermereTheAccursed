@@ -1,4 +1,5 @@
 #include "TrialRange.h"
+#include "DemoJourney.h"
 #include "Grounds.h"
 #include "Engine/StaticMeshActor.h"
 #include "Components/StaticMeshComponent.h"
@@ -67,19 +68,26 @@ void ATrialRange::Open(AWalker& Player)
         return Cost;
     };
     C->LifeCost=[this](int Id){return Id==Lance && C->Corruption>=High?BloodToll:0.f;};
+    if(UDemoJourney::Enabled())
+    {
+        Story=GetGameInstance()->GetSubsystem<UDemoJourney>();
+        Story->Enter(*this);
+        return;
+    }
     Select(0);
     bVerify=FParse::Param(FCommandLine::Get(),TEXT("BondCheck"));
     bMeasure=FParse::Param(FCommandLine::Get(),TEXT("PerfCheck"));
 }
 void ATrialRange::SetCorruption(float Level)
 {
+    if(Story)return;
     C->Corruption=FMath::Clamp(Level,0.f,100.f);
     Cloth->SetVectorParameterValue(TEXT("Tint"),FLinearColor::LerpUsingHSV(FLinearColor(.28f,.22f,.16f),
         C->Library[C->Available[0]].Hue*.24f,C->Corruption/100));
 }
 void ATrialRange::Select(int Bond)
 {
-    if(!HasAuthority() || Bond<0 || Bond>2)return;
+    if(Story || !HasAuthority() || Bond<0 || Bond>2)return;
     static const TCHAR* Names[]={TEXT("The Unbound Void"),TEXT("The Withered King"),TEXT("The Crimson Sovereign")};
     static const TArray<int32> Starts[]={{Bolt,Gravity,Soul},{Raise,Lash,Soul},{Lance,Soul}};
     C->Interrupt();
@@ -96,6 +104,7 @@ void ATrialRange::Select(int Bond)
 }
 void ATrialRange::ResetCourt()
 {
+    if(Story)return;
     for(auto& S:Shots)if(S.Light.IsValid())S.Light->Destroy();
     Shots.Reset();
     Hits.Reset();
@@ -186,6 +195,7 @@ void ATrialRange::Dismiss()
 }
 void ATrialRange::Wave()
 {
+    if(Story)return;
     if(Units.Num()>14)return;
     FNavLocation P;
     auto* Nav=UNavigationSystemV1::GetCurrent(GetWorld());

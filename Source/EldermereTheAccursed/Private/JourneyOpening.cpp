@@ -1,0 +1,165 @@
+#include "DemoJourney.h"
+#include "Grounds.h"
+#include "TrialRange.h"
+#include "Animation/SkeletalMeshActor.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/StaticMesh.h"
+#include "Components/StaticMeshComponent.h"
+#include "LevelSequence.h"
+#include "LevelSequencePlayer.h"
+#include "MovieScene.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "GameFramework/CharacterMovementComponent.h"
+
+using EJ=EJourney;
+FVector UDemoJourney::Floor(FVector P) const
+{
+    FHitResult Hit;
+    FCollisionQueryParams Q(SCENE_QUERY_STAT(DemoFloor),false,W);
+    if(W->GetWorld()->LineTraceSingleByObjectType(Hit,{P.X,P.Y,2100},{P.X,P.Y,-1450},FCollisionObjectQueryParams(ECC_WorldStatic),Q))
+        return Hit.ImpactPoint;
+    return P;
+}
+void UDemoJourney::Enter(ATrialRange& Range)
+{
+    R=&Range; W=R->Hero; C=R->C;
+    Travelling=Dead=Pack=FailedSave=false;
+    FriendNPC.Reset(); Robber.Reset(); Rubble.Reset();Sequence.Reset();
+    Gate.Reset();Sigil.Reset();Boss.Reset();
+    Age=SceneEnd=SceneTime=Busy=CastLock=Clock=0;
+    Line.Empty();Gains.Reset();
+    C->Slots.Init(-1,4);C->Available.Reset();C->Profile=TEXT("The Unbound Void");
+    C->Affinity=[this](int Id){return CanUse(Id);};
+    C->Restore();C->Regen=0;
+    C->Life=State.HP;C->Mana=State.MP;C->Corruption=State.Taint;
+    RefreshAccess();
+    Place();
+    if(State.Stage==EJ::Dawn)Scene(EJ::Dawn,10);
+    Actors();
+    UE_LOG(LogTemp,Display,TEXT("JOURNEY entered %s stage %d"),*W->GetWorld()->GetMapName(),int(State.Stage));
+}
+void UDemoJourney::Place()
+{
+    FVector P=State.Stage==EJ::Create?FVector(-500,-412,0):State.Position;
+    W->StopRoute();
+    W->SetActorLocation(Floor(P)+FVector(0,0,93),false,nullptr,ETeleportType::TeleportPhysics);
+    W->Arm=W->DesiredArm=State.Stage==EJ::Create?860:1540;
+    static const FLinearColor Dyes[]={{.22f,.105f,.045f},{.12f,.21f,.16f},{.24f,.065f,.06f}};
+    R->Cloth->SetVectorParameterValue(TEXT("Tint"),Dyes[State.Cloth]);
+}
+void UDemoJourney::Actors()
+{
+    auto Person=[&](FVector P,FLinearColor Tint)
+    {
+        auto* A=W->GetWorld()->SpawnActor<ASkeletalMeshActor>(Floor(P),FRotator::ZeroRotator);
+        auto* Mesh=A->GetSkeletalMeshComponent();
+        Mesh->SetMobility(EComponentMobility::Movable);
+        Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Mesh->SetSkeletalMesh(W->GetMesh()->GetSkeletalMeshAsset());
+        auto* Wool=UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Prototype/M_Wool")),A);
+        Wool->SetVectorParameterValue(TEXT("Tint"),Tint);
+        for(int I=0;I<Mesh->GetNumMaterials();++I)Mesh->SetMaterial(I,Wool);
+        Mesh->PlayAnimation(W->Idle,true);
+        return A;
+    };
+    if(State.Stage==EJ::Farm || State.Stage==EJ::Request || State.Stage==EJ::Escort || Escaped())
+    {
+        FVector P=Escaped()?FVector(800,416,0):FVector(-21,-228,0);
+        if(State.Stage==EJ::Escort)P=W->GetActorLocation()+FVector(-75,0,0);
+        FriendNPC=Person(P,{.09f,.23f,.3f});
+    }
+    if(State.Stage==EJ::Ambush)Robber=Person(W->GetActorLocation()+FVector(120,85,0),{.22f,.024f,.015f});
+}
+bool UDemoJourney::StoryLocked() const
+{
+    return Travelling || State.Stage==EJ::Create || State.Stage==EJ::Dawn || State.Stage==EJ::Ambush || State.Stage==EJ::Fall;
+}
+void UDemoJourney::Scene(EJourney Stage,float Duration)
+{
+    W->StopRoute();C->Interrupt();
+    State.Stage=Stage;SceneTime=0;SceneEnd=Duration;
+    W->DesiredArm=Stage==EJ::Dawn?2050:1040;
+    Anchor=W->GetActorLocation();
+    // A transient Level Sequence supplies the playback clock. No camera cuts.
+    auto* Seq=NewObject<ULevelSequence>(W->GetWorld());
+    Seq->Initialize();
+    auto* Movie=Seq->GetMovieScene();
+    Movie->SetPlaybackRange(0,FMath::RoundToInt(Duration*Movie->GetTickResolution().AsDecimal()),false);
+    ALevelSequenceActor* Actor=nullptr;
+    Sequence=ULevelSequencePlayer::CreateLevelSequencePlayer(W,Seq,FMovieSceneSequencePlaybackSettings{},Actor);
+    if(Sequence.IsValid())Sequence->Play();
+    else UE_LOG(LogTemp,Warning,TEXT("JOURNEY sequence unavailable, using world clock"));
+    if(Stage==EJ::Ambush)Actors();
+    if(Stage==EJ::Fall)
+    {
+        for(int I=0;I<8;++I)
+        {
+            auto* Rock=W->GetWorld()->SpawnActor<AStaticMeshActor>();
+            auto* M=Rock->GetStaticMeshComponent();
+            M->SetMobility(EComponentMobility::Movable); M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            M->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/WarlockStory/Dev/ArcaneKit/SM_ArcaneDebris")));
+            if(M->GetStaticMesh())Rock->SetActorScale3D(FVector(65./M->GetStaticMesh()->GetBounds().BoxExtent.GetMax()));
+            Rubble.Add(Rock);
+        }
+    }
+}
+void UDemoJourney::Opening(float Dt)
+{
+    if(FailedSave)return;
+    if(State.Stage==EJ::Escort && FriendNPC.IsValid())
+    {
+        auto* Friend=FriendNPC.Get();
+        FVector P=Friend->GetActorLocation();
+        auto D=W->GetActorLocation()-P;
+        auto* M=Friend->GetSkeletalMeshComponent();
+        const bool Moving=D.Size2D()>108;
+        auto* Anim=Moving?W->Jog.Get():W->Idle.Get();
+        if(M->AnimationData.AnimToPlay!=Anim)M->PlayAnimation(Anim,true);
+        if(Moving)Friend->SetActorLocationAndRotation(Floor(P+D.GetSafeNormal2D()*Dt*500),(D.Rotation()+FRotator(0,90,0)));
+        if(FVector::Dist2D(W->GetActorLocation(),Objective())<125 && D.Size2D()<160 && !W->IsRolling())Scene(EJ::Ambush,9);
+        return;
+    }
+    if(State.Stage==EJ::Flight && FVector::Dist2D(W->GetActorLocation(),Objective())<158 && !W->IsRolling())Scene(EJ::Fall,3);
+    if(SceneEnd<=0)return;
+    float Last=SceneTime;
+    SceneTime=Sequence.IsValid() && Sequence->IsPlaying()?float(Sequence->GetCurrentTime().AsSeconds()):SceneTime+Dt;
+    const float T=SceneTime;
+    if(State.Stage==EJ::Dawn)
+    {
+        Line=T<3?TEXT("Fifteen years ago, in Everlight, the Black Dawn began."):
+            T<5.6f?TEXT("In a single night Caelrath fell. The first Accursed appeared."):
+            T<8?TEXT("At dawn a black sun rose above the broken kingdom."):
+            TEXT("Then daylight returned, and the ruins lay bare.");
+        if(T>=SceneEnd && Save(EJ::Farm)){Actors();W->DesiredArm=1500;}
+    }
+    else if(State.Stage==EJ::Ambush && Robber.IsValid() && FriendNPC.IsValid())
+    {
+        Line=T<2?TEXT("Stranger    /    Put the sack down. Both of you."):T<4?TEXT("Your companion falls beneath the blade."):
+             T<5.8f?TEXT("Stranger    /    Now you."):T<7.3f?TEXT("The light twists. Something tears through him."):TEXT("What have I done?");
+        auto* A=Robber.Get();auto* B=FriendNPC.Get();
+        const auto Victim=T<3.3f?B->GetActorLocation():Anchor;
+        const auto D=(Victim-A->GetActorLocation()).GetSafeNormal2D();
+        if(T<5.8f)
+        {
+            if(FVector::Dist2D(Victim,A->GetActorLocation())>68)A->SetActorLocation(Floor(A->GetActorLocation()+D*Dt*205));
+            A->SetActorRotation(FRotator(0,D.Rotation().Yaw+90,0));
+        }
+        if(T>2)B->SetActorRotation(FRotator(0,70,89*FMath::SmoothStep(2.f,2.65f,T)));
+        if(T>=5.8f && Last<5.8f)R->Burst(Starter::Bolt,A->GetActorLocation()+FVector(0,0,80));
+        if(T>5.8f)A->SetActorRotation(FRotator(0,10,-89*FMath::SmoothStep(5.8f,6.55f,T)));
+        if(T>=SceneEnd && Save(EJ::Flight))W->DesiredArm=1690;
+    }
+    else if(State.Stage==EJ::Fall)
+    {
+        Line=TEXT("The track gives way beneath your feet.");
+        for(int I=0;I<Rubble.Num();++I)if(auto* Rock=Rubble[I].Get())
+        {
+            FVector D=FRotator(0,I*45,0).Vector();
+            Rock->SetActorLocationAndRotation(Anchor+D*(32+T*51)+FVector(0,0,-98+T*105-T*T*77),FRotator(T*76,I*45,T*35));
+        }
+        W->GetMesh()->SetRelativeLocation(FVector(0,0,-90-90*T*T));
+        if(T>=SceneEnd && Save(EJ::Arrival))Travel();
+    }
+    if(T>=SceneEnd){SceneEnd=0;Line.Empty();}
+}
