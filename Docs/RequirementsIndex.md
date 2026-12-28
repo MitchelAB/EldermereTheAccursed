@@ -2,6 +2,8 @@
 
 ## Active demo authorisation
 
+Incoming revision `0c5b7735482da7f12dd88380ade4019d30244cfa` governs M1–M8 and D01–D12. See [implementation evidence](Demo.md). The historical root `magic_resource_revision/` and [practice integration](MagicSystem.md) are retained for provenance only. Use the numbered packages below for the campaign.
+
 [Accelerated Playable Demo v0.1](GameDesign/playable_demo_v0.1/README.md) resolves the engine review (retain UE 5.9 C++), authorises full Valemere branch merge into main and limited implementation of the complete Farmer/Briarhaven/Unbound Void route through first settlement. It supersedes historical engine/implementation gates below only within this scope. Full catalogue, all 21 future combinations and wider holds remain. See its decision and supersession registers, milestones and acceptance criteria.
 
 ## Authority and intake
@@ -87,3 +89,5 @@ Approved overlaps consume both original instances once with no extra cost or cha
 The [integration instructions](GameDesign/magic_resource_revision/CodexPrompt.md) and proposed implementation guidance do not advance development scope. No runtime behaviour or performance result is implied by this index.
 
 [Earlier practice branch record](PracticeRequirementsIndex.md).
+
+Current implementation evidence through M1 is recorded in [the demo notes](Demo.md). The wider AT01–AT16 requirements remain separate.

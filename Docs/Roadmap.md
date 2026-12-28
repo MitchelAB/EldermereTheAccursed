@@ -4,6 +4,10 @@
 
 Owner approved [Accelerated Playable Demo v0.1](GameDesign/playable_demo_v0.1/README.md) on 28 December 2026. Engine review resolved: retain Unreal Engine 5.9 C++. Full merge of dev/valemere-exploration into main authorised, to be performed by Codex with [merge safeguards](GameDesign/playable_demo_v0.1/ArchitectureAndMerge.md). Implementation authorised for complete character creation/opening → Farmer/Briarhaven/Unbound Void → crypt → stag → surface escape → first provisional settlement. Follow [milestones M1–M8](GameDesign/playable_demo_v0.1/DevelopmentMilestones.md) and [demo acceptance criteria](GameDesign/playable_demo_v0.1/AcceptanceTests.md). No implementation or merge completed by this documentation update. Produce playable builds at meaningful milestones. Other combinations, wider campaign/combat/magic, procedural dungeons, actual multiplayer and Phase 2 Stage 7 remain on hold. Archive read-only. Use provisional configurable values, labelled placeholders and existing assets within scope.
 
+## Implementation status
+
+See [build, launch and test evidence](Demo.md). **Latest demo build · M1 · Merged range and Valemere**. Next in sequence is M2.
+
 ## Retained full introduction roadmap (future expansion)
 
 The following previous roadmap is preserved for traceability and wider obligations; its earlier engine-review and documentation-only gates are superseded ONLY for the approved demo. All other scope restrictions remain.

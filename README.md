@@ -1,15 +1,15 @@
-# Eldermere The Accursed · Valemere exploration
+# Eldermere The Accursed · Playable Demo v0.1
 
-**Development review · Windows single-player ARPG.** This is the latest integrated prototype. It contains the combat range and the explorable Valemere study. Start here to review current functionality.
+[Demo progress and launch guide](Docs/Demo.md) · [Approved scope](Docs/GameDesign/playable_demo_v0.1/README.md) · [Test evidence](Docs/DevelopmentLog.md) · [Asset provenance](Docs/AssetRegistry.md)
 
-This review snapshot uses the source, project configuration, scripts and game content of local revision `016fde0b5baebbd79da34932129f5e7cb0450476`. The review branch has its own commit ID. See [validation history](Docs/DevelopmentLog.md), [technical notes](Docs/TechnicalArchitecture.md) and [asset provenance](Docs/AssetRegistry.md).
+The instructions below reproduce the two development environments. They use practice profiles. The single-player story follows separate rules.
 
 ## Build from a fresh checkout
 
 Use Windows 11, PowerShell 7, Unreal Engine 5.9 with the high-quality character template resources, Visual Studio C++ game development tools, a Windows SDK and DX12/SM6 graphics. Choose a short checkout path without spaces. Supply your own installed engine path. This is a source delivery. No packaged executable, shader cache, personal configuration, playtest save or local report is required.
 
 ```powershell
-git clone --single-branch --branch dev/valemere-exploration https://github.com/MitchelAB/EldermereTheAccursed.git EldermereVale
+git clone --single-branch --branch main https://github.com/MitchelAB/EldermereTheAccursed.git EldermereVale
 Set-Location EldermereVale
 $engine = 'F:/EpicGames/UE_5.9'
 ./Scripts/PrepareRig.ps1 -Engine $engine
@@ -60,9 +60,9 @@ $walk = @('-ValeCheck','-benchmark','-fps=35','-benchmarkseconds=100')
 
 Expect 21 stops on the baseline trail and 29 on the extended walk, including 25 ground checks and three stair contacts. For visual review run the interactive launchers. Check input feel, animation contact, telegraphs, occlusion and menu clicks. [Testing notes](Docs/Testing.md) include separate capture and timing procedures. Archived local screenshots, generated HTML and raw logs are outside Git.
 
-## Scope and known issues
+## Practice scope and known issues
 
-These are development grants for three practice profiles with six distinct spells, four standard slots and a locked ultimate. Costs, cooldowns, passives, summon capacity and corruption are provisional. The campaign rules on [main](https://github.com/MitchelAB/EldermereTheAccursed/tree/main/Docs/GameDesign) take precedence over historical notes here. In particular the range does not implement the fixed one-spell introduction, Sanguine Drain starter, new resource framework, passive and escape gates, or checkpoint transactions. No authored campaign, full inventory, complete spell catalogue, multiplayer or procedural dungeons. Engine review remains open. Keep the first-person archive separate.
+These are development grants for three practice profiles with six distinct spells, four standard slots and a locked ultimate. Costs, cooldowns, passives, summon capacity and corruption are provisional. The [campaign rules](Docs/GameDesign) take precedence over historical notes here. In particular the range does not implement the fixed one-spell introduction, Sanguine Drain starter, new resource framework, passive and escape gates, or checkpoint transactions. No authored campaign, full inventory, complete spell catalogue, multiplayer or procedural dungeons. UE 5.9 is retained. Keep the first-person archive separate.
 
 - The character is a temporary mannequin. Combatants can crowd doorways. The servant gait, Shadow Lash visuals and approximate stone collision need refinement.
 - Buildings and trees can fade too early. Window outlines can persist during fades and the player can lose contrast on paving. The new steps use a smooth collision slope. Foot placement and lighting need visual review.
