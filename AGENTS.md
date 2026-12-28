@@ -1,5 +1,7 @@
 # Eldermere The Accursed
 
+- Immediate owner playtest corrections: follow [v0.2 PlaytestCorrections](Docs/GameDesign/playable_demo_v0.2/PlaytestCorrections.md) for narration, UI, click/hold movement, dodge and all opening cinematic animations. [v0.3](Docs/GameDesign/playable_demo_v0.3/README.md) is planning only until owner releases expansion gate. Preserve wider holds.
+
 - Active owner-approved [Playable Demo v0.2 overhaul](Docs/GameDesign/playable_demo_v0.2/README.md): expand the crypt to 6–10 areas, near-production visual quality across the existing route, develop narrative/dialogue/contextual objectives, preserve combat and v0.1.1 stabilisation. Pause new gameplay features. Use verified free licensed/original/allowed Unreal assets only; no paid assets without approval. Earlier placeholder delivery and await-playtest gates are superseded within this scope. Preserve all wider holds.
 
 - Retain Windows Unreal Engine 5.9 C++ and existing prototype. The owner has resolved the engine review and explicitly authorised the full merge of `dev/valemere-exploration` into `main` and implementation of the limited [Playable Demo v0.1](Docs/GameDesign/playable_demo_v0.1/README.md). Follow its merge safeguards, scope and milestones. No engine/version/template migration or wholesale redesign.

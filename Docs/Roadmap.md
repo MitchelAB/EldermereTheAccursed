@@ -1,5 +1,9 @@
 # Eldermere The Accursed development roadmap
 
+## Immediate owner corrections and proposed next milestone
+
+Apply [v0.2 playtest corrections](GameDesign/playable_demo_v0.2/PlaytestCorrections.md) now: restore narration, polish UI, held cursor movement/click feedback, dodge and complete opening cinematic animation pass. Preserve existing build and saves. [v0.3 Beyond the Crypt](GameDesign/playable_demo_v0.3/README.md) is proposed settlement/quest/progression planning; no new gameplay until owner go-ahead after v0.2 review.
+
 ## Active milestone — v0.2 Visual, Narrative & Dungeon Overhaul
 
 Owner completed introductory playtest and approved [v0.2](GameDesign/playable_demo_v0.2/README.md): dedicated 6–10 area crypt, near-production environment/character/effect quality, fully developed introductory context/dialogue, original and verified free licensed/allowed Unreal assets. Preserve v0.1.1 stabilisation and functional combat; pause new gameplay features. Follow [milestones and acceptance](GameDesign/playable_demo_v0.2/MilestonesAndAcceptance.md). [Windows review build, acceptance and limitations](Demo02.md). V2.1–V2.4 have a playable implementation with a nine-area crypt, a clothed cast, revised creatures, the [opening script](Opening02.md) and two optional branches. V2.5 has a packaged route, recovery checks and a 34-frame gallery. Visual and interactive owner review remains open. Check legibility of the optional routes, character movement, the staged ambush and collapse, stag telegraphs and the distinction between settlements. Keep further gameplay and Phase 2 Stage 7 on hold.
