@@ -1,4 +1,5 @@
 #include "ValeMarch.h"
+#include "Preview.h"
 #include "DemoJourney.h"
 #include "Grounds.h"
 #include "TrialRange.h"
@@ -125,20 +126,24 @@ void FValeMarch::Stream(UDemoJourney& J)
     if(P.Z< -2600 || March::Edge(P.X,P.Y)>48900)
     {
         W->StopRoute();
-        J.Load();
+        if(!W->bSessionActor)J.Load();
         return;
     }
-    if(Ready && Centre==Last)return;
+    TArray<FIntPoint> Now{Centre};
+    if(W->bSessionActor && W->HasAuthority())
+        for(TActorIterator<APreviewHero> It(W->GetWorld());It;++It)Now.AddUnique(March::Index(It->GetActorLocation()));
+    if(Ready && Now==Centres)return;
+    Centres=Now;
     Last=Centre;Ready=false;
-    for(auto It=Tiles.CreateIterator();It;++It)if(It.Key()!=FIntPoint(0,0) && March::Gap(Centre,It.Key())>3)
+    for(auto It=Tiles.CreateIterator();It;++It)if(It.Key()!=FIntPoint(0,0) && !Now.ContainsByPredicate([&](auto K){return March::Gap(K,It.Key())<=3;}))
     {
         if(It.Value().IsValid())It.Value()->Destroy();
         It.RemoveCurrent();
         return;
     }
-    for(int D=0;D<=2;++D)for(int A=-D;A<=D;++A)for(int B=-D;B<=D;++B)
+    for(int D=0;D<=2;++D)for(auto K:Now)for(int A=-D;A<=D;++A)for(int B=-D;B<=D;++B)
     {
-        auto Key=Centre+FIntPoint(A,B);
+        auto Key=K+FIntPoint(A,B);
         if(March::Gap(Key,FIntPoint(0,0))<=12 && !Tiles.Contains(Key)){Create(J,Key);return;}
     }
     Ready=true;

@@ -177,13 +177,13 @@ bool UDemoJourney::Input(AGroundsPC& PC,FKey Key)
     {
         const bool HP=Key==EKeys::H;
         auto& Count=HP?State.Tonics:State.Phials;
-        auto& Pool=HP?C->Life:C->Mana;
-        if(Count>0 && Pool<100)
+        auto& Resource=HP?C->Life:C->Mana;
+        if(Count>0 && Resource<100)
         {
-            float Before=Pool;
-            if(HP)Pool=FMath::Min(100.f,Pool+35.f);
+            float Before=Resource;
+            if(HP)Resource=FMath::Min(100.f,Resource+35.f);
             else GrantMana(30);
-            if(Pool>Before){--Count;Notify(HP?TEXT("Health restored"):TEXT("Mana restored within the recovery limit"));}
+            if(Resource>Before){--Count;Notify(HP?TEXT("Health restored"):TEXT("Mana restored within the recovery limit"));}
             else Notify(TEXT("Wait for mana recovery capacity"));
         }
         else Notify(TEXT("Empty pouch or already full"));

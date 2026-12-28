@@ -11,6 +11,7 @@ struct FValeMarch
     void Create(UDemoJourney& J,FIntPoint Key);
     TMap<FIntPoint,TWeakObjectPtr<AActor>> Tiles;
     FIntPoint Last=FIntPoint::ZeroValue;
+    TArray<FIntPoint> Centres;
     bool Ready=false;
 };
 namespace March

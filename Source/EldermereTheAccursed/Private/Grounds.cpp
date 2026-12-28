@@ -49,11 +49,12 @@ void AWalker::BeginPlay()
     Idle=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle.MM_Idle"));
     Jog=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/Mannequins/Anims/Unarmed/Jog/MF_Unarmed_Jog_Fwd.MF_Unarmed_Jog_Fwd"));
     if(Idle) GetMesh()->PlayAnimation(Idle,true);
-    if(HasAuthority() && (UDemoJourney::Enabled() || (!FParse::Param(FCommandLine::Get(),TEXT("WalkCheck")) && !FParse::Param(FCommandLine::Get(),TEXT("CastCheck")))))
+    if(!bSessionActor && HasAuthority() && (UDemoJourney::Enabled() || (!FParse::Param(FCommandLine::Get(),TEXT("WalkCheck")) && !FParse::Param(FCommandLine::Get(),TEXT("CastCheck")))))
     {
         Range=GetWorld()->SpawnActor<ATrialRange>();
         Range->Open(*this);
     }
+    if(bSessionActor)return;
     for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It)
         if(It->ActorHasTag(TEXT("Sight")))
         {
@@ -190,7 +191,7 @@ void AWalker::Tick(float Dt)
     Super::Tick(Dt);
     Arm=FMath::FInterpTo(Arm,DesiredArm,Dt,11);
     DodgeLeft=FMath::Max(0.f,DodgeLeft-Dt);
-    if(IsRolling())
+    if(RollTime>0)
     {
         RollTime=FMath::Max(0.f,RollTime-Dt);
         FVector To=FMath::Lerp(RollStart,RollEnd,1.f-FMath::Square(RollTime/.21f));
@@ -210,10 +211,10 @@ void AWalker::Tick(float Dt)
         {
             Stuck=GetVelocity().Size2D()<3?Stuck+Dt:0;
             if(Stuck>1.f)StopRoute();
-            else AddMovementInput(Delta.GetSafeNormal2D(),FMath::Clamp(Distance/55.,.32,1.));
+            else AddMovementInput(Delta.GetSafeNormal2D(),FMath::Clamp(Distance/55.,.32,1.),bSessionActor);
         }
     }
-    const bool PracticeRoll=IsRolling() && !(Range && Range->Story);
+    const bool PracticeRoll=!bSessionActor && IsRolling() && !(Range && Range->Story);
     const bool Moving=PracticeRoll || GetVelocity().Size2D()>8;
     if(Moving!=bRunning && Idle && Jog)
     {
@@ -221,7 +222,7 @@ void AWalker::Tick(float Dt)
         GetMesh()->PlayAnimation(Moving?Jog:Idle,true);
     }
     if(bRunning)GetMesh()->SetPlayRate(PracticeRoll?1.7f:FMath::Clamp(float(GetVelocity().Size2D())/415.f,.5f,1.35f));
-    ClearSight(Dt);
+    if(!bSessionActor || bSessionCamera)ClearSight(Dt);
 }
 
 void AGroundsPC::BeginPlay()

@@ -89,6 +89,7 @@ public:
     TWeakObjectPtr<class UAudioComponent> Breath;
     TWeakObjectPtr<class USoundWaveProcedural> Hum;
     int32 SoundIndex=0;
+    float Rush=0,Eddy=0,Pool=0,Throat=0;
     float DrainPulse=0,DrainElapsed=0,DrainSinceTick=0;
     float RecoveredHP=0,RecoveredMP=0,FeedbackUntil=0;
     bool FlowReversed=false;

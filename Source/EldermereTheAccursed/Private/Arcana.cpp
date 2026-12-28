@@ -176,7 +176,7 @@ void UArcana::Pose()
     {
         if(Body && Body->IsVisible())
         {
-            if(Hero()->Range && Hero()->Range->Story)BurialDress::Transfer(Body,Source);
+            if(Hero()->bSessionActor || (Hero()->Range && Hero()->Range->Story))BurialDress::Transfer(Body,Source);
             Body->SetVisibility(false);
             Source->SetVisibility(true,false);
         }
@@ -188,7 +188,7 @@ void UArcana::Pose()
         Body->SetupAttachment(Source);
         Body->SetSkinnedAssetAndUpdate(Source->GetSkeletalMeshAsset());
         Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        if(Hero()->Range && Hero()->Range->Story)
+        if(Hero()->bSessionActor || (Hero()->Range && Hero()->Range->Story))
         {
             Body->SetCastShadow(false);
             Body->SetRenderInMainPass(false);
@@ -200,7 +200,7 @@ void UArcana::Pose()
     }
     if(Source->IsVisible())
     {
-        if(Hero()->Range && Hero()->Range->Story)BurialDress::Transfer(Source,Body);
+        if(Hero()->bSessionActor || (Hero()->Range && Hero()->Range->Story))BurialDress::Transfer(Source,Body);
         Source->SetVisibility(false,false);
         Body->SetVisibility(true);
     }
@@ -284,5 +284,14 @@ void UArcana::TickComponent(float Dt,ELevelTick Type,FActorComponentTickFunction
             if(Active>=0 && Art.Aim!=EAim::Vitality && Clock>=Art.Duration)Release();
         }
     }
+    Pose();
+}
+void UArcana::PreviewPose(bool Pulse,bool Drinking,FVector To,float Dt)
+{
+    if(Pulse && !Drinking){LastArt=Starter::Bolt;Gesture=ActionLength;}
+    Gesture=FMath::Max(0.f,Gesture-Dt);
+    Facing=(To-Hero()->GetActorLocation()).Rotation().Yaw;
+    Active=Drinking?Starter::Drain:-1;
+    Clock=Drinking?Clock+Dt:0;
     Pose();
 }

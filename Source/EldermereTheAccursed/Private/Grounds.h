@@ -21,6 +21,7 @@ class AWalker : public ACharacter
     GENERATED_BODY()
 public:
     AWalker();
+    bool bSessionActor=false,bSessionCamera=false;
     UPROPERTY() TObjectPtr<class ATrialRange> Range;
     UPROPERTY(VisibleAnywhere) TObjectPtr<class UArcana> Arts;
     virtual void BeginPlay() override;
@@ -39,7 +40,8 @@ public:
     UPROPERTY(EditDefaultsOnly) float FarZoom = 2150;
     float Arm=1470, DesiredArm=1470, DodgeLeft=0;
     bool bDodgeUnlocked=true; // Practice range only
-    bool IsRolling() const {return RollTime>0;}
+    float RemoteRoll=0;
+    bool IsRolling() const {return RollTime>0 || RemoteRoll>0;}
     bool Walking() const {return !Points.IsEmpty();}
     FVector Destination;
     int32 Faded=0;

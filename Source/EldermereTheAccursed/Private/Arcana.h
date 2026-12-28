@@ -28,6 +28,7 @@ class UArcana : public UActorComponent
     GENERATED_BODY()
 public:
     UArcana();
+    void PreviewPose(bool Pulse,bool Drinking,FVector To,float Dt);
     virtual void BeginPlay() override;
     virtual void TickComponent(float Dt,ELevelTick Type,FActorComponentTickFunction* Func) override;
     UPROPERTY(EditDefaultsOnly) float MaxLife=100,MaxMana=100,Regen=5,HeavySpeed=.52f;

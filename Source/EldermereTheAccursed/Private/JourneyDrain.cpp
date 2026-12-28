@@ -106,19 +106,24 @@ void UDemoJourney::DrainSound()
     if(Wave->GetAvailableAudioByteCount()>Rate/3)return;
     TArray<int16> Samples;
     Samples.SetNumUninitialized(Rate/4);
+    // Continuous, overlapping low-pass streams. Retain filter history across queued buffers.
+    if(!SoundIndex)Rush=Eddy=Pool=Throat=0;
     FRandomStream Noise(71+SoundIndex);
-    float Filter=0;
+    const double Period=FMath::Max(.12f,C->Library[Starter::Drain].Duration);
     for(int16& Sample:Samples)
     {
         const double T=double(SoundIndex++)/Rate;
-        const double Phase=FMath::Fmod(T/(2*C->Library[Starter::Drain].Duration),1.);
-        const double Beat=FMath::Exp(-150*FMath::Square(Phase-.18))+.6*FMath::Exp(-185*FMath::Square(Phase-.49));
-        Filter+=.09f*(Noise.FRandRange(-1.f,1.f)-Filter);
-        const double Swell=.5+.5*FMath::Cos(2*PI*Phase);
-        const double Waveform=(.09+.18*Beat)*FMath::Sin(2*PI*66*T+1.3*Swell)
-            +.048*FMath::Sin(2*PI*132.5*T)+(.16+.48*Swell)*Filter+
-            .034*Swell*FMath::Sin(2*PI*274*T+4*FMath::Sin(T*13));
-        Sample=int16(31000*Waveform*FMath::Min(1.,T*20));
+        const double Phase=FMath::Fmod(T/Period,1.);
+        double Beat=FMath::Exp(-64*FMath::Square(Phase-.79));
+        float Source=Noise.FRandRange(-1.f,1.f);
+        Rush+=(.098f+.035f*sin(7.3*T))*(Source-Rush);
+        Eddy+=.054f*(Rush-Eddy);
+        Pool+=.016f*(Eddy-Pool);
+        Throat+=.018f*(Pool-Throat);
+        const double Gulp=sin(2*PI*52*T+2.8*sin(4.2*T)+.7*sin(17*T));
+        const double Waveform=(Eddy-Pool)*(.69+.51*Beat+.14*sin(5*T))+
+            Throat*(1.3+.31*sin(9*T))+.053*Gulp*(.38+Beat)+.17*(Rush-Eddy);
+        Sample=int16(29800*FMath::Clamp(Waveform,-.98,.98)*FMath::Min(1.,T*16));
     }
     Wave->QueueAudio(reinterpret_cast<uint8*>(Samples.GetData()),Samples.Num()*sizeof(int16));
     if(!Breath.IsValid())
