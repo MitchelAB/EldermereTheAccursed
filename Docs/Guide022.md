@@ -28,6 +28,8 @@ We selected local sections over converting the authored levels to World Partitio
 
 ## Reproduce
 
+See the [packaged results](Review022.md) for evidence from individual builds and the final staged executable.
+
 From the UE 5.9 development checkout, use PowerShell. The checked-in kit does not require re-export. To regenerate in an isolated workspace, run Blender 5.3 in background mode with Scripts/MarchKit.py. Run Unreal Python commandlets for Scripts/MarchImport.py and Scripts/ValeBeyond.py with `-AllowCommandletRendering` for the latter.
 
 ```powershell
@@ -38,7 +40,7 @@ From the UE 5.9 development checkout, use PowerShell. The checked-in kit does no
 ./Scripts/DemoTest.ps1 -Name BloodHard -Crimson -Difficulty 2
 ./Scripts/DemoTest.ps1 -Name BloodArt -Crimson -Recovery -Capture -FixedCapture -Flow -Interface -Sound
 ./Scripts/DemoTest.ps1 -Name MarchCrossing -March
-./Scripts/DemoTest.ps1 -Name MarchLong -LongMarch -Crimson
+./Scripts/DemoTest.ps1 -Name Basin2 -LongMarch -Crimson
 ./Scripts/DemoTest.ps1 -Name MarchView -March -Capture -FixedCapture -Crimson
 ./Scripts/DemoTest.ps1 -Name MarchTiming -March -Crimson -Measure -Scale 75
 ./Scripts/VerifyVale.ps1 -RangeOnly -Label Review022

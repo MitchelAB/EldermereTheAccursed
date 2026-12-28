@@ -1,6 +1,10 @@
-# Eldermere The Accursed · Playable Demo v0.2.1 · Finding the way
+# Eldermere The Accursed · Playable Demo v0.2.2
 
-**Current Windows playtest** · [Play Demo 0.2.1.cmd](Scripts/Play%20Demo%200.2.1.cmd) uses a separate staged package. Choose a slot, type your name, then press Enter. Click or hold to move, F opens the journal and E interacts. [Installation and review](Docs/Guide021.md).
+**Current Windows playtest** · [Play Demo 0.2.2.cmd](Scripts/Play%20Demo%200.2.2.cmd) after [building and staging](Docs/Guide022.md). Choose a separate character slot for each bond. After the introductory dungeon, follow the gold marker to the resident or explore Valemere. The house symbol points home after the conversation. See [measured results and limitations](Docs/Review022.md). Local packages, profile data, captures and footage are excluded from Git.
+
+## Earlier release · 0.2.1
+
+[Play Demo 0.2.1.cmd](Scripts/Play%20Demo%200.2.1.cmd) uses a separate staged package. [Installation and review](Docs/Guide021.md).
 
 **Earlier UI build** · [Play Demo 0.2 UI.cmd](Scripts/Play%20Demo%200.2%20UI.cmd) opens the redesigned menu in a separate installation. Choose an empty record, type a name and press Enter. I opens inventory, Tab opens the grimoire after the first spell, and Esc opens settings. See the [UI build and review guide](Docs/Interface02.md).
 

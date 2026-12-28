@@ -1,5 +1,11 @@
 # Eldermere The Accursed development roadmap
 
+## Active release · v0.2.2
+
+Packaged the second bond and the Valemere exploration extension. [Playtest guide](Guide022.md) · [Evidence](Review022.md). Both campaigns reach the same resident. Traversal continues beyond the study on a provisional kilometre-square landscape. Height, decoration, entrances and route positions are subject to owner review.
+
+Next, gather feedback on Sanguine Drain contact, the living seal, return navigation, crossing visibility, rough terrain and camera occlusion. Additional content remains on hold. The 5 × 4 km regional planning envelope is unchanged.
+
 ## Owner exploration expansion request
 
 Owner explicitly authorises [Valemere free exploration expansion](GameDesign/playable_demo_v0.2/ValemereExplorationExpansion.md) now: larger walkable countryside accessible after crypt escape, even without new gameplay content. Provisional initial 1 x 1 km terrain target, incremental and performance-gated. Preserve existing route and both approved bonds; no wider v0.3 gameplay or final regional geography approval.

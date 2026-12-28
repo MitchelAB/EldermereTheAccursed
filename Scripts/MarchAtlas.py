@@ -25,7 +25,7 @@ out = ['<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="1370" viewB
        '<rect width="1220" height="1370" fill="#10191a"/>']
 def text(x,y,words,size=19,c='#e4d7ac'):
     out.append(f'<text x="{x}" y="{y}" fill="{c}" font-size="{size}" font-family="Georgia,serif">{words}</text>')
-text(100,64,'ELDERMERE    /    THE ACCURSED                                        VAL EMERE     •     STUDY    02'.replace('VAL EMERE','VALEMERE'),19)
+text(100,64,'ELDERMERE    /    THE ACCURSED                                        VALEMERE     •     STUDY    02',19)
 text(100,126,'The roads beyond the crypt',48)
 text(100,160,'Provisional layout    ·    1,000 × 1,000 metres    ·    north up    ·    100 m grid    ·    not a campaign map',20)
 out.append('<g transform="translate(610 700)"><rect x="-500" y="-500" width="1000" height="1000" fill="#25282a" stroke="#bf9d67" stroke-width="2"/>')

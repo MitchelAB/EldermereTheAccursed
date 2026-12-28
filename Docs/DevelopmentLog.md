@@ -1,5 +1,9 @@
 # ARPG development log
 
+## 28 December 2026 · 0.2.2
+
+Integrated the approved Crimson Sovereign and Valemere expansion on the existing demo worktree, fast-forwarded from fcd30b3. Kit and icon 6768d54, integrated game and test harness e11395b. [Commands and controls](Guide022.md) · [Measured results, failures and remaining work](Review022.md). The versioned launch path and staged Windows files are separate from v0.2.1. No first-person archive changes or player-profile conversions. Owner review remains pending.
+
 ## Minimal project baseline
 
 The first-person prototype is preserved at `archive/first-person` commit `baed84a8920b0d2df394eca23cc3c3681b7e2a3f`. GitHub reported the same commit as the local archive. The ARPG starts separately from the previous main tip, `33aca1d`, with the owner requesting selective reuse.
