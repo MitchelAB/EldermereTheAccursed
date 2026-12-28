@@ -1,6 +1,8 @@
-# Eldermere The Accursed · Playable Demo v0.2 · interface review
+# Eldermere The Accursed · Playable Demo v0.2.1 · Finding the way
 
-**Current Windows playtest** · [Play Demo 0.2 UI.cmd](Scripts/Play%20Demo%200.2%20UI.cmd) opens the redesigned menu in a separate installation. Choose an empty record, type a name and press Enter. I opens inventory, Tab opens the grimoire after the first spell, and Esc opens settings. See the [UI build and review guide](Docs/Interface02.md).
+**Current Windows playtest** · [Play Demo 0.2.1.cmd](Scripts/Play%20Demo%200.2.1.cmd) uses a separate staged package. Choose a slot, type your name, then press Enter. Click or hold to move, F opens the journal and E interacts. [Installation and review](Docs/Guide021.md).
+
+**Earlier UI build** · [Play Demo 0.2 UI.cmd](Scripts/Play%20Demo%200.2%20UI.cmd) opens the redesigned menu in a separate installation. Choose an empty record, type a name and press Enter. I opens inventory, Tab opens the grimoire after the first spell, and Esc opens settings. See the [UI build and review guide](Docs/Interface02.md).
 
 [Demo progress and launch guide](Docs/Demo02.md) · [Approved scope](Docs/GameDesign/playable_demo_v0.2/README.md) · [Test evidence](Docs/DevelopmentLog.md) · [Asset provenance](Docs/AssetRegistry.md)
 

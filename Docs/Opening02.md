@@ -8,13 +8,15 @@ Provisional English text. The role names keep individuals and the destination un
 
 **Black Dawn.** The chapter ornament darkens as the remembered scene returns to daylight. The camera stays overhead.
 
-> Fifteen years ago the Black Dawn began in Everlight.
+[The original Hearth narration](AssetRegistry.md) is restored in three seven-second cues. The historical setting and timing remain the same. The following are the cue captions.
+
+> Fifteen years ago, in Everlight, the Black Dawn began. In a single night, the first Accursed appeared.
 >
-> In a single night Caelrath fell. The first Accursed walked among us.
+> Morning came. Above the rooftops rose a black sun.
 >
-> At sunrise, for a moment, the sun was black.
->
-> Then ordinary daylight lit every broken wall and empty street.
+> Then sunlight returned. In its light lay the ruins of Caelrath.
+
+[Current objective and checkpoint mapping](Guide021.md) covers the route to the resident.
 
 **At the byre.** Press E to collect the last sack. The load stays with the Farmer on the road.
 

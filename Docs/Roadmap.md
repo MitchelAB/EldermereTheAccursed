@@ -1,5 +1,9 @@
 # Eldermere The Accursed development roadmap
 
+## v0.2.1 review build
+
+[Finding the way](Guide021.md) implements the active quest presentation, horizontal HUD, narration, movement and animation corrections. The packaged route, recovery and practice regressions passed. Next is an unaided owner playthrough, including foreground audio, held movement, cutscene timing and map clarity. No v0.3 work has started.
+
 ## Immediate owner corrections and proposed next milestone
 
 Apply [v0.2 playtest corrections](GameDesign/playable_demo_v0.2/PlaytestCorrections.md) now: restore narration, polish UI, held cursor movement/click feedback, dodge and complete opening cinematic animation pass; add [minimap and quest navigation](GameDesign/playable_demo_v0.2/QuestNavigation.md) for the existing introduction. Preserve existing build and saves. [v0.3 Beyond the Crypt](GameDesign/playable_demo_v0.3/README.md) is proposed settlement/quest/progression planning; no new gameplay until owner go-ahead after v0.2 review.
