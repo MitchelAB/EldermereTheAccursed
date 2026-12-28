@@ -3,6 +3,7 @@
 #include "Grounds.h"
 #include "Animation/SkeletalMeshActor.h"
 #include "Engine/Canvas.h"
+#include "Engine/World.h"
 #include "Engine/Engine.h"
 #include "Misc/CommandLine.h"
 
@@ -37,6 +38,7 @@ FVector UDemoJourney::Objective() const
 }
 FString UDemoJourney::Task() const
 {
+    if(Won() && !State.Claimed)return TEXT("Void Hunger active   /   E   Claim the conduit");
     switch(State.Stage)
     {
         case EJ::Farm:return TEXT("Briarhaven   /   Collect grain at the byre door   [E]");
@@ -49,7 +51,7 @@ FString UDemoJourney::Task() const
         case EJ::Gallery:return TEXT("Through the arch   /   Defeat both guardians");
         case EJ::Threshold:return TEXT("Approach the east vigil   /   Challenge the stag   [E]");
         case EJ::Stag:return TEXT("Keep clear of gold marks. Strike during recovery.");
-        case EJ::Victory:return State.Claimed?TEXT("Climb the west steps to escape   /   I   Pack"):TEXT("Void Hunger active   /   E   Claim the conduit");
+        case EJ::Victory:return TEXT("Climb the west steps to escape   /   I   Pack");
         case EJ::Surface:return TEXT("Follow the valley road to the houses   /   E   Speak");
         case EJ::Settlement:return TEXT("Settlement reached   /   E   Speak again     I   Pack");
         default:return TEXT("");
@@ -97,6 +99,7 @@ bool UDemoJourney::Input(AGroundsPC& PC,FKey Key)
 {
     if(Travelling)return true;
     if(PC.Binding>=0 || PC.bBook)return false;
+    if(Key==EKeys::F9){Diagnostics=!Diagnostics;FrameMs=1000.f*W->GetWorld()->GetDeltaSeconds();return true;}
     if(State.Stage==EJ::Create && Key==EKeys::F11){Load(true);return true;}
     if(Key==EKeys::F1 || Key==EKeys::F2 || Key==EKeys::F3 || Key==EKeys::F4 || Key==EKeys::F5 ||
         Key==EKeys::F6 || Key==EKeys::F7 || Key==EKeys::F8 || Key==EKeys::F9)return true;
@@ -139,6 +142,13 @@ bool UDemoJourney::Input(AGroundsPC& PC,FKey Key)
         }
         return true;
     }
+    if(!StoryLocked() && !Dead && !FailedSave && Key==EKeys::J)
+    {
+        HiddenTips=!HiddenTips;
+        Notify(HiddenTips?TEXT("Hints hidden    /    J to restore"):TEXT("Hints visible"));
+        return true;
+    }
+    if(!FailedSave && Key==EKeys::K){LessFlash=!LessFlash;Notify(LessFlash?TEXT("Reduced flashes"):TEXT("Normal effects"));return true;}
     if(StoryLocked() || Dead || FailedSave)return true;
     if(Key==EKeys::I){Pack=!Pack;W->StopRoute();return true;}
     if(Key==EKeys::F10)
@@ -183,8 +193,6 @@ bool UDemoJourney::Input(AGroundsPC& PC,FKey Key)
     }
     if(Pack)return true;
     if(Key==EKeys::E){Interact();return true;}
-    if(Key==EKeys::J){HiddenTips=!HiddenTips;return true;}
-    if(Key==EKeys::K){LessFlash=!LessFlash;Notify(LessFlash?TEXT("Reduced flashes"):TEXT("Normal effects"));return true;}
     if(Key==EKeys::Tab && !Learned())return true;
     return false;
 }
@@ -192,6 +200,7 @@ void UDemoJourney::Step(float Dt)
 {
     if(Travelling || !W->HasAuthority())return;
     Age+=Dt;HintTime-=Dt;
+    if(Diagnostics)FrameMs=FMath::Lerp(FrameMs,1000.f*Dt,FMath::Min(1.f,Dt*4));
     if(C->Life<=0 && !Dead){Dead=true;Pack=false;
         UE_LOG(LogTemp,Display,TEXT("JOURNEY death at stage %d"),int(State.Stage));
         if(auto* PC=Cast<AGroundsPC>(W->GetController())){PC->bBook=false;PC->Binding=-1;}
@@ -203,7 +212,7 @@ void UDemoJourney::Step(float Dt)
     else
     {
         R->Volley(Dt);
-        for(auto& U:R->Units)if(!Boss.IsValid() || Boss.Get()!=U.Get())R->Think(*U,Dt);
+        for(auto& U:R->Units)if(U->Life>0 && U.Get()!=Boss.Get())R->Think(*U,Dt);
         for(auto& N:R->Hits)N.Time-=Dt;
         R->Hits.RemoveAll([](const auto& N){return N.Time<=0;});
         if(C->Life>0 && !Escaped())Crypt(Dt);
@@ -229,13 +238,20 @@ void UDemoJourney::Draw(AGroundsHUD& H,UCanvas& Screen)
         float Z=S*FMath::Min(K,Max/FMath::Max(A,1.f));
         H.DrawText(Value,Color,X+Mid*S-A*Z*.5f,Y+Top*S-B*Z*.5f,Font,Z);
     };
+    if(Diagnostics)
+    {
+        FString Info=FString::Printf(TEXT("%s   /   %s   /   %.0f FPS   %.1f ms   /   %s"),*W->GetWorld()->GetMapName(),
+            *UEnum::GetValueAsString(State.Stage),1000.f/FMath::Max(FrameMs,1.f),FrameMs,*LastIssue);
+        Box(48,-373,545,29,Ink);Label(Info,320,-359,.9f,Paper,530);
+    }
     if(State.Stage==EJ::Create)
     {
+        if(ShownSlot!=Slot){SlotSummary=DescribeSlot();ShownSlot=Slot;}
         Box(-566,-299,433,597,Ink);Box(-566,-299,433,2,Gold);Box(-566,296,433,2,Gold);
         const float L=-350;
         Label(TEXT("E L D E R M E R E"),L,-255,1.85f,Gold);
         Label(TEXT("T H E   A C C U R S E D"),L,-223,.96f,Paper);
-        Label(FString::Printf(TEXT("Up / Down     •     Character  %d / 3"),Slot),L,-168,1,Paper);
+        Label(FString::Printf(TEXT("Up / Down    •    Slot %d    /    %s"),Slot,*SlotSummary),L,-168,1,Paper,388);
         Box(-527,-141,354,46,FLinearColor(.06f,.046f,.04f,.95f));
         Label(State.Name.IsEmpty()?TEXT("Type a name ..."):State.Name+TEXT("_"),L,-119,1.4f,Paper,320);
         static const TCHAR* Difficulties[]={TEXT("Story"),TEXT("Standard"),TEXT("Hard")};
@@ -248,15 +264,21 @@ void UDemoJourney::Draw(AGroundsHUD& H,UCanvas& Screen)
         Box(-528,145,354,46,FLinearColor(.24f,.102f,.043f));
         Label(TEXT("Enter    •    Bind permanently"),L,168,1.2f,Paper);
         Label(TEXT("F12   Continue      /      F11   Manual record"),L,218,1,Paper);
-        Label(TEXT("v0.1   /   Temporary cast, clothing and scenes"),L,259,.9f,Gold,396);
+        Label(TEXT("v0.1.1   /   Temporary cast, clothing and scenes"),L,259,.9f,Gold,396);
     }
-    else if(!StoryLocked() && !Dead)
+    else if(!StoryLocked() && !Dead && !Pack)
     {
         Box(-267,-332,534,40,Ink);Label(Task(),0,-312,1.1f,Gold,504);
         FVector Delta=Objective()-W->GetActorLocation();
-        auto Point=H.Project(Floor(Objective())+FVector(0,0,118));
-        if(Delta.Size2D()>105)
+
+        if(Delta.Size2D()>105 && !(Won() && !State.Claimed))
         {
+            if(MarkerStage!=State.Stage)
+            {
+                MarkerStage=State.Stage;
+                Marker=Floor(Objective())+FVector(0,0,118);
+            }
+            auto Point=H.Project(Marker);
             float A=(Point.X-X)/S,B=(Point.Y-Y)/S;
             float Div=FMath::Max3(1.f,FMath::Abs(A)/520,FMath::Abs(B)/135);
             A/=Div;B/=Div;
@@ -265,9 +287,13 @@ void UDemoJourney::Draw(AGroundsHUD& H,UCanvas& Screen)
             Label(TEXT("V"),A,B+21,1.2f,Gold);
         }
         if(!HiddenTips && State.Stage<=EJ::Flight)
-            Label(TEXT("Click   Move     /     Wheel   Zoom     /     Space   Dodge     /     J   Hide hints"),0,222,.94f,Paper);
+        {
+            Box(-377,177,754,53,Ink);
+            Label(TEXT("Left click   Move to the gold marker    /    Wheel   Zoom    /    Space   Dodge towards cursor"),0,191,1,Paper,726);
+            Label(TEXT("J   Hints     /     K   Reduce flashes     /     F10   Save in safety     /     Esc   Pause"),0,215,.95f,Gold);
+        }
     }
-    if(State.Stage==EJ::Stag && Boss.IsValid())
+    if(State.Stage==EJ::Stag && Boss.IsValid() && !Dead)
     {
         Box(-264,-284,528,27,Ink);Box(-258,-279,516*Boss->Life/Boss->MaxLife,17,FLinearColor(.44f,.045f,.02f));
         Label(TEXT("Corrupted Stag"),0,-271,1.12f,Paper);
@@ -298,12 +324,18 @@ void UDemoJourney::Draw(AGroundsHUD& H,UCanvas& Screen)
             }
         }
     }
-    if(!HiddenTips && !Dead && State.Stage>=EJ::Arrival && State.Stage<=EJ::Threshold)
+    if(!HiddenTips && !Pack && !Dead && State.Stage>=EJ::Arrival && State.Stage<=EJ::Threshold)
     {
         FString Tip=State.Stage==EJ::Arrival?TEXT("A cold whisper    /    Still alive? Good. Listen."):
             Combat()?TEXT("Gold warns of a strike. Dodge with Space. Stone blocks a bolt."):
             !State.Cache?TEXT("Optional   /   Climb the west steps and search the altar with E."):
             TEXT("Click ground to move. Aim through the arch. Tab opens the grimoire.");
+        if(State.Stage==EJ::First || State.Stage==EJ::Seal || State.Stage==EJ::Gallery)
+        {
+            const FString Key=C->Keys[0].GetDisplayName(false).ToString();
+            Tip=State.Stage==EJ::Seal?Key+TEXT("   Seal from west   /   Optional   E at altar up west steps"):
+                Key+TEXT("   Aim at an enemy and cast. Space dodges a gold warning.");
+        }
         Box(-330,177,660,34,Ink);Label(Tip,0,194,1,Paper,630);
     }
     if(Dead){Box(-300,-75,600,150,Ink);Label(TEXT("You fell    /    Enter   Retry     Esc   Characters"),0,0,1.4f,Gold);}
@@ -330,9 +362,9 @@ void UDemoJourney::Draw(AGroundsHUD& H,UCanvas& Screen)
         Label(FString::Printf(TEXT("Mastery   •   Bolt %d    /    Soul %d    /    %s"),State.BoltMastery,State.SoulMastery,Won()?TEXT("Void Hunger"):TEXT("Passive dormant")),0,76,1,Paper);
         Label(TEXT("F10    Manual save in safety         I    Close"),0,130,1.14f,Gold);
     }
-    if(HintTime>0 || FailedSave)
+    if((HintTime>0 && !Dead) || FailedSave)
     {
-        float YNote=State.Stage==EJ::Stag?185.f:State.Stage==EJ::Create?338.f:-251.f;
+        float YNote=State.Stage==EJ::Stag && !Pack?185.f:State.Stage==EJ::Create?338.f:-251.f;
         Box(-385,YNote-18,770,36,Ink);Label(Notice,0,YNote,1.1f,Paper);
     }
 }

@@ -55,7 +55,8 @@ void UDemoJourney::Stag(float Dt)
         UE_LOG(LogTemp,Display,TEXT("JOURNEY stag tell %d"),Type);
     }
     Windup-=Dt;
-    U->Tell=FMath::Min(.42f,FMath::Max(0.f,Windup));
+    // Keep the full warning, but start the strike only one contact interval before damage.
+    U->Tell=Windup<=.42f?FMath::Max(0.f,Windup):0.f;
     if(Type==1 && Windup<.32f)U->SetActorLocation(FMath::Lerp(ChargeStart,Danger,1.-FMath::Clamp(double(Windup/.32f),0.,1.)));
     U->Motion(Dt,0);
     if(Windup>0)return;

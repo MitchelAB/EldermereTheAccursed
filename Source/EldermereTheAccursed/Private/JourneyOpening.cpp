@@ -7,6 +7,7 @@
 #include "Engine/StaticMesh.h"
 #include "Components/StaticMeshComponent.h"
 #include "LevelSequence.h"
+#include "HAL/IConsoleManager.h"
 #include "LevelSequencePlayer.h"
 #include "MovieScene.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -24,12 +25,22 @@ FVector UDemoJourney::Floor(FVector P) const
 void UDemoJourney::Enter(ATrialRange& Range)
 {
     R=&Range; W=R->Hero; C=R->C;
+    // Limit TSR's history buffer to the display grid, without changing scene or output resolution.
+    // Only the standalone story uses this budget. Leave editor sessions and explicit overrides alone.
+    if(!GIsEditor && FApp::CanEverRender() && !FParse::Param(FCommandLine::Get(),TEXT("FullHistory")))
+    {
+        if(auto* History=IConsoleManager::Get().FindConsoleVariable(TEXT("r.TSR.History.ScreenPercentage")))
+        {
+            if(History->GetFloat()>100.f)History->Set(100.f,ECVF_SetByGameSetting);
+            UE_LOG(LogTemp,Display,TEXT("JOURNEY TSR history %.0f%%"),History->GetFloat());
+        }
+    }
     Travelling=Dead=Pack=FailedSave=false;
     FriendNPC.Reset(); Robber.Reset(); Rubble.Reset();Sequence.Reset();
     Gate.Reset();Sigil.Reset();Boss.Reset();
     Windup=Heat=Rest=0;
     Age=SceneEnd=SceneTime=Busy=CastLock=Clock=0;
-    Line.Empty();Gains.Reset();
+    Line.Empty();Gains.Reset();Trail.Reset();
     C->Slots.Init(-1,4);C->Available.Reset();C->Profile=TEXT("The Unbound Void");
     C->Affinity=[this](int Id){return CanUse(Id);};
     C->Restore();C->Regen=0;
@@ -79,7 +90,8 @@ bool UDemoJourney::StoryLocked() const
 }
 void UDemoJourney::Scene(EJourney Stage,float Duration)
 {
-    W->StopRoute();C->Interrupt();
+    W->StopRoute();C->Interrupt();Pack=false;
+    if(auto* PC=Cast<AGroundsPC>(W->GetController())){PC->bBook=false;PC->Binding=-1;}
     State.Stage=Stage;SceneTime=0;SceneEnd=Duration;
     W->DesiredArm=Stage==EJ::Dawn?2050:1040;
     Anchor=W->GetActorLocation();
@@ -113,17 +125,23 @@ void UDemoJourney::Opening(float Dt)
     {
         auto* Friend=FriendNPC.Get();
         FVector P=Friend->GetActorLocation();
-        auto D=W->GetActorLocation()-P;
+        // Replay the travelled path rather than cutting across buildings at corners.
+        const FVector Hero=W->GetActorLocation();
+        if(Trail.IsEmpty() || FVector::DistSquared2D(Trail.Last(),Hero)>40*40)Trail.Add(Hero);
+        while(Trail.Num()>1 && FVector::DistSquared2D(Trail[0],P)<24*24)
+            Trail.RemoveAt(0,1,EAllowShrinking::No);
+        const bool CatchUp=Trail.Num()>3;
+        auto D=(CatchUp?Trail[0]:Hero)-P;
         auto* M=Friend->GetSkeletalMeshComponent();
-        const bool Moving=D.Size2D()>108;
+        const bool Moving=CatchUp || D.Size2D()>108;
         auto* Anim=Moving?W->Jog.Get():W->Idle.Get();
         if(M->AnimationData.AnimToPlay!=Anim)M->PlayAnimation(Anim,true);
         if(Moving)
         {
             // Limit catch-up motion to preserve a short gap behind the player.
-            Friend->SetActorLocationAndRotation(Floor(P+D.GetSafeNormal2D()*FMath::Min(D.Size2D()-100.,Dt*535.)),D.Rotation()+FRotator(0,90,0));
+            Friend->SetActorLocationAndRotation(Floor(P+D.GetSafeNormal2D()*FMath::Min(D.Size2D()-(CatchUp?0.:100.),Dt*535.)),FRotator(0,D.Rotation().Yaw+90,0));
         }
-        if(FVector::Dist2D(W->GetActorLocation(),Objective())<125 && D.Size2D()<160 && !W->IsRolling())Scene(EJ::Ambush,9);
+        if(FVector::Dist2D(W->GetActorLocation(),Objective())<125 && !CatchUp && D.Size2D()<160 && !W->IsRolling())Scene(EJ::Ambush,9);
         return;
     }
     if(State.Stage==EJ::Flight && FVector::Dist2D(W->GetActorLocation(),Objective())<158 && !W->IsRolling())Scene(EJ::Fall,3);
@@ -151,9 +169,9 @@ void UDemoJourney::Opening(float Dt)
             if(FVector::Dist2D(Victim,A->GetActorLocation())>68)A->SetActorLocation(Floor(A->GetActorLocation()+D*Dt*205));
             A->SetActorRotation(FRotator(0,D.Rotation().Yaw+90,0));
         }
-        if(T>2)B->SetActorRotation(FRotator(0,70,89*FMath::SmoothStep(2.f,2.65f,T)));
+        if(T>2 && Last<2.65f)B->SetActorRotation(FRotator(0,70,89*FMath::SmoothStep(2.f,2.65f,T)));
         if(T>=5.8f && Last<5.8f)R->Burst(Starter::Bolt,A->GetActorLocation()+FVector(0,0,80));
-        if(T>5.8f)A->SetActorRotation(FRotator(0,10,-89*FMath::SmoothStep(5.8f,6.55f,T)));
+        if(T>5.8f && Last<6.55f)A->SetActorRotation(FRotator(0,10,-89*FMath::SmoothStep(5.8f,6.55f,T)));
         if(T>=SceneEnd && Save(EJ::Flight))W->DesiredArm=1690;
     }
     else if(State.Stage==EJ::Fall)

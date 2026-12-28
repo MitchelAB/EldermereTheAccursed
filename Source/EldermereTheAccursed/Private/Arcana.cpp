@@ -24,6 +24,7 @@ void UArcana::BeginPlay()
 }
 static bool Usable(FKey Key)
 {
+    if(UDemoJourney::Enabled() && (Key==EKeys::BackSpace || Key==EKeys::E || Key==EKeys::I || Key==EKeys::H || Key==EKeys::M || Key==EKeys::J || Key==EKeys::K || Key==EKeys::Q || Key==EKeys::F || Key==EKeys::Enter || Key==EKeys::F12))return false;
     if(!Key.IsValid() || Key.IsGamepadKey() || Key.IsAxis1D() || Key.IsAxis2D() || Key.IsAxis3D())return false;
     static const TArray<FKey> Reserved={EKeys::LeftMouseButton,EKeys::SpaceBar,EKeys::MouseScrollUp,EKeys::MouseScrollDown,
         EKeys::Tab,EKeys::Escape,EKeys::F1,EKeys::F2,EKeys::F3,EKeys::F4,EKeys::F5,EKeys::F6,EKeys::F7,EKeys::F8,EKeys::F9,EKeys::F10,EKeys::F11,EKeys::Tilde};
@@ -47,7 +48,6 @@ void UArcana::LoadKeys()
 }
 bool UArcana::Bind(int32 Index,FKey Key)
 {
-    if(UDemoJourney::Enabled() && (Key==EKeys::BackSpace || Key==EKeys::E || Key==EKeys::I || Key==EKeys::H || Key==EKeys::M || Key==EKeys::J || Key==EKeys::K || Key==EKeys::Q || Key==EKeys::F || Key==EKeys::Enter || Key==EKeys::F12))return false;
     if(!Keys.IsValidIndex(Index) || !Usable(Key))return false;
     const int32 Other=Keys.Find(Key);
     if(Other!=-1)Keys[Other]=Keys[Index];
@@ -159,6 +159,16 @@ void UArcana::Pose()
 {
     auto* Source=Hero()->GetMesh();
     if(!Source->GetSkeletalMeshAsset())return;
+    // The regular skeletal mesh already plays locomotion. Only copy a pose during a gesture.
+    if(Active<0 && Gesture<=0)
+    {
+        if(Body && Body->IsVisible())
+        {
+            Body->SetVisibility(false);
+            Source->SetVisibility(true,false);
+        }
+        return;
+    }
     if(!Body)
     {
         Body=NewObject<UPoseableMeshComponent>(Hero());
@@ -167,12 +177,15 @@ void UArcana::Pose()
         Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Body->RegisterComponent();
         Source->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
-        Source->SetVisibility(false,false);
         for(int I=0;I<Source->GetNumMaterials();++I)Body->SetMaterial(I,Source->GetMaterial(I));
+    }
+    if(Source->IsVisible())
+    {
+        Source->SetVisibility(false,false);
+        Body->SetVisibility(true);
     }
     Body->CopyPoseFromSkeletalComponent(Source);
     // Sample the cast over the walking pose. No root motion or gameplay delay.
-    if(Active<0 && Gesture<=0){Body->SetRelativeRotation(FRotator::ZeroRotator);return;}
     const bool Charging=Active>=0;
     const float T=Charging?0.f:1-Gesture/ActionLength;
     const auto Curve=[](double A,double B,double Time){return FMath::SmoothStep(A,B,Time);};
@@ -218,7 +231,8 @@ void UArcana::Pose()
 }
 FVector UArcana::Palm() const
 {
-    return Body?Body->GetBoneTransformByName(TEXT("hand_r"),EBoneSpaces::ComponentSpace).GetLocation():FVector::ZeroVector;
+    return Body && Body->IsVisible()?Body->GetBoneTransformByName(TEXT("hand_r"),EBoneSpaces::ComponentSpace).GetLocation():
+        Hero()->GetMesh()->GetSocketTransform(TEXT("hand_r"),RTS_Component).GetLocation();
 }
 void UArcana::TickComponent(float Dt,ELevelTick Type,FActorComponentTickFunction* Func)
 {

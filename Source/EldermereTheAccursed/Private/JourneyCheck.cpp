@@ -6,6 +6,10 @@
 #include "Engine/GameViewportClient.h"
 #include "HAL/IConsoleManager.h"
 #include "Animation/SkeletalMeshActor.h"
+#include "Containers/Ticker.h"
+#include "RenderTimer.h"
+#include "DynamicRHI.h"
+#include "RHIStats.h"
 
 bool UDemoJourney::IsCheck() const
 {
@@ -29,9 +33,6 @@ void UDemoJourney::Finish(const FString& What)
     UE_LOG(LogTemp,Display,TEXT("JOURNEY PASS %s"),*What);
     FPlatformMisc::RequestExit(false);
 }
-#include "RenderTimer.h"
-#include "DynamicRHI.h"
-#include "RHIStats.h"
 
 // Only used by the isolated test driver. No per-frame disk writes.
 static void ProfileRoute(const UDemoJourney& J,double Now)
@@ -132,6 +133,51 @@ void UDemoJourney::Check(float Dt)
     if(Age<1.5f || (State.Stage==EJ::Create && FApp::CanEverRender() && Age<5.f))return;
     if(State.Stage==EJ::Settlement && TestPhase<9){TestPhase=9;TestClock=FApp::CanEverRender()?4.f:1.f;return;}
     const bool Recovery=FParse::Param(FCommandLine::Get(),TEXT("DemoRecovery"));
+    if(Recovery && TestPhase>=10)
+    {
+        auto Press=[&](FKey K){PC->Controls(*W,K);};
+        if(TestPhase==10 && State.Stage==EJ::Create)
+        {
+            if(Slot!=1 || !DescribeSlot().StartsWith(TEXT("Ash"))){Fail(TEXT("slot label"));return;}
+            TestPhase=11;Press(EKeys::F11);
+            if(!Travelling)Fail(TEXT("manual load"));
+        }
+        else if(TestPhase==11 && State.Stage==EJ::Threshold)
+        {
+            if(State.Identity!=CheckIdentity || State.XP!=85 || State.Claimed || State.Equipped || Won() ||
+               !ManualCheckpoint || C->Allowed(Starter::Soul) || State.Gold!=6 || !State.Cache)
+            {Fail(TEXT("manual timeline"));return;}
+            TestPhase=12;
+            if(!Load(false,true))Fail(TEXT("manual retry"));
+        }
+        else if(TestPhase==12 && State.Stage==EJ::Threshold)
+        {
+            if(!ManualCheckpoint || C->Life!=100 || C->Mana!=100 || State.XP!=85){Fail(TEXT("manual recovery"));return;}
+            TestPhase=13;Menu();
+        }
+        else if(TestPhase==13 && State.Stage==EJ::Create)
+        {
+            Press(EKeys::Up);
+            if(Slot!=3 || DescribeSlot()!=TEXT("Empty")){Fail(TEXT("select empty slot"));return;}
+            for(auto K:{EKeys::E,EKeys::L,EKeys::M,EKeys::Left,EKeys::Enter})Press(K);
+            if(State.Stage!=EJ::Dawn || State.Name!=TEXT("Elm") || State.Identity==CheckIdentity || State.Difficulty!=0 || Learned())
+            {Fail(TEXT("second character"));return;}
+            TestPhase=14;Menu();
+        }
+        else if(TestPhase==14 && State.Stage==EJ::Create)
+        {
+            Press(EKeys::Down);
+            if(Slot!=1){Fail(TEXT("reselect original"));return;}
+            TestPhase=15;Press(EKeys::F12);
+            if(!Travelling)Fail(TEXT("resume original"));
+        }
+        else if(TestPhase==15 && State.Stage==EJ::Settlement &&
+            State.Identity==CheckIdentity && State.Name==TEXT("Ash") && State.XP==205 && State.Gold==21 &&
+            State.Claimed && State.Equipped && C->Allowed(Starter::Soul) && !ManualCheckpoint)
+            Finish(TEXT("manual timeline retry and two independent characters through settlement"));
+        else Fail(TEXT("unexpected character recovery state"));
+        return;
+    }
     if(Recovery && State.Stage==EJ::Dawn && TestPhase==0 && Age>3)
     {
         TestPhase=-1;
@@ -139,6 +185,20 @@ void UDemoJourney::Check(float Dt)
         return;
     }
     if(TestPhase==-1 && State.Stage==EJ::Farm)TestPhase=0;
+    if(Recovery && TestPhase==0 && State.Stage==EJ::Ambush && SceneTime>3)
+    {
+        TestPhase=-3;
+        if(!Load() || State.Stage!=EJ::Escort)Fail(TEXT("ambush checkpoint"));
+        return;
+    }
+    if(TestPhase==-3 && State.Stage==EJ::Flight)TestPhase=0;
+    if(Recovery && TestPhase==0 && State.Stage==EJ::Fall && SceneTime>.5f)
+    {
+        TestPhase=-4;
+        if(!Load() || State.Stage!=EJ::Flight)Fail(TEXT("fall checkpoint"));
+        return;
+    }
+    if(TestPhase==-4 && State.Stage==EJ::Arrival)TestPhase=0;
     if(Dead)
     {
         if(!Recovery || Checks!=1){Fail(TEXT("unexpected death"));return;}
@@ -156,6 +216,24 @@ void UDemoJourney::Check(float Dt)
         return;
     }
     if(StoryLocked())return;
+    if(Recovery && State.Stage==EJ::Farm && TestPhase==0)
+    {
+        TestPhase=-2;
+        PC->Controls(*W,EKeys::Escape);
+        if(!PC->bMenu || !PC->IsPaused()){Fail(TEXT("demo pause"));return;}
+        FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(PC,[this,PC,Stamp=Clock](float)
+        {
+            PC->Controls(*W,EKeys::E);PC->Controls(*W,EKeys::SpaceBar);
+            if(!PC->IsPaused() || Clock!=Stamp || W->IsRolling() || State.Stage!=EJ::Farm)
+            {Fail(TEXT("demo pause freeze"));return false;}
+            PC->Controls(*W,EKeys::Escape);
+            if(PC->bMenu || PC->IsPaused())Fail(TEXT("demo unpause"));
+            else UE_LOG(LogTemp,Display,TEXT("JOURNEY pause freeze and resume verified"));
+            return false;
+        }),.35f);
+        return;
+    }
+    if(TestPhase==-2)TestPhase=0;
     if(State.Stage==EJ::Arrival)
     {
         if(R->bVale || C->Life!=FallHP || !C->Slots.IsValidIndex(0) || W->GetActorLocation().Z<40){Fail(TEXT("arrival"));return;}
@@ -173,10 +251,32 @@ void UDemoJourney::Check(float Dt)
     {Fail(TEXT("spell restriction"));return;}
     if(State.Stage==EJ::First && TestPhase==1)
     {
+        if(FApp::CanEverRender() && R->Units.Num())
+        {
+            FVector2D Pixel;
+            FVector Hit;
+            AActor* Object=nullptr;
+            auto* Enemy=R->Units[0].Get();
+            bool Picked=PC->ProjectWorldLocationToScreen(Enemy->GetActorLocation(),Pixel) &&
+                PC->AtScreen(Pixel,Hit,Object) && Object==Enemy;
+            UE_LOG(LogTemp,Display,TEXT("JOURNEY projected creature pick %d"),Picked);
+        }
         PC->Controls(*W,EKeys::J);PC->Controls(*W,EKeys::K);
-        if(!HiddenTips || !LessFlash || !C->Bind(0,EKeys::MiddleMouseButton) || C->Keys[0]!=EKeys::MiddleMouseButton || !C->Bind(0,EKeys::RightMouseButton))
-        {Fail(TEXT("readability and rebind"));return;}
-        PC->Controls(*W,EKeys::J);PC->Controls(*W,EKeys::K);
+        PC->Controls(*W,EKeys::Tab);
+        if(!PC->bBook || !HiddenTips || !LessFlash){Fail(TEXT("book and assistance"));return;}
+        PC->Binding=0;
+        PC->Controls(*W,EKeys::E);
+        if(PC->Binding!=0){Fail(TEXT("reserved interaction"));return;}
+        PC->Controls(*W,EKeys::MiddleMouseButton);
+        C->LoadKeys();
+        if(PC->Binding!=-1 || C->Keys[0]!=EKeys::MiddleMouseButton){Fail(TEXT("save binding"));return;}
+        PC->Binding=0;
+        PC->Controls(*W,EKeys::RightMouseButton);PC->Controls(*W,EKeys::Escape);
+        PC->Controls(*W,EKeys::J);
+        if(!Recovery)PC->Controls(*W,EKeys::K);
+        if(PC->bBook || HiddenTips || LessFlash!=Recovery || C->Keys[0]!=EKeys::RightMouseButton)
+        {Fail(TEXT("restore bindings and assistance"));return;}
+        UE_LOG(LogTemp,Display,TEXT("JOURNEY key roundtrip, reserved input, hints and reduced effects %d"),LessFlash);
     }
     if(State.Stage==EJ::First && TestPhase==1)
     {
@@ -274,6 +374,14 @@ void UDemoJourney::Check(float Dt)
     {
         if(!FriendNPC.IsValid() || FVector::Dist2D(W->GetActorLocation(),FVector(800,416,0))>145 || !Escaped() || !Won())
         {Fail(TEXT("missing resident"));return;}
+        if(Recovery)
+        {
+            CheckIdentity=State.Identity;
+            TestPhase=10;
+            for(auto K:{EKeys::Escape,EKeys::Down,EKeys::Down,EKeys::Enter})PC->Controls(*W,K);
+            if(!Travelling)Fail(TEXT("return to characters"));
+            return;
+        }
         Finish(TEXT("creation through resident"));return;
     }
     if(State.Stage==EJ::Surface && TestPhase==8)

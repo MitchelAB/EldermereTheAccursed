@@ -49,6 +49,8 @@ private:
     TArray<FVector> Points;
     TArray<TWeakObjectPtr<class UStaticMeshComponent>> Walls;
     TArray<float> Visibility;
+    FVector LastEye=FVector::ZeroVector,LastHero=FVector::ZeroVector;
+    bool SightSettled=false;
     FVector RollEnd, RollStart;
     float RollTime=0, Stuck=0;
     bool bRunning=false;

@@ -60,7 +60,13 @@ void AWalker::BeginPlay()
             Visibility.Add(1);
         }
 }
-FVector AWalker::Eye() const {return GetActorLocation()+FVector(0,0,10)-Angle.Vector()*Arm;}
+FVector AWalker::Eye() const
+{
+    FVector P=GetActorLocation()+FVector(0,0,10)-Angle.Vector()*Arm;
+    if(Range && Range->Story && Range->Story->State.Stage==EJourney::Dawn)
+        P+=FVector(240,-120,80)*FMath::Sin(Range->Story->SceneTime*.32);
+    return P;
+}
 void AWalker::CalcCamera(float Dt,FMinimalViewInfo& Out)
 {
     Out.Location=Eye();
@@ -71,7 +77,6 @@ void AWalker::CalcCamera(float Dt,FMinimalViewInfo& Out)
         auto& Story=*Range->Story;
         if(Story.State.Stage==EJourney::Dawn)
         {
-            Out.Location+=FVector(240,-120,80)*FMath::Sin(Story.SceneTime*.32);
             Out.PostProcessBlendWeight=1;
             Out.PostProcessSettings.bOverride_SceneColorTint=true;
             const float Light=FMath::SmoothStep(5.f,9.f,Story.SceneTime);
@@ -84,7 +89,10 @@ void AWalker::CalcCamera(float Dt,FMinimalViewInfo& Out)
 void AWalker::Zoom(float Steps){DesiredArm=FMath::Clamp(DesiredArm-135*Steps,NearZoom,FarZoom);}
 void AWalker::ClearSight(float Dt)
 {
-    // Fade visual geometry only. Movement blockers remain solid.
+    // Authored sight blockers are static. Never skip an in-progress fade or a camera move.
+    const FVector View=Eye(),HeroPosition=GetActorLocation();
+    if(SightSettled && View.Equals(LastEye,.01) && HeroPosition.Equals(LastHero,.01))return;
+    LastEye=View;LastHero=HeroPosition;SightSettled=true;
     Faded=0;
     for(int32 I=0;I<Walls.Num();++I)
     {
@@ -96,10 +104,11 @@ void AWalker::ClearSight(float Dt)
         // covers the approach even when the whole facade is behind the hero.
         const bool bInFront=Part->GetOwner()->ActorHasTag(TEXT("Crypt")) &&
             Part->GetComponentTransform().InverseTransformPosition(GetActorLocation()).X < -35 &&
-            Part->GetComponentTransform().InverseTransformPosition(Eye()).X < -35;
-        const bool bOccluded=!bInFront && FMath::LineExtentBoxIntersection(Part->Bounds.GetBox(),Eye(),GetActorLocation(),FVector(68,68,102),Hit,Normal,T);
+            Part->GetComponentTransform().InverseTransformPosition(View).X < -35;
+        const bool bOccluded=!bInFront && FMath::LineExtentBoxIntersection(Part->Bounds.GetBox(),View,HeroPosition,FVector(68,68,102),Hit,Normal,T);
         float& Alpha=Visibility[I];
         const float Next=FMath::FInterpConstantTo(Alpha,bOccluded?.075f:1.f,Dt,6.f);
+        if(Next!=(bOccluded?.075f:1.f))SightSettled=false;
         if(Next!=Alpha)
         {
             Part->SetScalarParameterValueOnMaterials(TEXT("Sight"),Next);
@@ -293,6 +302,6 @@ void AGroundsHUD::DrawHUD()
     auto* Story=W->Range?W->Range->Story.Get():nullptr;
     if(!Story || (!Story->StoryLocked() && !Story->Dead))Bar(*PC,*W);
     if(Story && !PC->bMenu && !PC->bBook)Story->Draw(*this,*Canvas);
-    if(PC->Until>GetWorld()->GetTimeSeconds())DrawText(PC->Message,FLinearColor::White,28,56);
+    if(!PC->bMenu && PC->Until>GetWorld()->GetTimeSeconds())DrawText(PC->Message,FLinearColor::White,28,22+36*PC->Scale(),GEngine->GetMediumFont(),PC->Scale());
     if(PC->bMenu)PausePanel(*PC,*W);
 }

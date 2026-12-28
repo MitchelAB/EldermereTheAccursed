@@ -64,7 +64,8 @@ bool AGroundsPC::Controls(AWalker& W,FKey Key)
             {
                 int Row=int((389-P.Y)/48);
                 if(P.X>=64 && P.X<=288)Binding=Row;
-                if(P.X>=-285 && P.X<36 && C.Available.IsValidIndex(Row))C.Equip(Selected,C.Available[Row]);
+                if(P.X>=-285 && P.X<36 && C.Available.IsValidIndex(Row) && !C.Equip(Selected,C.Available[Row]))
+                    Note(W.Range && W.Range->Story && W.Range->Story->Combat()?TEXT("Finish combat to change spells"):TEXT("Slot locked or spell unavailable"));
             }
         }
         return true;
@@ -148,8 +149,9 @@ void AGroundsHUD::Bar(AGroundsPC& PC,AWalker& W)
     Label(FString::Printf(TEXT("%d MP"),int(C.Mana)),293,90,1,White);
     Label(TEXT("SPACE"),-293,56,1,Gold);
     Label(W.DodgeLeft>0?FString::Printf(TEXT("%.1fs"),W.DodgeLeft):TEXT("Dodge"),-293,35,1,White);
-    Label(TEXT("TAB"),293,56,1,Gold);
-    Label(TEXT("Grimoire"),293,35,1,White);
+    const bool BeforeGrant=W.Range && W.Range->Story && !W.Range->Story->Learned();
+    Label(BeforeGrant?TEXT("E"):TEXT("TAB"),293,56,1,Gold);
+    Label(BeforeGrant?TEXT("Interact"):TEXT("Grimoire"),293,35,1,White);
     for(int I=0;I<5;++I)
     {
         int Id=I<4?C.Slots[I]:-1;

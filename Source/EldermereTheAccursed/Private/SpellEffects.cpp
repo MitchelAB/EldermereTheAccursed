@@ -3,6 +3,8 @@
 #include "Grounds.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "Animation/AnimSequence.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMeshActor.h"
 #include "NiagaraFunctionLibrary.h"
@@ -48,6 +50,18 @@ void ATrialRange::Strike(int Id,APracticeUnit& U,float Amount)
     if(!U.Load && !U.bDummy)U.Tags.Add(TEXT("Remains"));
     else {U.SetActorHiddenInGame(true); U.SetActorEnableCollision(false);}
     U.Motion(0,0);
+    if(Story)
+    {
+        // Demo corpses have no gameplay interactions. Avoid intercepting subsequent clicks.
+        U.SetActorEnableCollision(false);
+        if(U.Beast && U.Clips.IsValidIndex(3) && U.Clips[3])
+        {
+            FTimerHandle FreezePose;
+            GetWorldTimerManager().SetTimer(FreezePose,[Weak=TWeakObjectPtr<USkeletalMeshComponent>(U.Beast)](){
+                if(auto* Mesh=Weak.Get())Mesh->SetComponentTickEnabled(false);
+            },U.Clips[3]->GetPlayLength()+.2f,false);
+        }
+    }
 }
 void ATrialRange::PullObject(AActor& Target)
 {
@@ -101,18 +115,21 @@ void ATrialRange::CastSpell(int Id,FMark Mark)
         Strike(Id,*U,A.Power*(Tainted?1.38f:1.f)*(BondId==2?1.3f:1.f));
         Burst(Id,U->GetActorLocation(),Dir);
         // Short reflected light gives the same spiritual hit a different bond tint.
-        auto* Echo=NewObject<UPointLightComponent>(U);
-        Echo->SetupAttachment(U->GetRootComponent());
-        Echo->SetRelativeLocation({0,0,50});
-        Echo->SetCastShadows(false);
-        Echo->SetLightColor(A.Hue);
-        Echo->SetIntensity(15);
-        Echo->SetAttenuationRadius(270);
-        Echo->RegisterComponent();
-        FTimerHandle EndLight;
-        GetWorldTimerManager().SetTimer(EndLight,[Weak=TWeakObjectPtr<UPointLightComponent>(Echo)](){
-            if(auto* Glow=Weak.Get())Glow->DestroyComponent();
-        },.23f,false);
+        if(FApp::CanEverRender() && (!Story || !Story->LessFlash))
+        {
+            auto* Echo=NewObject<UPointLightComponent>(U);
+            Echo->SetupAttachment(U->GetRootComponent());
+            Echo->SetRelativeLocation({0,0,50});
+            Echo->SetCastShadows(false);
+            Echo->SetLightColor(A.Hue);
+            Echo->SetIntensity(15);
+            Echo->SetAttenuationRadius(270);
+            Echo->RegisterComponent();
+            FTimerHandle EndLight;
+            GetWorldTimerManager().SetTimer(EndLight,[Weak=TWeakObjectPtr<UPointLightComponent>(Echo)](){
+                if(auto* Glow=Weak.Get())Glow->DestroyComponent();
+            },.23f,false);
+        }
         if(Tainted)for(auto& Other:Units)if(Other!=U && Other->Life>0 && FVector::Dist(Other->GetActorLocation(),U->GetActorLocation())<220 && C->Validate(EAim::Enemy,A.Range,{Other->GetActorLocation(),Other.Get()}))
             Strike(Id,*Other,A.Power*.34f);
     }
@@ -128,16 +145,19 @@ void ATrialRange::CastSpell(int Id,FMark Mark)
         Missile->SetActorLocationAndRotation(From,Dir.Rotation());
         auto* Glow=UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Prototype/M_Cinder")),Missile);
         Glow->SetVectorParameterValue(TEXT("Tint"),A.Hue);
-        Glow->SetScalarParameterValue(TEXT("Glow"),Id==Lash?1.f:8.f);
+        Glow->SetScalarParameterValue(TEXT("Glow"),Id==Lash || (Story && Story->LessFlash)?1.f:8.f);
         Root->SetMaterial(0,Glow);
         Root->SetWorldScale3D(Id==Lance?FVector(.92,.07,.07):FVector(.34,.16,.16));
-        auto* L=NewObject<UPointLightComponent>(Missile);
-        L->SetupAttachment(Root);
-        L->SetLightColor(A.Hue);
-        L->SetCastShadows(false);
-        L->SetIntensity(Story && Story->LessFlash?0:11);
-        L->SetAttenuationRadius(248);
-        L->RegisterComponent();
+        if(FApp::CanEverRender() && (!Story || !Story->LessFlash))
+        {
+            auto* L=NewObject<UPointLightComponent>(Missile);
+            L->SetupAttachment(Root);
+            L->SetLightColor(A.Hue);
+            L->SetCastShadows(false);
+            L->SetIntensity(11);
+            L->SetAttenuationRadius(248);
+            L->RegisterComponent();
+        }
         if(FApp::CanEverRender() && (!Story || !Story->LessFlash) && Fx[3*Id+2])
         {
             auto* Flight=UNiagaraFunctionLibrary::SpawnSystemAttached(Fx[3*Id+2],Root,NAME_None,FVector::ZeroVector,FRotator::ZeroRotator,EAttachLocation::SnapToTarget,true);

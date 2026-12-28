@@ -29,6 +29,9 @@ namespace JourneyFiles
         if(S.XP<0 || S.Gold<0 || S.Tonics<0 || S.Phials<0 || S.BoltMastery<0 || S.SoulMastery<0 ||
             (S.Claimed && S.Stage<EJourney::Victory) || (S.Equipped && !S.Claimed) ||
             S.Taint<0 || S.Taint>100 || (S.Stage<EJourney::Surface && (S.Taint>0 || S.SoulMastery>0)))return false;
+        if(!FMath::IsFinite(S.HP) || !FMath::IsFinite(S.MP) || !FMath::IsFinite(S.Taint) ||
+            S.Gold!=(S.Cache?6:0)+(S.Claimed?15:0) || S.Tonics>int(S.Cache)+int(S.Claimed) ||
+            S.Phials>int(S.Cache) || (S.Cache && S.Stage<EJourney::Seal))return false;
         if(S.Stage<EJourney::First)return S.Loadout.IsEmpty() && S.XP==0 && !S.Cache && !S.BoltMastery;
         if(S.Loadout.Num()!=4 || !S.Loadout.Contains(TEXT("VoidBolt")))return false;
         if(S.Stage<EJourney::Surface && S.Loadout[0]!=TEXT("VoidBolt"))return false;
@@ -61,6 +64,24 @@ namespace JourneyFiles
 }
 using namespace JourneyFiles;
 
+FString UDemoJourney::DescribeSlot() const
+{
+    for(bool Manual:{false,true})
+    {
+        bool Damaged=false;
+        for(const FString& File:Records(Slot,Manual))
+        {
+            FJourneyRecord S;
+            ERead Result=Read(Root(Slot,Manual)/File,S);
+            if(Result==ERead::Unsupported)return TEXT("Newer version");
+            if(Result==ERead::Invalid){Damaged=true;continue;}
+            return S.Name+(Damaged?TEXT(" (backup)"):Manual?TEXT(" (manual)"):TEXT(""));
+        }
+        if(Damaged)return TEXT("Damaged record");
+    }
+    return TEXT("Empty");
+}
+
 bool UDemoJourney::Save(EJourney Next,bool Manual)
 {
     if(!W->HasAuthority() || Dead || Travelling || (Manual && (StoryLocked() || Combat() || Next!=State.Stage)))return false;
@@ -87,13 +108,15 @@ bool UDemoJourney::Save(EJourney Next,bool Manual)
        !FFileHelper::SaveStringToFile(FString::Printf(TEXT("ELD1|%08X|"),FCrc::StrCrc32(*Json))+Json,*Temp,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) ||
        Read(Temp,Checkpoint)!=ERead::Good || !IFileManager::Get().Move(*File,*Temp,false))
     {
+        LastIssue=TEXT("Write failed");
         FailedSave=true;
         Notify(TEXT("Record not committed. Check storage and reload."));
         UE_LOG(LogTemp,Error,TEXT("JOURNEY save rejected stage %d"),int(Next));
         return false;
     }
     State=S;
-    FailedSave=false;
+    ManualCheckpoint=Manual;
+    FailedSave=false;ShownSlot=0;
     UE_LOG(LogTemp,Display,TEXT("JOURNEY saved %d %s HP %.0f MP %.0f XP %d"),int(Next),Manual?TEXT("manual"):TEXT("auto"),S.HP,S.MP,S.XP);
     return true;
 }
@@ -101,13 +124,23 @@ bool UDemoJourney::Save(EJourney Next,bool Manual)
 bool UDemoJourney::Load(bool Manual,bool Retry)
 {
     if(Travelling || !W->HasAuthority())return false;
+    // Retry the chosen timeline even if the other stream reached a later milestone.
+    if(Retry)Manual=ManualCheckpoint;
     bool Backup=false;
     for(const FString& File:Records(Slot,Manual))
     {
         FJourneyRecord S;
         const ERead Result=Read(Root(Slot,Manual)/File,S);
-        if(Result==ERead::Unsupported){Notify(TEXT("Unsupported version. Record preserved."));return false;}
+        if(Result==ERead::Unsupported){LastIssue=TEXT("Unsupported record");Notify(TEXT("Unsupported version. Record preserved."));return false;}
         if(Result==ERead::Invalid){Backup=true;continue;}
+        if(State.Stage!=EJourney::Create && S.Identity!=State.Identity)
+        {
+            LastIssue=TEXT("Character mismatch");
+            Notify(TEXT("Different character in this record. Return to character selection."));
+            return false;
+        }
+        ManualCheckpoint=Manual;
+        if(Backup)LastIssue=TEXT("Recovered backup");
         State=S;
         UE_LOG(LogTemp,Display,TEXT("JOURNEY loaded %d backup %d retry %d"),int(S.Stage),Backup,Retry);
         if(Retry){State.HP=100;State.MP=100;}
@@ -115,6 +148,7 @@ bool UDemoJourney::Load(bool Manual,bool Retry)
         Travel();
         return true;
     }
+    if(Backup)LastIssue=TEXT("No valid record");
     Notify(Backup?TEXT("No valid record. Damaged files preserved."):TEXT("No record here"));
     return false;
 }
@@ -136,6 +170,7 @@ void UDemoJourney::Travel()
 void UDemoJourney::Menu()
 {
     State=FJourneyRecord{};
+    HintTime=0;ShownSlot=0;ManualCheckpoint=false;
     Travel();
 }
 
@@ -149,6 +184,7 @@ bool JourneyRecoveryProof(UDemoJourney& Journey)
     const FString Invalid=Dir/TEXT("0999999999999999999.sav");
     const FString Temp=Dir/TEXT("1000000000000000000.sav.pending");
     const FString Future=Other/TEXT("123.sav");
+    if(Files.FileExists(*Future) || Files.FileExists(*Temp) || Files.FileExists(*Invalid))return false;
     if(!Files.MakeDirectory(*Other,true) ||
        !FFileHelper::SaveStringToFile(TEXT("ELD2|reserved"),*Future) ||
        !FFileHelper::SaveStringToFile(TEXT("interrupted"),*Temp) ||

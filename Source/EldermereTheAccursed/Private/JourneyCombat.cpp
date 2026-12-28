@@ -2,6 +2,7 @@
 #include "Grounds.h"
 #include "TrialRange.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/StaticMesh.h"
@@ -73,7 +74,7 @@ static void Seal(UDemoJourney& Journey)
     auto* SealActor=CryptMesh(Journey.W,{-60,0,100},TEXT("/Engine/BasicShapes/Sphere"),{.32,1.1,1.1},true);
     auto* M=SealActor->GetStaticMeshComponent();
     auto* Glow=UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Prototype/M_Cinder")),SealActor);
-    Glow->SetVectorParameterValue(TEXT("Tint"),FLinearColor(.42,.09,.82));
+    Glow->SetVectorParameterValue(TEXT("Tint"),FLinearColor(.42f,.09f,.82f));
     Glow->SetScalarParameterValue(TEXT("Glow"),2);
     M->SetMaterial(0,Glow);
     SealActor->Tags.Add(TEXT("Selectable"));
@@ -86,6 +87,12 @@ void UDemoJourney::OnSeal(AActor* Object)
     Sigil->Destroy();Gate->Destroy();
     Notify(TEXT("The Void    /    The seal yields. Keep stone between you and their claws."));
     Encounter();
+}
+static void SizeCryptBeast(APracticeUnit& Unit,double Scale)
+{
+    // The pick capsule stays centred at 90 cm. Preserve the mesh's foot plane.
+    Unit.SetActorScale3D(FVector(Scale));
+    if(Unit.Beast)Unit.Beast->SetRelativeLocation(FVector(0,0,-90./Scale));
 }
 void UDemoJourney::Encounter()
 {
@@ -102,7 +109,7 @@ void UDemoJourney::Encounter()
     {
         Door(*this);
         auto* U=R->Unit({1510,0,0});
-        U->SetActorScale3D(FVector(1.42));
+        SizeCryptBeast(*U,1.42);
         U->Life=U->MaxLife=BossHP*Scale;
         Boss=U;Pattern=0;Rest=.65f;Windup=Heat=0;
     }
@@ -113,7 +120,7 @@ void UDemoJourney::Encounter()
             auto* Foe=R->Unit(I?FVector(1030,330,0):FVector(640,-365,0));
             Foe->Life=Foe->MaxLife=R->BeastLife*Scale*(I?1.1f:.62f);
             Foe->Power=R->BeastPower*Scale*(I?.85f:.62f);
-            if(I)Foe->SetActorScale3D(FVector(1.18));
+            if(I)SizeCryptBeast(*Foe,1.18);
         }
     }
     if(State.Stage==EJ::First)

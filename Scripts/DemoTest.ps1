@@ -1,8 +1,9 @@
-param([string]$Name='Journey',[switch]$Capture,[switch]$Measure,[switch]$Light,[int]$Scale=75,[switch]$Recovery,[switch]$GpuTrace)
+param([string]$Name='Journey',[switch]$Capture,[switch]$Measure,[switch]$Light,[int]$Scale=75,[switch]$Recovery,[switch]$GpuTrace,[switch]$FullHistory,[string]$WindowsPackage)
 $ErrorActionPreference='Stop'
 Set-Location (Split-Path $PSScriptRoot)
 $root=$PWD.Path
-$exe="$root/Saved/ValemereBuild/Windows/EldermereTheAccursed/Binaries/Win64/EldermereTheAccursed.exe"
+if(!$WindowsPackage){$WindowsPackage="$root/Saved/ValemereBuild/Windows"}
+$exe=Join-Path $WindowsPackage 'EldermereTheAccursed/Binaries/Win64/EldermereTheAccursed.exe'
 if(!(Test-Path -LiteralPath $exe)){throw "Build both maps first"}
 if($Name -notmatch '^[a-zA-Z0-9_-]+$'){throw 'Use a simple log label'}
 $dir="$root/Saved/Review/Route-$([guid]::NewGuid().ToString('N'))"
@@ -16,9 +17,12 @@ if($Capture -or $Measure){
 }else{
  $flags+=@('-NullRHI','-benchmark','-fps=40','-benchmarkseconds=240','-ResX=1720','-ResY=720')
 }
+if($FullHistory){$flags+='-FullHistory'}
 if($Measure -and $GpuTrace){$flags+=@('-csvGpuStats','-csvCaptureFrames=420')}
 if($Recovery){$flags+='-DemoRecovery'}
 $p=Start-Process -WindowStyle Hidden -FilePath $exe -ArgumentList $flags -PassThru
+# Keep the process handle alive across timed waits so Windows can return the exit status.
+$handle=$p.Handle
 if($Measure){
     # No application names, process IDs or external telemetry are recorded.
     $until=[datetime]::UtcNow.AddSeconds(360)
@@ -38,7 +42,7 @@ if($Measure){
 }
 if(!$p.WaitForExit($(if($Measure){1000}else{360000}))){throw "Timeout $($p.Id) inspect $log"}
 Select-String -Path $log -Pattern 'JOURNEY |SECTION ' | ForEach-Object Line
-if($p.ExitCode -ne 0 -or !(Select-String 'JOURNEY PASS' $log -Quiet) -or (Select-String 'JOURNEY FAIL|Fatal error:|Ensure condition failed|LogLinker: Warning:.*Failed to load|Error: .*Failed to find' $log -Quiet)){throw "Review $log"}
+if($p.ExitCode -ne 0 -or !(Select-String 'JOURNEY PASS' $log -Quiet) -or (Select-String 'JOURNEY FAIL|Fatal error:|Ensure condition failed|LogLinker: Warning:.*Failed to load|Error: .*Failed to find' $log -Quiet)){throw "Review $log (process exit $($p.ExitCode))"}
 # Inspect the records the game actually committed. Only inspect this new test root.
 $records=Join-Path $dir 'Saved/EldermereDemo/1'
 function Read-DemoRecords([string]$Stream){
@@ -63,6 +67,12 @@ foreach($s in $auto){
 $wins=@($auto | Where-Object stage -eq 'Victory')
 if($wins.Count -ne 2 -or $wins[0].claimed -or !$wins[1].claimed -or $wins[1].gold-$wins[0].gold -ne 15 -or $wins[0].xp -ne 205){throw 'Unexpected reward transaction'}
 if($Recovery){
+    if(!(Select-String 'JOURNEY PASS manual timeline retry and two independent characters' $log -Quiet)){throw 'Missing timeline verification'}
+    $otherSlot=@(Get-ChildItem -LiteralPath "$records/../3/Auto" -Filter *.sav)
+    if($otherSlot.Count -ne 1){throw 'Unexpected second campaign saves'}
+    $alternate=(((Get-Content -LiteralPath $otherSlot[0].FullName -Raw) -split '\|',3)[2] | ConvertFrom-Json)
+    if($alternate.name -ne 'Elm' -or $alternate.identity -eq $auto[0].identity -or $alternate.stage -ne 'Dawn' -or $alternate.difficulty -ne 0 -or $alternate.claimed){throw 'Second identity contaminated'}
+    if((Get-Content -LiteralPath "$records/../2/Auto/123.sav" -Raw) -ne 'ELD2|reserved'){throw 'Unsupported record modified'}
     $manual=@(Read-DemoRecords Manual)
     if($manual.Count -ne 1 -or $manual[0].stage -ne 'Threshold' -or $manual[0].claimed -or $manual[0].xp -ne 85 -or $manual[0].identity -ne $auto[0].identity){throw 'Manual snapshot contaminated'}
     if(!(Test-Path "$records/Auto/*.pending") -or !(Test-Path "$records/../2/Auto/123.sav")){throw 'Missing preservation fixtures'}

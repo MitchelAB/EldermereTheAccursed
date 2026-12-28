@@ -97,6 +97,17 @@ public:
     void Opening(float Dt);
     void Begin();
     int Slot=1;
+    EJourney MarkerStage=EJourney::Create;
+    FVector Marker=FVector::ZeroVector;
+    int ShownSlot=0;
+    FString SlotSummary;
+    FString DescribeSlot() const;
+    bool ManualCheckpoint=false;
+    bool Diagnostics=false;
+    float FrameMs=0;
+    FString LastIssue;
+    TArray<FVector> Trail;
+    FString CheckIdentity;
     float Age=0;
     float SceneTime=0;
     float SceneEnd=0;

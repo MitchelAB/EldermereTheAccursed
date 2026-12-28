@@ -53,7 +53,11 @@ void AGroundsPC::MenuChoose(int Row)
         }
         if(Row==1 && R)R->ShowBars=!R->ShowBars;
         if(Row==2 && R)R->Numbers=!R->Numbers;
-        if(Row==3){SetMenu(false);bBook=!R || !R->Story || R->Story->Learned();}
+        if(Row==3)
+        {
+            if(R && R->Story && !R->Story->Learned())return;
+            SetMenu(false);bBook=true;
+        }
         if(Row==4){bOptions=false;Highlight=1;}
     }
     else if(Row==0)SetMenu(false);
@@ -104,7 +108,7 @@ void AGroundsHUD::PausePanel(AGroundsPC& PC,AWalker& W)
         Labels={FString::Printf(TEXT("Render scale     %d%%   TSR"),FMath::RoundToInt(RenderPercent()->GetFloat())),
             R && R->ShowBars?TEXT("Health bars     On"):TEXT("Health bars     Off"),
             R && R->Numbers?TEXT("Damage numbers     On"):TEXT("Damage numbers     Off"),
-            TEXT("Spells and keys   /   resumes play"),TEXT("Back")};
+            R && R->Story && !R->Story->Learned()?TEXT("Keys unlock with Void Bolt"):TEXT("Spells and keys   /   resumes play"),TEXT("Back")};
     }
     int Hover=PC.MenuRow();
     for(int I=0;I<Labels.Num();++I)
@@ -115,5 +119,7 @@ void AGroundsHUD::PausePanel(AGroundsPC& PC,AWalker& W)
         Box(382,Top+1,41,Hover==I?FLinearColor(.17f,.092f,.042f):FLinearColor(.03f,.025f,.027f));
         Text(Labels[I],Top+21,1.22f,Active || Hover==I?Ivory:FLinearColor(.76f,.71f,.63f));
     }
+    if(W.Range && W.Range->Story && !PC.bOptions && !PC.bQuitConfirm)
+        Text(TEXT("Leaving discards progress since the last save."),-92,.92f,Ivory);
     Text(TEXT("Esc   Back      /      Arrows   Select      /      Enter   Confirm"),192,.9f,Brass);
 }
