@@ -311,7 +311,8 @@ struct FPage
         Image("Line",0,-246,400,17);
         Image("Crossing",-181,-319,72,72);
         Image("Crossing",181,-319,72,72);
-        Text(TEXT("B E Y O N D    T H E    C R Y P T"),0,-216,14,Gold,400,true);
+        Box(0,-214,338,29,Paint(0x090d10,.90f));
+        Text(TEXT("B E Y O N D    T H E    C R Y P T"),0,-214,14,Pale,328,true);
         const float X=-425;
         Plate(X,12,356,616);
         Text(TEXT("Characters"),X,-238,28,White,312,true);
@@ -851,7 +852,8 @@ struct FPage
             Box(0,-253,605,33,Ink);
             Text(FString::Printf(TEXT("%s   /   %s    %.0f FPS   %.1f ms   %s"),*J.W->GetWorld()->GetMapName(),*UEnum::GetValueAsString(D.Stage),1000.f/FMath::Max(J.FrameMs,1.f),J.FrameMs,*J.LastIssue),0,-253,14,White,582);
         }
-        if(UI.LastPage==0 && J.HintTime>0 && Tooltip.IsEmpty() && !J.FailedSave)Subtitle(J.Notice,218);
+        const bool Banner=J.ShowTracker && !J.ReducedHUD && J.FeedbackTime>0 && J.Feedback==J.Notice;
+        if(UI.LastPage==0 && J.HintTime>0 && Tooltip.IsEmpty() && !J.FailedSave && !Banner)Subtitle(J.Notice,218);
         else if((J.HintTime>0 && (J.Pack || UI.LastPage==1)) || J.FailedSave)
         {
             const float Y=UI.LastPage==1?414:-355;

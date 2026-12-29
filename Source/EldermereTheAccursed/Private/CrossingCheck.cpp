@@ -50,9 +50,12 @@ void UDemoJourney::CheckRoad(float Dt)
     {
     case 0:
         if(!Visit(Resident))return;
-        Picture(TEXT("Crossing"));Press(EKeys::E);Press(EKeys::Escape);
+        if(FParse::Param(FCommandLine::Get(),TEXT("CheckRotation")) && !Save(State.Stage,true)){Fail(TEXT("pre-cart snapshot"));return;}
+        Picture(TEXT("Crossing"));TrialStep=42;return;
+    case 42:
+        Press(EKeys::E);Press(EKeys::Escape);
         if(T.Cart || Talk!=-1 || T.Offered!=-1){Fail(TEXT("postpone"));return;}
-        Press(EKeys::E);++TrialStep;return;
+        Press(EKeys::E);TrialStep=1;return;
     case 1: Picture(TEXT("Offer"));++TrialStep;return;
     case 2:
         Press(EKeys::Enter);
@@ -75,8 +78,13 @@ void UDemoJourney::CheckRoad(float Dt)
     }
     case 6:case 7:case 8:
         if(!Visit(Fork+TrialStep-6))return;
-        if(TrialStep==7)Picture(TEXT("Tracks"));
-        if(TrialStep==8)Picture(TEXT("Wreck"));
+        if(TrialStep==7 || TrialStep==8)
+        {
+            Picture(TrialStep==7?TEXT("Tracks"):TEXT("Wreck"));TrialStep+=36;return;
+        }
+        [[fallthrough]];
+    case 43:case 44:
+        if(TrialStep>=43)TrialStep-=36;
         Press(EKeys::E);Press(EKeys::Enter);
         if(T.Cart!=TrialStep-4){Fail(TEXT("evidence"));return;}
         ++TrialStep;return;
@@ -162,6 +170,17 @@ void UDemoJourney::CheckRoad(float Dt)
     case 26:
         if(T.Wins!=2 || T.Offered!=-1 || T.Remaining<=0 || T.Cart!=6 || !T.Practice)
         {Fail(TEXT("rotation persistence or mastery"));return;}
-        Finish(TEXT("Beyond the Crypt recurrence, mastery and second reload"));return;
+        TrialStep=27;
+        if(!Load(true))Fail(TEXT("manual restore"));
+        return;
+    case 27:
+        if(T.Wins || T.Cart || T.Ring || T.Practice || !T.Known.IsEmpty() || State.XP!=205 || !State.Robed)
+        {Fail(TEXT("manual history contaminated"));return;}
+        TrialStep=28;
+        if(!Load(false))Fail(TEXT("restore current timeline"));
+        return;
+    case 28:
+        if(T.Wins!=2 || T.Cart!=6 || !T.Practice || T.Ring!=2){Fail(TEXT("automatic history contaminated"));return;}
+        Finish(TEXT("Beyond the Crypt recurrence, mastery and manual rollback"));return;
     }
 }

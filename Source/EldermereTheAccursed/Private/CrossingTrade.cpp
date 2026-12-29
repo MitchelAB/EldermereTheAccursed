@@ -17,7 +17,7 @@ FString UDemoJourney::Words() const
             if(State.Road.Cart==6)return TEXT("The wagons can roll again. If you follow the north road, watch for tracks by the river.");
             return TEXT("Our rye is overdue. The last cart took the north fork by the fallen fence. Will you look for it?");
         case Inn:return TEXT("Come warm yourself. I heard something snapping at the horses, north of the old watch.");
-        case Shop:return FString::Printf(TEXT("Gold %d   •   Health %d   /   Mana %d   •   Carry up to %d each."),State.Gold,State.Tonics,State.Phials,Capacity);
+        case Shop:return FString::Printf(TEXT("%d gold   •   %d draughts   •   %d phials   •   Limit %d each"),State.Gold,State.Tonics,State.Phials,Capacity);
         case Smith:return TEXT("Your burial conduit lends Soul Strike while worn. A spell you learn yourself stays with you.");
         case Shelter:return TEXT("Set your pack here. When the road turns against you, remember this place.");
         case Board:return TEXT("North  •  lost cart. East  •  camp in trouble. South  •  a tainted shrine. Watch for beasts by the river.");
@@ -30,7 +30,9 @@ FString UDemoJourney::Words() const
         case Camp:return TEXT("Bedrolls still warm. Clear the beasts so the travellers can return.");
         case Shrine:return TEXT("Claw marks circle the shrine. Draw out the creature watching it.");
         case CrossingData::Pack:return TEXT("Fresh tracks cross the road in pairs. Hunt the pack or leave the trail.");
-        default:return FString::Printf(TEXT("Level %d   •   %d skill points. Choose once. Learning costs one point and survives equipment changes."),1+State.XP/100,Points());
+        default:
+            if(!State.Road.Known.IsEmpty())return TEXT("Your second spell is permanent. Mastery records successful hits, even when you change equipment.");
+            return FString::Printf(TEXT("Level %d   •   %d skill points. Choose once. Learning costs one point and survives equipment changes."),1+State.XP/100,Points());
     }
 }
 TArray<FString> UDemoJourney::Choices() const
@@ -54,9 +56,10 @@ TArray<FString> UDemoJourney::Choices() const
         case Wreck:return {TEXT("Take the harness and defend yourself")};
         case Cache:case Ruins:return {TEXT("Investigate")};
         case Study:
-            if(!T.Known.IsEmpty())return {FString::Printf(TEXT("Learned   •   %s    /    %d mastery"),*T.Known,T.Known==TEXT("SoulStrike")?State.SoulMastery:T.Practice)};
+            if(!T.Known.IsEmpty())return {FString::Printf(TEXT("Learned   •   %s    /    %d mastery"),*C->Library[LearnedSoul()?Starter::Soul:NativeSpell()].Label,T.Known==TEXT("SoulStrike")?State.SoulMastery:T.Practice)};
             if(1+State.XP/100<NextLevel || Points()<=0)return {FString::Printf(TEXT("Requires level %d and one skill point"),NextLevel)};
-            return {Crimson()?TEXT("Blood Lance   /   13 mana   •   aimed shot"):TEXT("Void Pulse   /   20 mana   •   close burst"),TEXT("Soul Strike   /   16 mana   •   single target")};
+            return {FString::Printf(TEXT("%s   /   %.0f mana   •   %s"),*C->Library[NativeSpell()].Label,C->Library[NativeSpell()].Cost,Crimson()?TEXT("aimed shot"):TEXT("close burst")),
+                FString::Printf(TEXT("Soul Strike   /   %.0f mana   •   single target"),C->Library[Starter::Soul].Cost)};
         default:return {TEXT("Engage   /   optional encounter")};
     }
 }
