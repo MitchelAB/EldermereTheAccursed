@@ -1,5 +1,9 @@
 # Eldermere The Accursed development roadmap
 
+## Active 29 December milestone
+
+Owner requests [external tester distribution and bounded v0.3 world population](GameDesign/playable_demo_v0.3/ReleaseAndPopulation.md) now. This releases the previous v0.3 gate only for this package; preserves v0.2.3 visual/audio acceptance and MP external tests as pending. Package both frozen builds first, then populate current Valemere on main for both bonds; retain isolated MP branch and archive. No wider scope or merge. Earlier gate wording is historical where conflicting.
+
 ## Current two-track review — 28 December 2026
 
 [Consolidated development review](DevelopmentReview023MP001.md): main v0.2.3 (d14906ef85c4e8c3bb95eda2c3176ad948d4a221) and isolated multiplayer v0.0.1 (55fcad913e2889d14b53645c943da573d571f7c2) verified at implementation baseline. Both ready for owner review; real LAN/WAN/UPnP pending. Priority: owner solo playtest and trusted remote preview validation, targeted 183 ms hitch diagnosis and remaining recovery checks; then v0.3 only on owner go-ahead. Do not merge preview into main; preserve archive and prior builds. Multiplayer exception applies only on dev/multiplayer-preview. No new scope authorised by review.

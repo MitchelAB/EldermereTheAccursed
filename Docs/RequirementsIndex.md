@@ -1,5 +1,9 @@
 # Eldermere The Accursed · requirements index
 
+## Active 29 December milestone
+
+Owner requests [external tester distribution and bounded v0.3 world population](GameDesign/playable_demo_v0.3/ReleaseAndPopulation.md) now. This releases the previous v0.3 gate only for this package; preserves v0.2.3 visual/audio acceptance and MP external tests as pending. Package both frozen builds first, then populate current Valemere on main for both bonds; retain isolated MP branch and archive. No wider scope or merge. Earlier gate wording is historical where conflicting.
+
 ## Two-track implementation and acceptance register
 
 [Development review](DevelopmentReview023MP001.md) records verified implementation refs, reported automated evidence and pending acceptance. v0.2.3 presentation/map/robe requirements implemented, owner review, historic save migration/dressed death and isolated hitch investigation pending. Owner's narrow private two-player preview authorisation is limited to dev/multiplayer-preview (55fcad913e2889d14b53645c943da573d571f7c2); [technical evidence](https://github.com/MitchelAB/EldermereTheAccursed/blob/55fcad913e2889d14b53645c943da573d571f7c2/Docs/MultiplayerTechnical.md). Native Windows UPnP leased mapping, authenticated admission, server authority, independent resources/fog and isolated test profiles implemented; real router/LAN/WAN validation pending. No full campaign co-op, main merge or v0.3 implementation authorised. Preserve confirmed escape eligibility and all compatible design requirements.

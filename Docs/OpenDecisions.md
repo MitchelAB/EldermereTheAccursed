@@ -1,5 +1,9 @@
 # Open design decisions
 
+## Active 29 December milestone
+
+Owner requests [external tester distribution and bounded v0.3 world population](GameDesign/playable_demo_v0.3/ReleaseAndPopulation.md) now. This releases the previous v0.3 gate only for this package; preserves v0.2.3 visual/audio acceptance and MP external tests as pending. Package both frozen builds first, then populate current Valemere on main for both bonds; retain isolated MP branch and archive. No wider scope or merge. Earlier gate wording is historical where conflicting.
+
 ## Current acceptance gates
 
 See [consolidated review](DevelopmentReview023MP001.md). Owner visual/audio/interaction acceptance of v0.2.3, historical-save robe migration and dressed recovery, hitch diagnosis, real LAN/WAN/router preview validation and separate-machine performance remain open. Preview branch integration and campaign co-op are separate future decisions. v0.3 scope remains proposed; release gate requires owner go-ahead. Engine selection remains resolved as UE 5.9 C++ for current scope.
