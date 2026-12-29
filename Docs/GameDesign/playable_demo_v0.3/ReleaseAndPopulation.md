@@ -16,3 +16,6 @@ A distribute frozen test builds; B audit current terrain/quest/save architecture
 
 ## Definitions remaining
 For current slice Codex can proceed using provisional NPC names/dialogue, local geography, encounter placement, loot prices/XP/costs, basic spell choices and UI presentation. Escalate only incompatible approved rules, protected Black Dawn/curse lore, final canon geography, paid dependencies, destructive operations, major architecture or wider scope. Future separate frameworks: regional geography and narrative quest chain to Dawnwatch, full itemisation/rarity/affixes, skill tree/mastery and acquisition matrices for all bonds, corruption thresholds/consequences, enemy bestiary and scaling, faction/economy systems, full co-op campaign authority/persistence. These are not blockers for this package.
+
+## Later consolidated requirements
+[DistributionSize](DistributionSize.md) adds explicit compact packaging/measurement and clean extraction checks. [WorldDetailAndEvents](WorldDetailAndEvents.md) extends authored pockets with environmental detailing and limited optional randomly activated events. [UIAndIconAssets](UIAndIconAssets.md) requires usable interface and original/licensed real icon library. These supersede narrower earlier scope only where expressly stated. All other limits remain.
