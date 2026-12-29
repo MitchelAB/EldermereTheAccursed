@@ -95,7 +95,7 @@ FString UDemoJourney::Area() const
     if(Escaped())
     {
         if(FMath::Abs(P.X)>3900 || FMath::Abs(P.Y)>2400)return TEXT("Valemere");
-        return P.X>1450?TEXT("Valemere road"):TEXT("The settlement");
+        return P.X>1450?TEXT("Valemere road"):TEXT("Ashford Crossing");
     }
     if(R->bVale)return P.Y>950?TEXT("Mill path"):TEXT("Briarhaven");
     if(P.X< -5550)return P.Y< -900?TEXT("The breach"):TEXT("Whisper chamber");
@@ -113,6 +113,7 @@ FString UDemoJourney::Quest() const
     if(S<=Stage::Fall)return TEXT("Into the Unknown");
     if(S==Stage::Arrival)return TEXT("A Voice in the Dark");
     if(S<=Stage::Victory)return TEXT("Escape the Crypt");
+    if(S==Stage::Settlement)return RoadTitle();
     return TEXT("A Light in the Distance");
 }
 FString UDemoJourney::Accomplished(EJourney S) const
@@ -161,12 +162,13 @@ FString UDemoJourney::ActionText() const
     case Stage::Stag:return Crimson()?TEXT("Dodge, then drain the recovering stag"):TEXT("Dodge the stag and strike as it recovers");
     case Stage::Victory:return WaitingRobe()?TEXT("Find the hooded robes by the ascent"):TEXT("Climb the stone steps to daylight");
     case Stage::Surface:return Distance>450?TEXT("Follow the road to the lit houses"):TEXT("Speak to the resident by the well");
-    case Stage::Settlement:return TEXT("Explore Valemere freely");
+    case Stage::Settlement:return RoadHint();
     default:return TEXT("");
     }
 }
 FString UDemoJourney::InteractText() const
 {
+    if(State.Stage==Stage::Settlement)return RoadPrompt();
     if(Won() && !State.Claimed)return TEXT("Claim the conduit");
     if(WaitingRobe() && !Escaped() && FVector::Dist2D(W->GetActorLocation(),Objective())<190)return TEXT("Take and wear the Accursed robes");
     const auto Here=W->GetActorLocation();
@@ -199,7 +201,7 @@ void UDemoJourney::UpdateGuide(float Dt)
     FeedbackTime=FMath::Max(0.f,FeedbackTime-Dt);
     AwaitFriend=S==Stage::Escort && FVector::Dist2D(Feet,Objective())<125 && FriendNPC.IsValid() &&
         (Trail.Num()>3 || FVector::Dist2D(Feet,FriendNPC->GetActorLocation())>=160);
-    if(S==Stage::Settlement || S==Stage::Stag || AwaitFriend)
+    if((S==Stage::Settlement && !RoadGuide()) || S==Stage::Stag || AwaitFriend)
     {
         HasGuide=false;GuidePath.Reset();Guided=S;return;
     }
@@ -227,9 +229,17 @@ void UDemoJourney::UpdateGuide(float Dt)
     Guided=S;LastOrigin=Feet;LastGoal=Goal;
     GuidePath.Reset();HasGuide=false;AtCorner=false;
     FNavLocation End;
-    if(S==Stage::Surface && FVector::Dist2D(Feet,Goal)>4600)
+    if((S==Stage::Surface || S==Stage::Settlement) && FVector::Dist2D(Feet,Goal)>3200)
     {
         GoalPoint=NextPoint=Goal;DistanceLeft=FVector::Dist2D(Feet,Goal);
+        // The goal may be beyond streamed navigation. Offer one locally reachable leg.
+        for(float Reach:{2100.f,1050.f,525.f})
+        {
+            const auto Toward=Feet+(Goal-Feet).GetSafeNormal2D()*Reach;
+            if(!Nav->ProjectPointToNavigation(Toward,End,FVector(245,245,1300)))continue;
+            auto* Leg=UNavigationSystemV1::FindPathToLocationSynchronously(W,Feet,End.Location,W);
+            if(Leg && !Leg->IsPartial() && Leg->PathPoints.Num()>1){GuidePath=Leg->PathPoints;break;}
+        }
         HasGuide=true;PathDelay=.65f;return;
     }
     if(!Nav->ProjectPointToNavigation(Goal,End,FVector(105,105,1300)))return;

@@ -45,6 +45,7 @@ FVector UDemoJourney::Floor(FVector P) const
 }
 void UDemoJourney::Enter(ATrialRange& Range)
 {
+    Vendors.Reset();Talk=Fighting=-1;SocialDelay=NextPulse=0;
     R=&Range; W=R->Hero; C=R->C;
     // Limit TSR's history buffer to the display grid, without changing scene or output resolution.
     // Only the standalone story uses this budget. Leave editor sessions and explicit overrides alone.
@@ -70,6 +71,8 @@ void UDemoJourney::Enter(ATrialRange& Range)
         C->Library.Add(FArt{TEXT("Sanguine Drain"),EAim::Vitality,ERhythm::Sustained,
             FMath::Clamp(DrainCost,.1f,C->MaxMana),0,FMath::Clamp(DrainRange,300.f,2200.f),
             FMath::Clamp(DrainInterval,.1f,1.f),FMath::Max(1.f,DrainDamage),{1,.02f,.04f}});
+    if(C->Library.Num()==Starter::Pulse)
+        C->Library.Add(FArt{TEXT("Void Pulse"),EAim::Self,ERhythm::Instant,20,1,470,0,41,{.48f,.12f,.74f}});
     C->Restore();C->Regen=0;
     Heart.Reset();DrainTarget.Reset();DrainPulse=DrainElapsed=FeedbackUntil=0;
     C->Life=State.HP;C->Mana=State.MP;C->Corruption=State.Taint;

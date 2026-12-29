@@ -40,12 +40,29 @@ namespace JourneyFiles
             S.Cloth<0 || S.Cloth>2 || S.HP<=0 || S.HP>100 || S.MP<0 || S.MP>100 || S.Position.ContainsNaN() ||
             S.Stage<=EJourney::Create || S.Stage>EJourney::Settlement || S.Stage==EJourney::Ambush ||
             S.Stage==EJourney::Fall || S.Stage==EJourney::Stag)return false;
+        const auto& T=S.Road;
+        const auto& D=*GetDefault<UDemoJourney>();
+        const bool Hub=S.Stage==EJourney::Settlement, Paid=T.Cart==6;
+        if(T.Version!=1 || T.Cart<0 || T.Cart>6 || T.Finds<0 || T.Finds>3 || T.Wins<0 || T.Wins>100000 ||
+           T.LastSite< -1 || T.LastSite>2 || T.Offered< -1 || T.Offered>2 || T.Serial<0 || T.Serial>1000000 ||
+           T.Serial<T.Wins+int(T.Offered>=0) || T.Remaining<0 || !FMath::IsFinite(T.Remaining) ||
+           T.Remaining>86400 || (T.Offered>=0 && T.Remaining>0) || T.Ring<0 || T.Ring>3 ||
+           (T.Ring!=0)!=Paid || T.Practice<0 || (T.Known.IsEmpty() && T.Practice>0) ||
+           (!T.Known.IsEmpty() && (S.XP/100+1<D.NextLevel ||
+            (T.Known!=TEXT("SoulStrike") && T.Known!=(S.IsCrimson()?TEXT("BloodLance"):TEXT("VoidPulse"))))))return false;
+        for(auto N:{T.HealthBought,T.HealthSold,T.ManaBought,T.ManaSold})if(N<0 || N>100000)return false;
+        if(!Hub && (T.Cart || T.Finds || T.Wins || T.Serial || T.Remaining || T.LastSite!=-1 ||
+            T.HealthBought || T.ManaBought || T.HealthSold || T.ManaSold || !T.Known.IsEmpty()))return false;
+        if(Hub && (T.HealthBought>D.Stock || T.ManaBought>D.Stock || S.Tonics>D.Capacity || S.Phials>D.Capacity))return false;
+        const int Bonus=(Paid?D.CartXP:0)+(T.Cart>=5?25:0)+T.Wins*D.HuntXP+((T.Finds&1)?15:0)+((T.Finds&2)?15:0);
+        const int Gains=(Paid?D.CartPay:0)+T.Wins*D.HuntPay+(T.Ring==3?10:0)+((T.Finds&1)?5:0)
+            +(T.HealthSold+T.ManaSold)*FMath::Max(1,D.Price/2)-(T.HealthBought+T.ManaBought)*D.Price;
         if(S.XP<0 || S.Gold<0 || S.Tonics<0 || S.Phials<0 || S.BoltMastery<0 || S.DrainMastery<0 || (S.IsCrimson()?S.BoltMastery:S.DrainMastery)!=0 || S.SoulMastery<0 ||
             (S.Claimed && S.Stage<EJourney::Victory) || (S.Equipped && !S.Claimed) ||
             S.Taint<0 || S.Taint>100 || (S.Stage<EJourney::Surface && (S.Taint>0 || S.SoulMastery>0)))return false;
         if(!FMath::IsFinite(S.HP) || !FMath::IsFinite(S.MP) || !FMath::IsFinite(S.Taint) ||
-            S.Gold!=(S.Cache?6:0)+(S.Claimed?15:0) || S.Tonics>int(S.Cache)+int(S.Claimed) ||
-            S.Phials>int(S.Vault) || ((S.Cache || S.Vault) && S.Stage<EJourney::Seal))return false;
+            S.Gold!=(S.Cache?6:0)+(S.Claimed?15:0)+Gains || S.Tonics>int(S.Cache)+int(S.Claimed)+T.HealthBought-T.HealthSold ||
+            S.Phials>int(S.Vault)+T.ManaBought-T.ManaSold || ((S.Cache || S.Vault) && S.Stage<EJourney::Seal))return false;
         if(S.Stage<EJourney::First)return S.Loadout.IsEmpty() && S.XP==0 && !S.Cache && !S.BoltMastery && !S.DrainMastery;
         if(S.Loadout.Num()!=4 || !S.Loadout.Contains(S.StarterKey()))return false;
         if(S.Stage<EJourney::Surface && S.Loadout[0]!=S.StarterKey())return false;
@@ -53,14 +70,14 @@ namespace JourneyFiles
         for(const FString& Spell:S.Loadout)
         {
             if(Spell.IsEmpty())continue;
-            if(Seen.Contains(Spell) || (Spell!=S.StarterKey() &&
+            if(Seen.Contains(Spell) || (Spell!=S.StarterKey() && Spell!=T.Known &&
                 !(S.Equipped && S.Stage>=EJourney::Surface && Spell==TEXT("SoulStrike"))))return false;
             Seen.Add(Spell);
         }
         if(S.Stage<EJourney::Seal && S.XP!=0)return false;
         if(S.Stage>=EJourney::Seal && S.Stage<EJourney::Threshold && S.XP!=25)return false;
         if(S.Stage==EJourney::Threshold && S.XP!=85)return false;
-        if(S.Stage>=EJourney::Victory && S.XP!=205)return false;
+        if(S.Stage>=EJourney::Victory && S.XP!=205+Bonus)return false;
         return true;
     }
     // Each generation is immutable. Only a verified sibling file becomes visible on rename.
@@ -74,6 +91,11 @@ namespace JourneyFiles
         if(!Rest.Split(TEXT("|"),&Checksum,&Json) || Checksum!=FString::Printf(TEXT("%08X"),FCrc::StrCrc32(*Json)))return ERead::Invalid;
         TSharedPtr<FJsonObject> Object;
         if(!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json),Object) || !Object.IsValid())return ERead::Invalid;
+        if(!Object->HasField(TEXT("road")))
+        {
+            // ELD1 before v0.3. The original generation stays immutable.
+            Object->SetObjectField(TEXT("road"),FJsonObjectConverter::UStructToJsonObject(FCrossingRecord{}));
+        }
         // Pre-0.2.3 snapshots omit both wardrobe fields. Preserve the original file.
         // A partially missing pair remains invalid under strict conversion.
         if(!Object->HasField(TEXT("robeId")) && !Object->HasField(TEXT("robed")))
@@ -112,7 +134,7 @@ FString UDemoJourney::DescribeSlot(FString* Bond) const
 
 bool UDemoJourney::Save(EJourney Next,bool Manual)
 {
-    if(!W->HasAuthority() || Dead || Travelling || (Manual && (StoryLocked() || Combat() || Next!=State.Stage)))return false;
+    if(!W->HasAuthority() || Dead || Travelling || (Fighting>=0 && Next==EJourney::Settlement) || (Manual && (StoryLocked() || Combat() || Next!=State.Stage)))return false;
     FJourneyRecord S=State;
     S.Stage=Next;
     if(Survey.Num()==MapBytes || (Next>=EJourney::Surface && Survey.Num()==WideBytes))S.Explored=FBase64::Encode(Survey);
@@ -123,7 +145,7 @@ bool UDemoJourney::Save(EJourney Next,bool Manual)
     else if(Learned())
     {
         S.Loadout.Reset();
-        for(int Id:C->Slots)S.Loadout.Add(Id==StarterId()?S.StarterKey():Id==Starter::Soul?TEXT("SoulStrike"):TEXT(""));
+        for(int Id:C->Slots)S.Loadout.Add(Id==StarterId()?S.StarterKey():Id==Starter::Soul?TEXT("SoulStrike"):Id==NativeSpell()?NativeKey():FString());
     }
     if(Next==EJourney::Surface && !Escaped())S.Position=FVector(3014,736,0);
     if(Next==EJourney::Surface && !Escaped() && State.Equipped && S.Loadout.Num()==4)S.Loadout[1]=TEXT("SoulStrike");
@@ -249,6 +271,7 @@ bool JourneyRecoveryProof(UDemoJourney& Journey)
         if(!FJsonObjectConverter::UStructToJsonObject(FJourneyRecord::StaticStruct(),&Journey.State,Legacy))return false;
         const TSharedRef<TJsonWriter<>> Writer=TJsonWriterFactory<>::Create(&LegacyText);
         Legacy->RemoveField(TEXT("drainMastery"));
+        Legacy->RemoveField(TEXT("road"));
         FJourneyRecord Prior;
         if(!FJsonSerializer::Serialize(Legacy,Writer) ||
             !FFileHelper::SaveStringToFile(FString::Printf(TEXT("ELD1|%08X|"),FCrc::StrCrc32(*LegacyText))+LegacyText,*Old) ||

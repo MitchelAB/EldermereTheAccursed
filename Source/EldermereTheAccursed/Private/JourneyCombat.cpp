@@ -26,6 +26,7 @@ void UDemoJourney::OnHit(int Id,APracticeUnit& Target)
     if(!CanUse(Id) || Target.bDummy || Target.Load || !Target.ActorHasTag(TEXT("Enemy")))return;
     if(Id==Starter::Bolt){GrantMana(HitMana);++State.BoltMastery;}
     if(Id==Starter::Soul)++State.SoulMastery;
+    if(Id==NativeSpell())++State.Road.Practice;
     if(Id==Starter::Drain)++State.DrainMastery;
     if(!Crimson() && Target.Life<=0 && Won())GrantMana(R->Hunger);
 }
@@ -40,10 +41,12 @@ void UDemoJourney::RefreshAccess()
     C->Available.Reset();C->Slots.Init(-1,4);
     if(Learned())C->Available.Add(StarterId());
     if(CanUse(Starter::Soul))C->Available.Add(Starter::Soul);
+    if(CanUse(NativeSpell()))C->Available.Add(NativeSpell());
     for(int I=0;I<State.Loadout.Num() && I<4;++I)
     {
         if(!Escaped() && I>0)continue;
         if(State.Loadout[I]==State.StarterKey() && Learned())C->Slots[I]=StarterId();
+        if(State.Loadout[I]==NativeKey() && CanUse(NativeSpell()))C->Slots[I]=NativeSpell();
         if(State.Loadout[I]==TEXT("SoulStrike") && CanUse(Starter::Soul))C->Slots[I]=Starter::Soul;
     }
     C->Eligible=[this](int Id,FMark Mark){return !Dead && !StoryLocked() && !FailedSave && CanUse(Id) && CastLock<=0 &&
@@ -54,6 +57,7 @@ void UDemoJourney::RefreshAccess()
         CastLock=FMath::Clamp(CastSeconds,.1f,2.f);
         if(Escaped())C->Corruption=FMath::Clamp(C->Corruption+CorruptionGain,0.f,100.f);
         if(Id==Starter::Drain){BeginDrain(Mark);return;}
+        if(Id==Starter::Pulse){Pulse();if(C->Corruption>=R->High)NextPulse=.39f;return;}
         R->CastSpell(Id,Mark);
     };
 }

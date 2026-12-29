@@ -341,7 +341,7 @@ void AGroundsPC::PlayerTick(float Dt)
         if(Following)
         {
             auto* J=W->Range?W->Range->Story.Get():nullptr;
-            if(!J || J->Dead || J->FailedSave || J->StoryLocked() || J->Atlas || J->Pack || J->Journal || bMenu || bBook ||
+            if(!J || J->Dead || J->FailedSave || J->StoryLocked() || J->Talk>=0 || J->Atlas || J->Pack || J->Journal || bMenu || bBook ||
                 !FApp::HasFocus())Following=false;
             else if(!W->IsRolling() && (FollowDelay-=Dt)<=0)
             {

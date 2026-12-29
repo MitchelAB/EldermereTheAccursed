@@ -36,6 +36,7 @@ void ATrialRange::Burst(int Id,FVector At,FVector Direction,bool Impact)
 void ATrialRange::Strike(int Id,APracticeUnit& U,float Amount)
 {
     if(U.Life<=0)return;
+    if(Story && Id>=0)Amount*=Story->PowerScale();
     const float Loss=FMath::Min(U.Life,Amount);
     U.Life-=Loss;
     if(Numbers && Loss>1)Hits.Add({U.GetActorLocation()+FVector(0,0,128),Loss,.72f});

@@ -1,6 +1,7 @@
 #include "Vellum.h"
 #include "ValeMarch.h"
 #include "DemoJourney.h"
+#include "Crossing.h"
 #include "Grounds.h"
 #include "TrialRange.h"
 #include "ImageUtils.h"
@@ -31,10 +32,10 @@ FString VellumKeyName(FKey K)
     if(K==EKeys::ThumbMouseButton2)return TEXT("M5");
     return K.GetDisplayName(false).ToString();
 }
-FString Icon(int Id){return Id==Starter::Bolt?TEXT("Void"):Id==Starter::Drain?TEXT("Drain"):TEXT("Soul");}
+FString Icon(int Id){return Id==Starter::Bolt?TEXT("Void"):Id==Starter::Drain?TEXT("Drain"):Id==Starter::Pulse?TEXT("Pulse"):Id==Starter::Lance?TEXT("Lance"):TEXT("Soul");}
 int Page(const AGroundsPC& P,const UDemoJourney& J)
 {
-    return J.Travelling?9:J.Atlas?11:P.bMenu?(P.bOptions?7:P.bQuitConfirm?8:6):J.Dead?5:J.State.Stage==EJ::Create?1:J.StoryLocked()?2:J.Journal?10:J.Pack?3:P.bBook?4:0;
+    return J.Travelling?9:J.Atlas?11:P.bMenu?(P.bOptions?7:P.bQuitConfirm?8:6):J.Dead?5:J.Talk>=0?12:J.State.Stage==EJ::Create?1:J.StoryLocked()?2:J.Journal?10:J.Pack?3:P.bBook?4:0;
 }
 struct FPage
 {
@@ -173,7 +174,7 @@ struct FPage
             if(Ready && C.Cool[Id]>0){Box(X,351,61,43,Paint(0x080912,.85f));Text(FString::Printf(TEXT("%.1f"),C.Cool[Id]),X,351,20,White);}
             if(Hot)Tip(Ready?C.Library[Id].Label:Locked?TEXT("Sealed"):TEXT("Empty slot"),
                 Locked?(J.Learned()?TEXT("Escape the crypt to unlock this slot."):TEXT("Your magic has yet to awaken.")):
-                Ready?(Id==Starter::Drain?TEXT("Hold on a living foe. Release to stop draining."):Id==Starter::Bolt?TEXT("Aim a bolt of void energy. Hits restore mana."):TEXT("Strike one enemy with the equipped conduit.")):TEXT("Select a spell from your grimoire."));
+                Ready?(Id==Starter::Drain?TEXT("Hold on a living foe. Release to stop draining."):Id==Starter::Bolt?TEXT("Aim a bolt of void energy. Hits restore mana."):Id==Starter::Pulse?TEXT("Spend mana for a close burst."):Id==Starter::Lance?TEXT("Aim a lance of supernatural blood."):TEXT("Strike one enemy with spiritual energy.")):TEXT("Select a spell from your grimoire."));
         }
         if(C.Active==Starter::Drain)
         {
@@ -206,11 +207,51 @@ struct FPage
             Text(FString::Printf(TEXT("Mana recovering    •    Dodge until you have %.0f"),Drain.Cost),0,283,16,Pale,410);
         }
     }
+    void Service()
+    {
+        using namespace CrossingData;
+        Box(0,0,Edge*2,901,Paint(0x06080b,.56f));
+        Plate(0,0,685,593);
+        FName Emblem=J.Talk==Study?"Talent":J.Talk==Shop?"Shop":J.Talk==Smith?"Hammer":
+            J.Talk==Inn || J.Talk==Shelter?"Hearth":J.Talk>=Camp?"Skirmish":J.Talk>=Fork?"Clue":"Errand";
+        Tile(Emblem,0,-240,74,true);
+        Text(J.TalkTitle(),0,-178,26,Pale,545,true);
+        Image("Line",0,-150,411,14);
+        FString Body=J.Words();
+        int Split=Body.Len();
+        if(Split>61){Split=57;while(Split>20 && Body[Split]!=' ')--Split;}
+        Text(Body.Left(Split),0,-117,18,White,587);
+        Text(Body.Mid(Split),0,-90,18,White,587);
+        const auto Options=J.Choices();
+        if(Options.Num()<=2)
+        {
+            Image("Line",0,-56,290,12);
+            if(J.Talk==Resident && D.Road.Cart<6)
+                Text(TEXT("THE MISSING CART"),0,-21,15,Gold,480,true);
+            else if(J.Talk>=Camp && J.Talk<Study)
+                Text(TEXT("OPTIONAL   /   ROAD ENCOUNTER"),0,-21,14,Gold,480);
+        }
+        static const FKey Binds[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
+        for(int I=0;I<Options.Num();++I)
+        {
+            float Y=-33+(4-Options.Num())*26+I*52;
+            FString Label=FString::FromInt(I+1)+TEXT("    ")+Options[I];
+            if(J.ConfirmSale && J.Row==I)Label=TEXT("Confirm    •    ")+Options[I];
+            Button(Label,0,Y,481,43,Action::Key,0,Binds[I],I==J.Row);
+            if(J.Talk==Shop)Image(I%2?"Phial":"Tonic",-269,Y,37,37);
+            if(J.Talk==Study && Options.Num()==2)Image(I?"Soul":J.Crimson()?"Lance":"Pulse",-269,Y,40,40);
+        }
+        if(J.HintTime>0)Text(J.Notice,0,166,16,Gold,561);
+        else Text(TEXT("↑  ↓    Choose      •      Enter    Select      •      Esc    Leave"),0,166,15,Soft,533);
+        Button(J.Talk==Resident && !D.Road.Cart?TEXT("Not now"):TEXT("Leave"),0,223,231,43,Action::Key,0,EKeys::Escape);
+    }
     void Inventory()
     {
         Box(0,0,Edge*2,902,Paint(0x040508,.57f));
         Plate(0,0,794,624);
-        Image("Seal",0,-268,64,64);
+        Image(J.Won()?(J.Crimson()?"Vitality":"Hunger"):"Seal",0,-268,64,64);
+        Image("XP",-357,-146,26,26);
+        if(J.Won())Image("Hood",-355,146,36,36);
         Text(TEXT("Inventory"),0,-211,34,White,580,true);
         Text(D.Name+FString::Printf(TEXT("    •    Farmer    •    Level %d    •    %d XP"),1+D.XP/100,D.XP),0,-170,16,Gold);
         if(Hit(0,-163,666,44,Action::None))Tip(TEXT("Experience"),FString::Printf(TEXT("Further learning requires escape and level %d."),J.NextLevel));
@@ -238,11 +279,23 @@ struct FPage
             Tile(i==0?"Tonic":i==1?"Phial":"Coin",78,Y,66,Hot);
             Text(i==0?TEXT("Health draught"):i==1?TEXT("Mana phial"):TEXT("Gold"),132,Y-12,17,White,152,false,-1);
             Text(FString::FromInt(i==0?D.Tonics:i==1?D.Phials:D.Gold),332,Y-12,21,Gold,50,false,1);
-            Text(i==0?TEXT("H    Drink"):i==1?TEXT("M    Drink"):TEXT("Burial coins"),132,Y+13,14,Hot?Pale:Soft,160,false,-1);
+            Text(i==0?TEXT("H    Drink"):i==1?TEXT("M    Drink"):TEXT("Trade currency"),132,Y+13,14,Hot?Pale:Soft,160,false,-1);
             if(Hot)Tip(i==0?TEXT("Health draught"):i==1?TEXT("Mana phial"):TEXT("Gold"),i==0?TEXT("Restores up to 35 life."):i==1?TEXT("Restores up to 30 mana within your recovery limit."):TEXT("Coins found during your journey."));
         }
-        Image("Line",0,196,540,16);
-        Text(FString::Printf(TEXT("Skill points   %d     •     Mastery    %d %s   /   %d Soul     •     %s"),D.XP/100,J.Crimson()?D.DrainMastery:D.BoltMastery,J.Crimson()?TEXT("Blood"):TEXT("Void"),D.SoulMastery,J.Won()?J.PassiveName():TEXT("Passive dormant")),0,222,15,White,668);
+        if(D.Stage==EJ::Settlement)
+        {
+            const int R=D.Road.Ring;
+            if(R==1 || R==2)
+            {
+                Image("Ring",-321,190,31,31);
+                if(Button(R==2?TEXT("R    Stow ring"):TEXT("R    Wear ring"),-188,191,214,33,Action::Key,0,EKeys::R,R==2))
+                    Tip(TEXT("Amber ring"),FString::Printf(TEXT("Spell power   %.0f%%  →  %.0f%%"),J.PowerScale()*100,R==2?100.:J.AccessoryPower*100.));
+            }
+            Image("Talent",38,191,31,31);
+            Button(D.Road.Known.IsEmpty()?TEXT("T   Learn a spell"):TEXT("T   Spell mastery"),190,191,222,33,Action::Key,0,EKeys::T);
+        }
+        else Image("Line",0,196,540,16);
+        Text(FString::Printf(TEXT("Skill points   %d     •     Mastery    %d %s   /   %d Soul     •     %s"),J.Points(),J.Crimson()?D.DrainMastery:D.BoltMastery,J.Crimson()?TEXT("Blood"):TEXT("Void"),D.SoulMastery,J.Won()?J.PassiveName():TEXT("Passive dormant")),0,222,15,White,668);
         Button(TEXT("F10     Save in safety"),-134,265,232,39,Action::Key,0,EKeys::F10);
         Button(TEXT("I     Close"),134,265,232,39,Action::Key,0,EKeys::I);
     }
@@ -256,6 +309,9 @@ struct FPage
         Text(TEXT("Eldermere"),0,-326,49,White,436,true);
         Text(TEXT("T H E    A C C U R S E D"),0,-277,16,Gold,376,true);
         Image("Line",0,-246,400,17);
+        Image("Crossing",-181,-319,72,72);
+        Image("Crossing",181,-319,72,72);
+        Text(TEXT("B E Y O N D    T H E    C R Y P T"),0,-216,14,Gold,400,true);
         const float X=-425;
         Plate(X,12,356,616);
         Text(TEXT("Characters"),X,-238,28,White,312,true);
@@ -306,7 +362,8 @@ struct FPage
             Image("Line",R,97,204,14);
             Text(Red?TEXT("Sanguine Drain"):TEXT("Void Bolt"),R,126,20,White,300,true);
             Text(Red?TEXT("Hold to draw life and mana from a foe."):TEXT("Hits restore mana."),R,153,15,Soft,302);
-            Text(Red?TEXT("Forbidden Vitality"):TEXT("Void Hunger"),R,193,19,White,304,true);
+            Image(Red?"Vitality":"Hunger",R-108,192,31,31);
+            Text(Red?TEXT("Forbidden Vitality"):TEXT("Void Hunger"),R,193,19,White,236,true);
             Text(Red?TEXT("After victory, Blood damage heals you."):TEXT("After victory, kills restore mana."),R,220,15,Soft,305);
         }
         if(Empty)Text(TEXT("This bond is permanent."),R,265,15,Gold);
@@ -319,7 +376,7 @@ struct FPage
     {
         Box(0,0,Edge*2,901,Paint(0x07070b,.6f));
         Plate(0,-64,844,627);
-        Image("Seal",0,-329,68,68);
+        Image(J.Escaped()?"Corruption":"Seal",0,-329,68,68);
         Text(TEXT("Grimoire"),0,-269,34,White,540,true);
         Text(J.Escaped()?FString::Printf(TEXT("%s     •     Corruption %d%%"),J.BondName(),int(C.Corruption)):J.BondName(),0,-227,16,Gold);
         Image("Line",0,-195,685,16);
@@ -337,20 +394,21 @@ struct FPage
             const int Id=C.Available[i];
             if(!C.Allowed(Id))continue;
             const auto& Art=C.Library[Id];
-            float Y=-62+i*134;
+            float Y=C.Available.Num()>2?-87+i*94:-62+i*134;
+            float RowH=C.Available.Num()>2?89:123;
             bool Selected=C.Slots.IsValidIndex(PC.Selected) && C.Slots[PC.Selected]==Id;
-            bool Hot=Hit(-150,Y,444,123,Action::Ability,i);
-            Box(-150,Y,444,123,Hot?Gold:Selected?Bronze:Paint(0x39332e));
-            Box(-150,Y,442,121,Hot?Paint(0x302735):Ink);
-            if(i==UI.Focus)Box(-370,Y,4,104,Gold);
+            bool Hot=Hit(-150,Y,444,RowH,Action::Ability,i);
+            Box(-150,Y,444,RowH,Hot?Gold:Selected?Bronze:Paint(0x39332e));
+            Box(-150,Y,442,RowH-2,Hot?Paint(0x302735):Ink);
+            if(i==UI.Focus)Box(-370,Y,4,RowH-13,Gold);
             Tile(*Icon(Id),-317,Y,83,Hot || Selected);
             Text(Art.Label,-256,Y-31,20,White,252,true,-1);
-            Text(Id==Starter::Drain?FString::Printf(TEXT("Generator   •   %.0f mana to begin"),Art.Cost):Id==Starter::Bolt?TEXT("Learned    •    Generator"):FString::Printf(TEXT("Conduit    •    %.0f mana    •    %.1fs cooldown"),Art.Cost,Art.Recharge),-256,Y+1,14,Gold,308,false,-1);
-            Text(Id==Starter::Drain?TEXT("Hold to siphon life and mana."):Id==Starter::Bolt?TEXT("Aim a bolt. Hits restore mana."):TEXT("Target an enemy to strike its soul."),-256,Y+30,15,Soft,306,false,-1);
-            if(Hot)Tip(Art.Label,Id==Starter::Drain?TEXT("Keep your target in sight. Release or dodge to break contact."):Id==Starter::Bolt?FString::Printf(TEXT("Restores up to %.0f mana on hit. Misses give no mana."),J.HitMana):TEXT("A temporary spell lost when the conduit is removed."));
+            Text(Id==Starter::Drain?FString::Printf(TEXT("Generator   •   %.0f mana to begin"),Art.Cost):Id==Starter::Bolt?TEXT("Learned    •    Generator"):FString::Printf(TEXT("%s   •   %.0f mana   •   %.1fs"),Id==Starter::Soul && !J.LearnedSoul()?TEXT("Rune"):TEXT("Learned spender"),Art.Cost,Art.Recharge),-256,Y+1,14,Gold,308,false,-1);
+            Text(Id==Starter::Drain?TEXT("Hold to siphon life and mana."):Id==Starter::Bolt?TEXT("Aim a bolt. Hits restore mana."):Id==Starter::Pulse?TEXT("Burst around your body."):Id==Starter::Lance?TEXT("Aim a blood lance."):TEXT("Target an enemy to strike its soul."),-256,Y+30,15,Soft,306,false,-1);
+            if(Hot)Tip(Art.Label,Id==Starter::Drain?TEXT("Keep your target in sight. Release or dodge to break contact."):Id==Starter::Bolt?FString::Printf(TEXT("Restores up to %.0f mana on hit. Misses give no mana."),J.HitMana):Id==Starter::Soul && !J.LearnedSoul()?TEXT("Temporary until learned. Lost on unequip."):Id==Starter::Lance?TEXT("High corruption also costs health."):TEXT("Permanently learned. Costs mana."));
         }
         if(!J.Escaped())Text(TEXT("Only the first slot is open in the crypt."),-150,80,15,Soft,404);
-        else if(!D.Equipped)Text(TEXT("Equip the conduit in your pack for Soul Strike."),-150,80,15,Soft,410);
+        else if(!D.Equipped && !J.LearnedSoul() && C.Available.Num()<2)Text(TEXT("Equip the conduit in your pack for Soul Strike."),-150,80,15,Soft,410);
         if(Tooltip.IsEmpty())Text(J.Combat()?TEXT("Leave combat to change spells."):TEXT("Choose a slot below, then select a spell. Click a key to change it."),0,169,15,White,720);
         if(Tooltip.IsEmpty())Text(TEXT("Left / Right    Slot      •      Up / Down    Spell      •      Enter    Assign      •      Tab    Close"),0,207,14,Gold,739);
         Bar();
@@ -362,7 +420,7 @@ struct FPage
         const int Rows=PC.MenuRows();
         const float H=Options?796:Quit?391:542,T=-H/2;
         Plate(0,0,525,H);
-        Image("Seal",0,T+48,76,76);
+        Image(Options?"Steps":D.Stage==EJ::Settlement?"Crossing":"Seal",0,T+48,73,73);
         Text(Quit?TEXT("Quit to desktop?"):Options?TEXT("Settings"):TEXT("Eldermere"),0,T+109,32,White,435,true);
         Text(Options?TEXT("DISPLAY   /   ACCESSIBILITY"):Quit?TEXT("Progress since your last save will be lost."):J.State.Stage==EJ::Create?TEXT("THE ACCURSED"):TEXT("PAUSED"),0,T+147,15,Gold,440);
         Image("Line",0,T+172,374,16);
@@ -499,8 +557,9 @@ struct FPage
             if(!J.Known(N,E))return;
             float X=Offset.X+E*Step,Y=Offset.Y-N*Step;
             if(fabs(X)>Half-10 || fabs(Y)>302)return;
-            if(Quest)Diamond(X,Y,10);
-            else {Box(X,Y,12,12,Ink);Box(X,Y,7,7,Gold);}
+            FName Emblem=Quest?"Errand":Caption.Contains(TEXT("Crypt"))?"Steps":Caption==TEXT("Ruins")?"Relic":
+                Caption.Contains(TEXT("Optional"))?"Skirmish":Caption.Contains(TEXT("Shop"))?"Shop":"Crossing";
+            Box(X,Y,23,23,Ink);Image(Emblem,X,Y,22,22);
             if((J.Magnify>=6 || FVector2D::Distance(Mouse,{X,Y})<14) && fabs(X)<Half-87)
             {
                 Box(X,Y-23,164,22,Ink);
@@ -509,7 +568,10 @@ struct FPage
         };
         if(J.Escaped())
         {
-            Pin({800,416,0},TEXT("Settlement"));Pin({3014,736,0},TEXT("Crypt steps"));
+            Pin({800,416,0},TEXT("Ashford Crossing"));
+            if(D.Road.Offered>=0)Pin(CrossingData::Point(CrossingData::Camp+D.Road.Offered),TEXT("Optional hunt"));
+            if(J.Magnify>22)Pin(CrossingData::Point(CrossingData::Shop),TEXT("Shop"));
+            Pin({3014,736,0},TEXT("Crypt steps"));
             for(auto Pt:{FVector(-64,-9,0),FVector(-214,79,0),FVector(-131,217,0),FVector(-18,-104,0),FVector(125,-244,0),FVector(303,141,0),FVector(437,49,0)})Pin(Pt*100,TEXT("Farmstead"));
             for(auto Pt:{FVector(-96,111,0),FVector(-346,-246,0),FVector(-206,-153,0),FVector(58,8,0),FVector(197,19,0),FVector(379,-235,0),FVector(315,-76,0),FVector(-35,334,0),FVector(-20,-408,0)})Pin(Pt*100,TEXT("Ruins"));
             for(auto E:FValeMarch::Bridges())Pin({March::River(E)*100,E*100,0},TEXT("Bridge"));
@@ -612,7 +674,14 @@ struct FPage
         }
         if(D.Stage==EJ::Settlement)
         {
-            auto Home=Local(J.Objective());
+            if(D.Road.Offered>=0)
+            {
+                const auto Point=CrossingData::Point(CrossingData::Camp+D.Road.Offered);
+                auto Q=Local(Point);
+                if(Q.Size()<97 && J.Known(FMath::RoundToInt(Point.X/J.Cell),FMath::RoundToInt(Point.Y/J.Cell)))
+                    Image("Skirmish",X+Q.X,Y+Q.Y,23,23);
+            }
+            auto Home=Local(FVector(800,416,0));
             if(Home.Size()>93)Home=Home.GetSafeNormal()*93.f;
             if(Home.Size()>16)
             {
@@ -639,7 +708,14 @@ struct FPage
         Image("Line",0,-67,366,13);
         Text(TEXT("YOUR JOURNEY"),0,-36,14,Gold);
         int N=0;
-        if(D.Claimed){Text(TEXT("Claimed the burial conduit"),0,-2,17,White);++N;}
+        if(D.Stage==EJ::Settlement)
+        {
+            const TCHAR* Entries[]={TEXT("Elin needs help by the well"),TEXT("Agreed to find the missing cart"),TEXT("Found the broken fence"),TEXT("Traced the spilled rye"),TEXT("Recovered the harness"),TEXT("Cleared the woodland road"),TEXT("Returned the harness   •   Amber ring awarded")};
+            for(int K=D.Road.Cart;K>0 && N<5;--K)Text(Entries[K],0,-2+33*N++,17,White,489);
+            if(!D.Road.Cart)Text(Entries[0],0,-2+33*N++,17,White,489);
+            if(D.Road.Offered>=0)Text(FString(TEXT("Optional   •   "))+CrossingData::Places[CrossingData::Camp+D.Road.Offered].Title,0,-2+33*N++,17,Gold,465);
+        }
+        if(D.Claimed){Text(TEXT("Claimed the burial conduit"),0,-2+33*N,17,White);++N;}
         for(int I=int(D.Stage)-1;I>=int(EJ::Farm) && N<7;--I)
         {
             auto Entry=J.Accomplished(EJ(I));
@@ -655,6 +731,14 @@ struct FPage
         {
             Compass();
             Button(J.AtlasKey.ToString()+TEXT("    World map"),Edge-156,-167,161,31,Action::Key,0,J.AtlasKey);
+        }
+        if(D.Stage==EJ::Settlement && D.Road.Offered>=0 && !J.ReducedHUD)
+        {
+            int Site=CrossingData::Camp+D.Road.Offered;
+            Plate(0,-298,395,64,false);
+            Image("Skirmish",-165,-298,38,38);
+            Text(CrossingData::Places[Site].Title,13,-310,17,Gold,320,true);
+            Text(J.Fighting>=0?TEXT("Clear the beasts"):FString::Printf(TEXT("Optional   •   %.0f m    /    E to investigate"),FVector::Dist2D(J.W->GetActorLocation(),CrossingData::Point(Site))*.01),13,-286,15,White,312);
         }
         const bool Claim=J.Won() && !D.Claimed;
         const float X=Edge-196,Y=J.ShowMap?-79:-357;
@@ -693,11 +777,11 @@ struct FPage
         P/=Clamp;
         if(P.Size()<62)P.Y=-74;
         if(Prompt.Len() && FMath::Abs(P.X)<180 && P.Y>60)P.X=190;
-        const bool TravelPin=!Hunt && D.Stage!=EJ::Seal;
+        const bool TravelPin=!Hunt && D.Stage!=EJ::Seal && !J.GuidePath.IsEmpty();
         const bool Hot=TravelPin && Hit(P.X,P.Y-7,122,51,Action::Waypoint,int(D.Stage));
         Box(P.X,P.Y-19,122,24,Hot?Paint(0x644122):Paint(0x06080a,.89f));
-        FString Name=J.AtCorner?TEXT("Path"):D.Stage==EJ::Seal?(J.Crimson()?TEXT("Living seal"):TEXT("Violet seal")):NPC?TEXT("Speak"):Hunt?TEXT("Defeat"):D.Stage==EJ::Farm?TEXT("Grain"):D.Stage==EJ::Arrival?TEXT("Whisper"):D.Stage==EJ::Escort?TEXT("Mill path"):D.Stage==EJ::Flight?TEXT("Old arch"):D.Stage==EJ::Victory?(J.WaitingRobe()?TEXT("Robes"):TEXT("Daylight")):TEXT("Vigil");
-        if(Hot)Name=TEXT("Walk here");
+        FString Name=D.Stage==EJ::Settlement?TEXT("Cart trail"):J.AtCorner?TEXT("Path"):D.Stage==EJ::Seal?(J.Crimson()?TEXT("Living seal"):TEXT("Violet seal")):NPC?TEXT("Speak"):Hunt?TEXT("Defeat"):D.Stage==EJ::Farm?TEXT("Grain"):D.Stage==EJ::Arrival?TEXT("Whisper"):D.Stage==EJ::Escort?TEXT("Mill path"):D.Stage==EJ::Flight?TEXT("Old arch"):D.Stage==EJ::Victory?(J.WaitingRobe()?TEXT("Robes"):TEXT("Daylight")):TEXT("Vigil");
+        if(Hot)Name=J.DistanceLeft>3200?TEXT("Walk closer"):TEXT("Walk here");
         else if(Clamp>1)Name+=FString::Printf(TEXT("  %.0f m"),J.DistanceLeft/100);
         Text(Name,P.X,P.Y-19,14,Pale,102);
         if(Clamp>1)Needle(P.X,P.Y+6,9,FMath::Atan2(P.X,-P.Y));
@@ -795,7 +879,7 @@ void UVellum::NativeOnInitialized()
 {
     Super::NativeOnInitialized();
     SetVisibility(ESlateVisibility::HitTestInvisible);
-    for(const TCHAR* Name:{TEXT("Rim"),TEXT("Line"),TEXT("Corner"),TEXT("Hide"),TEXT("Seal"),TEXT("Socket"),TEXT("Drain"),TEXT("Void"),TEXT("Soul"),TEXT("Tonic"),TEXT("Phial"),TEXT("Bag"),TEXT("Dodge"),TEXT("Conduit"),TEXT("Stag"),TEXT("Lock"),TEXT("Coin"),TEXT("Quill")})
+    for(const TCHAR* Name:{TEXT("Rim"),TEXT("Line"),TEXT("Corner"),TEXT("Hide"),TEXT("Seal"),TEXT("Socket"),TEXT("Drain"),TEXT("Void"),TEXT("Soul"),TEXT("Tonic"),TEXT("Phial"),TEXT("Bag"),TEXT("Dodge"),TEXT("Conduit"),TEXT("Stag"),TEXT("Lock"),TEXT("Coin"),TEXT("Quill"),TEXT("Pulse"),TEXT("Lance"),TEXT("Hunger"),TEXT("Vitality"),TEXT("Hood"),TEXT("Ring"),TEXT("XP"),TEXT("Talent"),TEXT("Errand"),TEXT("Skirmish"),TEXT("Crossing"),TEXT("Shop"),TEXT("Relic"),TEXT("Steps"),TEXT("Corruption"),TEXT("Hearth"),TEXT("Hammer"),TEXT("Clue")})
     {
         auto* Texture=FImageUtils::ImportFileAsTexture2D(FPaths::ProjectContentDir()/TEXT("Vellum")/(FString(Name)+TEXT(".png")));
         if(!Texture){UE_LOG(LogTemp,Error,TEXT("Missing Vellum image %s"),Name);continue;}
@@ -821,6 +905,7 @@ int32 UVellum::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSlat
     }
     else if(LastPage==1)Draw.Creation();
     else if(LastPage==2)Draw.Cinematic();
+    else if(LastPage==12)Draw.Service();
     else if(LastPage==3)Draw.Inventory();
     else if(LastPage==4)Draw.Grimoire();
     else if(LastPage==5)Draw.Death();

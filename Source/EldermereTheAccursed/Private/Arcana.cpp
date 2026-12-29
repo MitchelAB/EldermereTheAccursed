@@ -121,7 +121,7 @@ bool UArcana::Start(int32 Slot,FMark Mark)
     if(Cool[Id]>0)return Deny(TEXT("Recharging"));
     if(Eligible && !Eligible(Id,Mark))return Deny(TEXT("Target or summoning capacity unavailable"));
     if(Mana<(ManaCost?ManaCost(Id,Mark):A.Cost))return Deny(TEXT("Insufficient mana"));
-    if(LifeCost && Life<=LifeCost(Id))return Deny(TEXT("Insufficient life"));
+    if(LifeCost && Life<=LifeCost(Id) && !(Id==Starter::Lance && Corruption>=100 && UDemoJourney::Enabled()))return Deny(TEXT("Insufficient life"));
     if(!Validate(A.Aim,A.Range,Mark))return Deny(TEXT("Invalid, obstructed or distant target"));
     Pending=Mark;
     Active=Id;
@@ -159,7 +159,7 @@ void UArcana::Release()
     if(Pending.Object.IsStale() || (Eligible && !Eligible(Id,Pending)) || !Validate(A.Aim,A.Range,Pending))return;
     const float Cost=ManaCost?ManaCost(Id,Pending):A.Cost;
     const float Blood=LifeCost?LifeCost(Id):0;
-    if(Mana<Cost || Life<=Blood)return;
+    if(Mana<Cost || (Life<=Blood && !(Id==Starter::Lance && Corruption>=100 && UDemoJourney::Enabled())))return;
     Mana-=Cost;
     Life-=Blood;
     Cool[Id]=A.Recharge;

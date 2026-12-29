@@ -1,4 +1,5 @@
 #include "DemoJourney.h"
+#include "Crossing.h"
 #include "BloodFlow.h"
 #include "TrialRange.h"
 #include "Grounds.h"
@@ -20,7 +21,7 @@ bool UDemoJourney::CanEquip(int Index) const
 }
 bool UDemoJourney::CanUse(int Id) const
 {
-    return Learned() && (Id==StarterId() || (Escaped() && State.Equipped && State.Claimed && Id==Starter::Soul));
+    return Learned() && (Id==StarterId() || (Escaped() && ((Id==Starter::Soul && (LearnedSoul() || (State.Equipped && State.Claimed))) || (Id==NativeSpell() && State.Road.Known==NativeKey()))));
 }
 FVector UDemoJourney::Objective() const
 {
@@ -36,7 +37,8 @@ FVector UDemoJourney::Objective() const
         case EJ::Gallery:return {-400,0,0};
         case EJ::Threshold:return {1660,0,0};
         case EJ::Victory:return WaitingRobe()?FVector(4120,0,0):FVector(5520,0,160);
-        case EJ::Surface:case EJ::Settlement:return {800,416,0};
+        case EJ::Surface:return {800,416,0};
+        case EJ::Settlement:return RoadGoal();
         default:return W->GetActorLocation();
     }
 }
@@ -93,6 +95,11 @@ void UDemoJourney::Interact()
             return;
         }
     }
+    if(State.Stage==EJ::Settlement)
+    {
+        if(!Combat()){int Who=Nearby();if(Who>=0)ShowTalk(Who);else Notify(TEXT("Move closer to speak or investigate."));}
+        return;
+    }
     if(FVector::Dist2D(W->GetActorLocation(),Objective())>145){Notify(TEXT("Move closer to the marker"));return;}
     if(Escaped())
     {
@@ -123,6 +130,7 @@ void UDemoJourney::Interact()
 bool UDemoJourney::Input(AGroundsPC& PC,FKey Key)
 {
     if(Travelling)return true;
+    if(Talk>=0)return TalkKey(Key);
     if(PC.Binding>=0 || PC.bBook)return false;
     if(Key==EKeys::F9){Diagnostics=!Diagnostics;FrameMs=1000.f*W->GetWorld()->GetDeltaSeconds();return true;}
     if(State.Stage==EJ::Create && Key==EKeys::F11){Load(true);return true;}
@@ -191,6 +199,17 @@ bool UDemoJourney::Input(AGroundsPC& PC,FKey Key)
         else Notify(TEXT("Empty pouch or already full"));
         return true;
     }
+    if(Pack && State.Stage==EJ::Settlement && Key==EKeys::T){ShowTalk(CrossingData::Study);return true;}
+    if(Pack && State.Stage==EJ::Settlement && Key==EKeys::R)
+    {
+        if(!Combat() && (State.Road.Ring==1 || State.Road.Ring==2))
+        {
+            auto Before=State;
+            State.Road.Ring=3-State.Road.Ring;
+            CommitRoad(Before,State.Road.Ring==2?TEXT("Amber ring equipped"):TEXT("Amber ring stowed"));
+        }
+        return true;
+    }
     if(Pack && Key==EKeys::B)
     {
         if(Won() && (Escaped() || !WaitingRobe() || FVector::Dist2D(W->GetActorLocation(),Objective())<190))WearRobe();
@@ -201,17 +220,18 @@ bool UDemoJourney::Input(AGroundsPC& PC,FKey Key)
     {
         if(!State.Claimed || !Won() || Combat()){Notify(TEXT("Requires a claimed conduit and safety"));return true;}
         State.Equipped=!State.Equipped;
-        if(!State.Equipped)
+        if(!State.Equipped && !LearnedSoul())
         {
             for(int& Id:C->Slots)if(Id==Starter::Soul)Id=-1;
             C->Available.Remove(Starter::Soul);
         }
-        else if(CanUse(Starter::Soul))
+        else if(CanUse(Starter::Soul) && !C->Slots.Contains(Starter::Soul))
         {
             C->Available.AddUnique(Starter::Soul);
             int Index=C->Slots.Find(-1);
             if(Index>=0)C->Equip(Index,Starter::Soul);
         }
+        if(State.Stage==EJ::Settlement && !Save(State.Stage))return true;
         Notify(!State.Equipped?TEXT("Conduit removed"):Escaped()?TEXT("Soul Strike   /   Temporary access"):TEXT("Conduit equipped   /   Rune dormant until escape"));
         return true;
     }
@@ -223,6 +243,11 @@ bool UDemoJourney::Input(AGroundsPC& PC,FKey Key)
 void UDemoJourney::Step(float Dt)
 {
     if(Travelling || !W->HasAuthority())return;
+    if(IsCheck() && FParse::Param(FCommandLine::Get(),TEXT("RoadProfile")))
+    {
+        extern void RoadProfile(UDemoJourney&);
+        RoadProfile(*this);
+    }
     if(Age==0 && RiseOnArrival && State.Stage==EJ::Arrival)Foley(2);
     Age+=Dt;HintTime-=Dt;
     if(Diagnostics)FrameMs=FMath::Lerp(FrameMs,1000.f*Dt,FMath::Min(1.f,Dt*4));
@@ -237,6 +262,7 @@ void UDemoJourney::Step(float Dt)
     else
     {
         R->Volley(Dt);
+        if(NextPulse>0 && (NextPulse-=Dt)<=0)Pulse();
         for(auto& U:R->Units)if(U->Life>0 && U.Get()!=Boss.Get())R->Think(*U,Dt);
         for(auto& N:R->Hits)N.Time-=Dt;
         R->Hits.RemoveAll([](const auto& N){return N.Time<=0;});
@@ -255,7 +281,11 @@ void UDemoJourney::Step(float Dt)
         BloodFlow::Tick(*this,Dt);
     }
     if(!Travelling)UpdateGuide(Dt);
-    if(IsCheck() && !Travelling)Check(Dt);
+    if(IsCheck() && !Travelling)
+    {
+        if(FParse::Param(FCommandLine::Get(),TEXT("CrossingCheck")) && State.Stage==EJ::Settlement)CheckRoad(Dt);
+        else Check(Dt);
+    }
 }
 void UDemoJourney::Draw(AGroundsHUD& H,UCanvas& Screen)
 {

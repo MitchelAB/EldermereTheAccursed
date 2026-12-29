@@ -37,7 +37,7 @@ bool AGroundsPC::Controls(AWalker& W,FKey Key)
             }
             return true;
         }
-        if(Key==J.AtlasKey && !J.Pack && !J.Journal && !J.StoryLocked() && !J.Dead && !J.FailedSave)
+        if(Key==J.AtlasKey && J.Talk<0 && !J.Pack && !J.Journal && !J.StoryLocked() && !J.Dead && !J.FailedSave)
         {
             Following=false;W.StopRoute();C.Interrupt();J.OpenAtlas();SetPause(true);
             return true;

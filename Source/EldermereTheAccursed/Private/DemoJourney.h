@@ -23,10 +23,32 @@ enum class EJourney : uint8
 
 // Scripted and active combat states never replace their preceding recovery point.
 USTRUCT()
+struct FCrossingRecord
+{
+    GENERATED_BODY()
+    UPROPERTY() int32 Version=1;
+    UPROPERTY() int32 Cart=0; // 0 offer, 1 fork, 2 sacks, 3 wreck, 4 defend, 5 report, 6 paid
+    UPROPERTY() int32 Finds=0;
+    UPROPERTY() FString Known;
+    UPROPERTY() int32 Practice=0;
+    UPROPERTY() int32 Ring=0; // carried, worn, sold
+    UPROPERTY() int32 HealthBought=0;
+    UPROPERTY() int32 ManaBought=0;
+    UPROPERTY() int32 HealthSold=0;
+    UPROPERTY() int32 ManaSold=0;
+    UPROPERTY() int32 Wins=0;
+    UPROPERTY() int32 LastSite=-1;
+    UPROPERTY() int32 Offered=-1;
+    UPROPERTY() int32 Serial=0;
+    UPROPERTY() float Remaining=0;
+};
+
+USTRUCT()
 struct FJourneyRecord
 {
     GENERATED_BODY()
     // Optional in the original ELD1 format. No progression is inferred from this map.
+    UPROPERTY() FCrossingRecord Road;
     UPROPERTY() FString Explored;
     UPROPERTY() FString Identity;
     UPROPERTY() FString Name;
@@ -143,6 +165,49 @@ public:
     void Actors();
     void Opening(float Dt);
     void Begin();
+    UPROPERTY(Config) int32 CartXP=100;
+    UPROPERTY(Config) int32 CartPay=24;
+    UPROPERTY(Config) int32 HuntXP=18;
+    UPROPERTY(Config) int32 HuntPay=5;
+    UPROPERTY(Config) int32 Price=4;
+    UPROPERTY(Config) int32 Stock=8;
+    UPROPERTY(Config) int32 Capacity=12;
+    UPROPERTY(Config) float Recurrence=720;
+    UPROPERTY(Config) float AccessoryPower=1.12f;
+    int Talk=-1, Row=0, Fighting=-1;
+    void RoadSound(const FVector& P);
+    TWeakObjectPtr<class UAudioComponent> ValeVoice;
+    TWeakObjectPtr<class USoundWaveProcedural> ValeWind;
+    FRandomStream Gust{1817};
+    float WindLow=0,WindDeep=0,WindFoam=0,WaterLevel=0;
+    float SocialDelay=0;
+    bool ConfirmSale=false;
+    TArray<TWeakObjectPtr<ASkeletalMeshActor>> Vendors;
+    void Crossing(float Dt);
+    void StopHunt();
+    void ShowTalk(int Index);
+    void Choose(int Choice);
+    bool TalkKey(FKey Key);
+    int Nearby() const;
+    int Points() const {return State.XP/100-int(!State.Road.Known.IsEmpty());}
+    bool CommitRoad(const FJourneyRecord& Before,const FString& Message);
+    bool RoadGuide() const;
+    FVector RoadGoal() const;
+    FString RoadHint() const;
+    FString RoadPrompt() const;
+    FString RoadTitle() const;
+    FString TalkTitle() const;
+    FString Words() const;
+    TArray<FString> Choices() const;
+    void CheckRoad(float Dt);
+    bool LearnedSoul() const {return State.Road.Known==TEXT("SoulStrike");}
+    FString NativeKey() const {return Crimson()?TEXT("BloodLance"):TEXT("VoidPulse");}
+    int NativeSpell() const;
+    float PowerScale() const {return State.Road.Ring==2?AccessoryPower:1.f;}
+    float NextPulse=0;
+    void Pulse();
+    void StartPack(int Index);
+    int TrialStep=0;
     int Slot=1;
     bool RiseOnArrival=false;
     FVector EscortStart=FVector::ZeroVector;

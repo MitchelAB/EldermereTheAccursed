@@ -312,6 +312,11 @@ void UDemoJourney::Check(float Dt)
         if(State.Stage==EJ::Threshold && ManualCheckpoint && (!Known(-75,36) || Known(91,0)))
         {Fail(TEXT("manual map rollback"));return;}
     }
+    if(State.Stage==EJ::Create && Age>1.5f && FParse::Param(FCommandLine::Get(),TEXT("CheckImport")))
+    {
+        if(!Load() || State.Stage!=EJ::Settlement || State.Road.Cart || State.XP!=205 || !State.Robed)Fail(TEXT("import v023"));
+        return;
+    }
     if(ReviewPages(*this,*PC,Dt))return;
     if(State.Stage==EJ::Seal && FParse::Param(FCommandLine::Get(),TEXT("CryptReview")) && ReviewTime<2.75f &&
         FVector::Dist2D(W->GetActorLocation(),FVector(-4500,0,0))<62)
