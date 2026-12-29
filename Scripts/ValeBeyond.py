@@ -18,6 +18,20 @@ d=min(d,abs(length(p.xy-float2(-126.,103.))-102.)*1.45);
 """
 track=paint.soil.replace('float wet=',roads+'float wet=').replace('return float4(base',"""
 float stain=B.Value(q*.053+.09*b);
+// Exposed ledges, damp silt and pooled twin ruts. Blend across the existing roads.
+float bank=abs(p.x-(156.+13.*sin(.029*p.y)+4.*sin(.057*p.y)));
+float ledge=smoothstep(.44,.87,stain*.57+abs(sin(p.z*.9))*.12+b*.48);
+base=lerp(base,float3(.085,.073,.057)*wash,ledge*smoothstep(1.8,4.,d)*.68);
+base=lerp(base,float3(.057,.051,.033)*(.65+.4*c),1.-smoothstep(5.9,9.+a*2.,bank));
+float wheel=1.-smoothstep(.038,.14,abs(d-.72+.084*b));
+float damp=smoothstep(.28,.75,wet);
+base*=1.-.42*wheel*damp;
+base=lerp(base,float3(.056,.065,.068),.57*wheel*smoothstep(.68,.8,wet));
+float2 laid=float2(p.x+p.y*.1,p.y)*float2(3.8,4.7)+b*.15;
+laid.x+=.5*fmod(floor(laid.y),2.);
+float2 chip=abs(frac(laid)-.5);
+float cobble=(1.-smoothstep(.32,.51,max(chip.x,chip.y)))*smoothstep(.32,.71,stain+.14*a);
+base=lerp(base,float3(.149,.131,.105)*(.54+.5*a+.32*c),cobble*(1.-smoothstep(.85,1.93,d))*.76);
 base*=lerp(float3(.67,.81,.71),float3(1.27,1.12,.85),stain);
 base=lerp(base,float3(.09,.093,.08)*(.7+.6*a),smoothstep(473.,485.,max(abs(p.x),abs(p.y))));
 return float4(base""")

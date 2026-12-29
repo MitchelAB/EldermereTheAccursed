@@ -3,6 +3,8 @@
 #include "Grounds.h"
 #include "TrialRange.h"
 #include "Components/BoxComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/LocalFogVolumeComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -256,6 +258,55 @@ void FValeMarch::Create(UDemoJourney& J,FIntPoint Key)
             for(int Sign:{-1,1})Block(S.X-6,S.Y+Sign*2.7,Z+1,1.3,2.8,3,7);
         }
     }
+    // Distances in metres. Anchors belong to their streamed tile, never to the camera.
+    auto Dress=[&](const TCHAR* Asset,double X,double Y,double Yaw,double Size,double Sink=.04){
+        if(Here(X,Y))Prop(Asset,X,Y,Height(X,Y)-Sink,Yaw,Size,Size>.85);
+    };
+    for(auto& S:Sites)
+    {
+        if(S.Farm)
+        {
+            Dress(TEXT("/Game/Marches/SM_Firewood"),S.X-3.6,S.Y-3,S.Yaw,1.1);
+            Dress(TEXT("/Game/Marches/SM_Wain"),S.X+5.1,S.Y-3.3,S.Yaw-15,.94);
+            for(int K=0;K<3;++K)Dress(TEXT("/Game/Valemere/SM_Hurdle"),S.X-3+K*3,S.Y-6,88+K*3,.8);
+        }
+        else
+        {
+            Dress(TEXT("/Game/Marches/SM_Shrine"),S.X+4,S.Y-3,S.Yaw-35,.84);
+            for(int K=0;K<6;++K)Dress(TEXT("/Game/Marches/SM_Shelf"),S.X-4+K*1.27,S.Y-5+sin(K),K*17,.41+.14*cos(K),.12);
+        }
+    }
+    Dress(TEXT("/Game/Marches/SM_Produce"),4.7,6.34,-72,1);
+    Dress(TEXT("/Game/Marches/SM_Firewood"),5.4,-3,62,1);
+    Dress(TEXT("/Game/Marches/SM_Bills"),-.7,-3.7,38,1,0);
+    Dress(TEXT("/Game/Marches/SM_Wain"),-6,5.5,45,.88);
+    Dress(TEXT("/Game/Marches/SM_Shrine"),-6.5,-5,46,.89);
+    Dress(TEXT("/Game/Marches/SM_Firewood"),-10.4,.21,31,1.2);
+    Dress(TEXT("/Game/Road02/SM_Awning"),-11,-6.9,97,.92);
+    for(int X:{47,66,71,76})
+        Dress(TEXT("/Game/Road02/SM_Harvest"),X,Lane(X)-1.32,X*11,.8);
+    Dress(TEXT("/Game/Marches/SM_Wain"),89,Lane(89)-2.18,26,1.1);
+    Dress(TEXT("/Game/Marches/SM_Snag"),92,Lane(92)-2.1,11,1);
+    Dress(TEXT("/Game/Valemere/SM_Casks"),58,2.9,71,.77);
+    Dress(TEXT("/Game/Marches/SM_Shrine"),-97,Lane(-97)+2.64,-27,1.07);
+    Dress(TEXT("/Game/Road02/SM_Awning"),Spur(85)+3.2,85,-94,.94);
+    Dress(TEXT("/Game/Valemere/SM_Casks"),Spur(85)+2.6,84,90,.83);
+    Dress(TEXT("/Game/Marches/SM_Shrine"),Spur(-125)-2.1,-125,71,1.27);
+    for(auto Location:{FVector2D(4.7,5.95),FVector2D(-.7,-3.5),FVector2D(-9,-6),FVector2D(89,Lane(89)-2)})
+    if(Here(Location.X,Location.Y))
+    {
+        auto* Lamp=NewObject<UPointLightComponent>(Tile);
+        Lamp->SetupAttachment(Mesh);
+        Lamp->SetRelativeLocation({(Location.X-X0)*100,(Location.Y-Y0)*100,Height(Location.X,Location.Y)*100+156});
+        Lamp->SetCastShadows(false);Lamp->SetIntensity(82);Lamp->SetLightColor(FLinearColor(1,.48,.14));
+        Lamp->SetAttenuationRadius(405);Lamp->RegisterComponent();
+    }
+    if((Key.X==4 && Key.Y%2==0) || (Key.X==2 && Key.Y==0))
+    {
+        auto* Fog=NewObject<ULocalFogVolumeComponent>(Tile);
+        Fog->SetupAttachment(Mesh);Fog->SetRelativeLocation({1950,2040,140});
+        Fog->SetRelativeScale3D(FVector(2.2));Fog->SetRadialFogExtinction(.32f);Fog->RegisterComponent();
+    }
     FRandomStream Dice(77561+Key.X*47+Key.Y);
     TMap<FString,UInstancedStaticMeshComponent*> Groups;
     auto Scatter=[&](const FString& Name,double X,double Y,double Z,float Scale)
@@ -267,7 +318,7 @@ void FValeMarch::Create(UDemoJourney& J,FIntPoint Key)
             Group->SetupAttachment(Mesh);
             Group->SetCanEverAffectNavigation(false);Group->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             Group->SetCastShadow(false);Group->SetCullDistances(2600,3750);
-            Group->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*(TEXT("/Game/Valemere/SM_")+Name)));
+            Group->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*(Name.StartsWith(TEXT("/"))?Name:TEXT("/Game/Valemere/SM_")+Name)));
             Group->RegisterComponent();
         }
         Group->AddInstance(FTransform(FRotator(0,Dice.FRand()*360,0),FVector((X-X0)*100,(Y-Y0)*100,Z*100),FVector(Scale)));
@@ -277,18 +328,28 @@ void FValeMarch::Create(UDemoJourney& J,FIntPoint Key)
         double X=X0+Span*Dice.FRand(),Y=Y0+Span*Dice.FRand();
         if(fabs(X)<41 && fabs(Y)<29)continue;
         const double D=Road(X,Y);
+        const double Bank=Water(X,Y);
+        if(Bank>5.6 && Bank<7.9 && D>2.4)
+            Scatter(TEXT("/Game/Marches/SM_Rush"),X,Y,Height(X,Y),Dice.FRandRange(.86,1.47));
         if(D<2.15 || Water(X,Y)<6.7 || Edge(X,Y)>485)continue;
         bool Clear=false;
         for(auto& S:Sites)if(hypot(S.X-X,S.Y-Y)<9){Clear=true;break;}
         if(Clear)continue;
         double Z=Height(X,Y);
         double Grove=.5+.22*sin(.043*X+.017*Y)+.25*cos(.058*Y-.021*X)+.17*cos(.126*X+.074*Y);
-        if(I<68 && D>3.45 && Grove>.39 && Dice.FRand()<Grove-.18)
+        const bool Woods=X>40 && X<138 && fabs(Y)<72;
+        if(Woods)Grove=FMath::Max(.69,Grove);
+        if(I<42 && D>3.7 && !Woods && (Z>6.5 || X<-258) && Grove<.55)
+            Scatter(TEXT("/Game/Marches/SM_Shelf"),X,Y,Z-.16,Dice.FRandRange(.45,1.15));
+        if(I<18 && D>3.8 && Grove>.61)
+            Scatter(TEXT("/Game/Marches/SM_Snag"),X,Y,Z-.015,Dice.FRandRange(.46,.98));
+        if(I<(Woods?108:68) && D>3.45 && Grove>.39 && Dice.FRand()<Grove-.18)
         {
             // Tall meshes fade individually. Trunks, not whole canopies, block travel.
             bool Bare=Dice.FRand()<.19;
             double Scale=Dice.FRandRange(.78,1.38);
             Prop(Bare?TEXT("/Game/Valemere/SM_Thorn1"):TEXT("/Game/Valemere/SM_Fir"),X,Y,Z-.31,Dice.FRand()*360,Scale);
+            Scatter(TEXT("/Game/Marches/SM_Root"),X,Y,Z-.01,Scale);
             Block(X,Y,Z+1,.44*Scale,.44*Scale,3.7,0);
         }
         else if(I<12 && Grove<.38 && D>3.6)
