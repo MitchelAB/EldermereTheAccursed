@@ -1,5 +1,9 @@
 # Eldermere The Accursed · requirements index
 
+## Implementation trace · 9bc61eb
+
+[Distribution](PrivatePlaytests03.md) covers independently frozen versions. [Beyond](Beyond.md) describes the bounded population defaults and equipment rules. [Evidence](Review03.md) separates automated checks from pending human acceptance. Existing locked starter, passive, escape, individual map and conduit contracts remain. The change is scoped to post-resident play. Only two level-four options per bond are implemented. Full catalogues and the other professions remain reserved.
+
 ## Consolidated v0.3 submission
 
 Consolidated owner v0.3 package: [active requirements](GameDesign/playable_demo_v0.3/README.md) now include compact standalone compressed tester ZIPs (not development directory), defined environmental detail, limited randomised authored-site encounters, and usable UI with original/verified free licensed icon assets. Package frozen v0.2.3/MP v0.0.1 first, then proceed with bounded solo world population and progression for both bonds. Preserve existing mechanics, prior builds, save isolation and multiplayer branch. No wider scope or merge; pending human acceptance remains.

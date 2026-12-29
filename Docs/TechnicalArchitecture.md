@@ -1,5 +1,9 @@
 # Isolated ARPG prototype
 
+## Beyond the Crypt
+
+The existing journey owns a versioned road record. Crossing.cpp handles loaded-area presentation, offers, fights and cleanup. CrossingTrade.cpp validates interactions and commits ledger changes via the existing save writer. JourneySave.cpp reconciles reward, discovery, purchase, sale and knowledge fields and supplies an empty road record for legacy payloads. Vellum reads those values and sends actions through the controller. There is no second quest authority or multiplayer dependency. World dressing follows the existing tile lifetime. See [gameplay](Beyond.md) and [review](Review03.md).
+
 The Windows Development target loads L_ArcaneTestingGrounds with GroundsMode. GroundsPC projects mouse coordinates through the viewport, rejects panel input and delegates to Walker or Arcana. Walker follows complete Recast paths, checks swept dodge clearance and fades only tagged visual components. Dynamic navigation must be regenerated after editing the map. Collision remains distinct from the visuals.
 
 The following describes the shipped practice fixture only. [Magic Resource Revision v1.0](MagicSystem.md) replaces the assumption of universal spending and cooldowns for future authorised implementation. The six tuning rows do not define the approved catalogue.

@@ -1,5 +1,11 @@
 # Eldermere The Accursed development roadmap
 
+## Solo v0.3 review build · 29 December
+
+- 3.0 delivered [private ZIPs](PrivatePlaytests03.md) for both frozen game revisions. WAN and clean machine testing still require human verification.
+- 3.1–3.4 implemented the [road and hub](Beyond.md), quest, two optional fight patterns across three sites, commerce and gated second spell. [Map for reviewers](CrossingLayout.svg).
+- 3.5 packaged and under review. See [test results](Review03.md) for measured limits. Further art, audio, route and controls review remains open. No broader campaign or multiplayer work authorised.
+
 ## Consolidated v0.3 submission
 
 Consolidated owner v0.3 package: [active requirements](GameDesign/playable_demo_v0.3/README.md) now include compact standalone compressed tester ZIPs (not development directory), defined environmental detail, limited randomised authored-site encounters, and usable UI with original/verified free licensed icon assets. Package frozen v0.2.3/MP v0.0.1 first, then proceed with bounded solo world population and progression for both bonds. Preserve existing mechanics, prior builds, save isolation and multiplayer branch. No wider scope or merge; pending human acceptance remains.

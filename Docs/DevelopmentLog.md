@@ -1,5 +1,13 @@
 # ARPG development log
 
+## 29 December 2026 · Beyond the Crypt
+
+Fast-forwarded main from d14906e to 9bc61eb. Reviewed all nine active design files and compatible art, resource and previous solo requirements. Completed [private distribution checks](PrivatePlaytests03.md) before population. No MP or archive merge.
+
+- c59e5d1 packaging. fe59f83 environment kit and landscape materials. Blender 5.3.1 headless Scripts/CrossingKit.py generated nine meshes. NullRHI could not import the materials. UnrealEditor-Cmd -run=pythonscript -script=Scripts/CrossingImport.py -AllowCommandletRendering -RenderOffscreen -unattended -nosound succeeded. Scripts/CrossingIcons.py generated 18 emblems. See [registry](AssetRegistry.md).
+- a0f45ff post-resident play, services, equipment, spell choice, encounters, saves, UI and route driver. 5e51d5d refines notices, displayed costs and rollback tests. Renamed a shadowed wind filter variable to fix compilation. A capture step incorrectly advanced from 42 to 43. An explicit continuation to step 1 restored the route tests.
+- [Commands and results](Review03.md) cover Win64 build and cook, legacy import, both bonds, recurrence, rollback and performance. [Launch guide](Beyond.md). Binaries, captures and test profiles stay local. Human visual, sound and external network checks pending.
+
 ## 28 December 2026 · 0.2.3
 
 Integrated 6ebff33 in isolation from the two-player preview. Revised the [woodland beats](Storyboard023.md), rebuilt the local arch break, gave Drain a flowing contact sound and added the survey-backed atlas and post-stag mantle. [Build steps, checks, timings and review limits](Playtest023.md). Both packaged intros reached the settlement. The launcher and disposable tests use separate roots. Earlier builds and player profiles remain intact. Owner review is pending.

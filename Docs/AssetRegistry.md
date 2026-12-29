@@ -1,5 +1,11 @@
 # Prototype asset register
 
+## Crossing • original local sources
+
+- Scripts/CrossingKit.py generated Assets/Crossing/Crossing.blend, Kit.json and nine FBX meshes using headless Blender 5.3.1. Wain, Bills, Produce, Firewood, Root, Rush, Shelf, Snag and Shrine. Scripts/CrossingImport.py imported nine SM_* assets to Content/Marches, using existing M_Pigment and checking bounds. Decorative dressing uses the existing terrain collision. Scripts/ValeBeyond.py regenerates M_Moor and M_Flow. The internal reference is excluded.
+- Scripts/CrossingIcons.py generates 18 original raster emblems with a fixed seed using Python, Pillow and NumPy. Content/Vellum keys are Pulse, Lance, Hunger, Vitality, Hood, Ring, XP, Talent, Errand, Skirmish, Crossing, Shop, Relic, Steps, Corruption, Hearth, Hammer and Clue. Existing Vellum textures still supply the shared framing, consumables, currency, starter spells and rune. All generated locally, no external icon pack.
+- Crossing.cpp generates filtered wind and river wash at runtime. The characters and beasts reuse existing rig, animations and costumes with their prior provenance. No new paid or third-party art.
+
 ### Demo v0.2.3
 
 Original runtime meshes in Mantle.cpp and ArchBreak.cpp reuse the project costume, stone and terrain materials. SM_Fold and SM_Cartway have CPU access enabled for the local break. The historical narration is unchanged. New liquid and contact audio uses procedural game code. Scripts/Reel023.py uses Blender to assemble local review footage. See [credits and limitations](Playtest023.md).

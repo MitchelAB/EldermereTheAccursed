@@ -1,5 +1,9 @@
 # Local test procedure
 
+## v0.3 solo
+
+Follow [Beyond](Beyond.md) for controls and [Review03](Review03.md) for exact checks, limitations and profiling. All automation must use disposable Route directories. Never supply owner saves to test fixtures. For distribution verify the two frozen ZIPs against [their own manifests](PrivatePlaytests03.md).
+
 For the current build use the [v0.2.3 route, wardrobe, atlas and timing checks](Playtest023.md). Use disposable profiles. Keep the performance pass separate from rendered screenshot collection.
 
 Use PowerShell 7 from this worktree with the local UE 5.9 installation. Scripts/Smoke.ps1 creates an isolated user folder for every process. The checks run inside a standalone game world. A nonzero process exit, load failures or missing TRIAL PASS fail the run. Read Saved/Logs/<name>.log for individual assertions. Screenshots are written only when ReviewDir is supplied.

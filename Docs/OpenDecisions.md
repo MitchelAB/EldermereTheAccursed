@@ -1,5 +1,9 @@
 # Open design decisions
 
+## Crossing review
+
+Ashford Crossing, the road names, contact names, dialogue, terrain detail, economics, cooldown, accessory and XP thresholds remain test content. No resolution of wider death penalties, capital location, progression, other eligible spells or faction decisions. Decide presentation and tuning after human review. External connectivity and clean-PC setup require actual testers.
+
 ## Consolidated v0.3 submission
 
 Consolidated owner v0.3 package: [active requirements](GameDesign/playable_demo_v0.3/README.md) now include compact standalone compressed tester ZIPs (not development directory), defined environmental detail, limited randomised authored-site encounters, and usable UI with original/verified free licensed icon assets. Package frozen v0.2.3/MP v0.0.1 first, then proceed with bounded solo world population and progression for both bonds. Preserve existing mechanics, prior builds, save isolation and multiplayer branch. No wider scope or merge; pending human acceptance remains.
